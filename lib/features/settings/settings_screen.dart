@@ -1,0 +1,260 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/providers.dart';
+import '../../app/routes.dart';
+import '../../app/theme.dart';
+import '../../data/database/database.dart';
+import '../parts/parts_link_action.dart';
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final controller = ref.read(settingsProvider.notifier);
+    final resolver = ref.watch(partsLinkResolverProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('設定')),
+      body: ListView(
+        children: [
+          _header(context, '車両'),
+          ListTile(
+            leading: const Icon(Icons.garage_outlined),
+            title: const Text('車両の管理'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(Routes.vehicles),
+          ),
+          ListTile(
+            leading: const Icon(Icons.event_outlined),
+            title: const Text('期限（車検・保険・税）'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(Routes.reminders),
+          ),
+
+          _header(context, '通知'),
+          SwitchListTile(
+            secondary: const Icon(Icons.notifications_outlined),
+            title: const Text('通知を受け取る'),
+            subtitle: Text(
+              kIsWeb
+                  ? 'ブラウザ版では通知を予約できません。ホーム画面に表示されます'
+                  : '期限が近づいたらお知らせします',
+            ),
+            value: settings.notificationEnabled && !kIsWeb,
+            onChanged: kIsWeb
+                ? null
+                : (v) => controller.setNotificationEnabled(enabled: v),
+          ),
+          if (!kIsWeb) ...[
+            ListTile(
+              leading: const Icon(Icons.schedule),
+              title: const Text('通知のタイミング'),
+              subtitle: Text(
+                settings.notificationDaysBefore
+                    .map((d) => d == 1 ? '前日' : '$d日前')
+                    .join('、'),
+              ),
+              enabled: settings.notificationEnabled,
+              onTap: () => _editDaysBefore(context, ref),
+            ),
+            ListTile(
+              leading: const Icon(Icons.access_time),
+              title: const Text('通知する時刻'),
+              subtitle: Text(
+                '${settings.notificationHour.toString().padLeft(2, "0")}:'
+                '${settings.notificationMinute.toString().padLeft(2, "0")}',
+              ),
+              enabled: settings.notificationEnabled,
+              onTap: () async {
+                final picked = await showTimePicker(
+                  context: context,
+                  initialTime: settings.notificationTime,
+                );
+                if (picked != null) {
+                  await controller.setNotificationTime(picked);
+                }
+              },
+            ),
+          ],
+
+          _header(context, '表示'),
+          ListTile(
+            leading: const Icon(Icons.brightness_6_outlined),
+            title: const Text('テーマ'),
+            subtitle: Text(_themeLabel(settings.themeMode)),
+            onTap: () => _pick<ThemeMode>(
+              context,
+              title: 'テーマ',
+              current: settings.themeMode,
+              options: ThemeMode.values,
+              labelOf: _themeLabel,
+              onSelected: controller.setThemeMode,
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.straighten),
+            title: const Text('距離の単位'),
+            subtitle: Text(settings.distanceUnit.label),
+            onTap: () => _pick<DistanceUnit>(
+              context,
+              title: '距離の単位',
+              current: settings.distanceUnit,
+              options: DistanceUnit.values,
+              labelOf: (u) => u.label,
+              onSelected: controller.setDistanceUnit,
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.speed),
+            title: const Text('燃費の単位'),
+            subtitle: Text(settings.fuelEconomyUnit.label),
+            onTap: () => _pick<FuelEconomyUnit>(
+              context,
+              title: '燃費の単位',
+              current: settings.fuelEconomyUnit,
+              options: FuelEconomyUnit.values,
+              labelOf: (u) => u.label,
+              onSelected: controller.setFuelEconomyUnit,
+            ),
+          ),
+
+          _header(context, 'データ'),
+          ListTile(
+            leading: const Icon(Icons.upload_file_outlined),
+            title: const Text('バックアップと復元'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(Routes.dataSettings),
+          ),
+
+          _header(context, 'このアプリについて'),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: const Text('バージョン'),
+            subtitle: const Text('1.0.0'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: const Text('ライセンス'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showLicensePage(
+              context: context,
+              applicationName: 'GarageNote',
+              applicationVersion: '1.0.0',
+            ),
+          ),
+          if (resolver.isAffiliate)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Text(
+                'Amazonのアソシエイトとして、GarageNoteは適格販売により収入を得ています。',
+                style: context.texts.bodySmall?.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+          const SizedBox(height: 32),
+        ],
+      ),
+    );
+  }
+
+  Widget _header(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+    child: Text(
+      text,
+      style: context.texts.labelLarge?.copyWith(
+        color: context.colors.primary,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+
+  static String _themeLabel(ThemeMode mode) => switch (mode) {
+    ThemeMode.system => '端末の設定に従う',
+    ThemeMode.light => 'ライト',
+    ThemeMode.dark => 'ダーク',
+  };
+
+  Future<void> _pick<T>(
+    BuildContext context, {
+    required String title,
+    required T current,
+    required List<T> options,
+    required String Function(T) labelOf,
+    required void Function(T) onSelected,
+  }) async {
+    final result = await showDialog<T>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(title),
+        children: [
+          for (final option in options)
+            ListTile(
+              title: Text(labelOf(option)),
+              trailing: option == current
+                  ? Icon(Icons.check, color: context.colors.primary)
+                  : null,
+              onTap: () => Navigator.pop(context, option),
+            ),
+        ],
+      ),
+    );
+    if (result != null) onSelected(result);
+  }
+
+  Future<void> _editDaysBefore(BuildContext context, WidgetRef ref) async {
+    const choices = [90, 60, 30, 14, 7, 3, 1];
+    final selected = ref
+        .read(settingsProvider)
+        .notificationDaysBefore
+        .toSet();
+
+    final result = await showDialog<Set<int>>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('通知のタイミング'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final days in choices)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: selected.contains(days),
+                  title: Text(days == 1 ? '前日' : '$days日前'),
+                  onChanged: (v) => setState(() {
+                    if (v ?? false) {
+                      selected.add(days);
+                    } else {
+                      selected.remove(days);
+                    }
+                  }),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('キャンセル'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, selected),
+              child: const Text('保存'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (result != null) {
+      await ref
+          .read(settingsProvider.notifier)
+          .setNotificationDaysBefore(result.toList());
+    }
+  }
+}
