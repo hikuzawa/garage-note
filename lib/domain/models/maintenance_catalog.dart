@@ -100,47 +100,102 @@ abstract final class MaintenanceCatalog {
   static List<MaintenanceCategory> available(VehicleKind kind) =>
       kind.isTwoWheeler ? _twoWheelerCategories : _fourWheelerCategories;
 
-  /// Amazon 検索クエリのテンプレート。
+  /// Amazon 検索クエリのテンプレート候補。**優先順**に並べる。
   ///
-  /// `{...}` はプレースホルダ。値が無いものはその語ごと落とす
-  /// （置換は `AmazonSearchLinkResolver` が行う）。
-  static String searchTemplate(MaintenanceCategory category) =>
+  /// `{...}` はプレースホルダ。すべて埋まる最初の候補が採用される
+  /// （評価は `buildSearchQueryFromTemplates` が行う）。
+  ///
+  /// 上位ほど絞り込みが効くが、必要なスペックが未登録だと使えない。
+  /// 下位は車種と前期・後期だけで成立する、常に使える候補を置く。
+  static List<String> searchTemplates(MaintenanceCategory category) =>
       switch (category) {
-        MaintenanceCategory.engineOil =>
+        MaintenanceCategory.engineOil => const [
           'エンジンオイル {oil_viscosity} {oil_spec} 4L',
-        MaintenanceCategory.oilFilter =>
+          'エンジンオイル {oil_viscosity} 4L',
+          'エンジンオイル 4L',
+        ],
+        MaintenanceCategory.oilFilter => const [
           'オイルフィルター {maker} {model} {model_code}',
-        MaintenanceCategory.tire => 'タイヤ {tire_size}',
-        MaintenanceCategory.tireFront => 'バイク タイヤ フロント {maker} {model}',
-        MaintenanceCategory.tireRear => 'バイク タイヤ リア {maker} {model}',
-        MaintenanceCategory.tireRotation => 'トルクレンチ 車 ジャッキ',
-        MaintenanceCategory.battery => 'カーバッテリー {battery_model}',
-        MaintenanceCategory.wiperRubber =>
+          'オイルフィルター {maker} {model} {phase}',
+          'オイルフィルター {maker} {model}',
+        ],
+        MaintenanceCategory.tire => const [
+          'タイヤ {tire_size}',
+          'タイヤ {maker} {model} 純正サイズ',
+        ],
+        MaintenanceCategory.tireFront => const [
+          'バイク タイヤ フロント {maker} {model}',
+        ],
+        MaintenanceCategory.tireRear => const [
+          'バイク タイヤ リア {maker} {model}',
+        ],
+        MaintenanceCategory.tireRotation => const ['トルクレンチ 車 ジャッキ'],
+        MaintenanceCategory.battery => const [
+          'カーバッテリー {battery_model}',
+          'カーバッテリー {maker} {model} {model_code} 適合',
+          'カーバッテリー {maker} {model} 適合',
+        ],
+        // ワイパーは長さが分かれば確実。分からなければ車種と前期・後期で探す。
+        MaintenanceCategory.wiperRubber => const [
           'ワイパー 替えゴム {wiper_driver_mm} {wiper_passenger_mm}',
-        MaintenanceCategory.wiperBlade =>
-          'ワイパーブレード {maker} {model} {year}',
-        MaintenanceCategory.brakePad =>
+          'ワイパー 替えゴム {wiper_driver_mm}',
+          'ワイパー 替えゴム {maker} {model} {model_code}',
+          'ワイパー 替えゴム {maker} {model} {phase}',
+          'ワイパー 替えゴム {maker} {model}',
+        ],
+        MaintenanceCategory.wiperBlade => const [
+          'ワイパーブレード {maker} {model} {model_code}',
+          'ワイパーブレード {maker} {model} {phase} {year}',
+          'ワイパーブレード {maker} {model}',
+        ],
+        MaintenanceCategory.brakePad => const [
           'ブレーキパッド {maker} {model} {model_code}',
-        MaintenanceCategory.brakePadFront =>
+          'ブレーキパッド {maker} {model} {phase}',
+          'ブレーキパッド {maker} {model}',
+        ],
+        MaintenanceCategory.brakePadFront => const [
           'ブレーキパッド フロント {maker} {model}',
-        MaintenanceCategory.brakePadRear => 'ブレーキパッド リア {maker} {model}',
-        MaintenanceCategory.brakeFluid => 'ブレーキフルード DOT4',
-        MaintenanceCategory.coolant => 'クーラント LLC 2L',
-        MaintenanceCategory.engineAirFilter =>
+        ],
+        MaintenanceCategory.brakePadRear => const [
+          'ブレーキパッド リア {maker} {model}',
+        ],
+        MaintenanceCategory.brakeFluid => const ['ブレーキフルード DOT4'],
+        MaintenanceCategory.coolant => const ['クーラント LLC 2L'],
+        MaintenanceCategory.engineAirFilter => const [
           'エアクリーナー {maker} {model} {model_code}',
-        MaintenanceCategory.cabinAirFilter =>
+          'エアクリーナー {maker} {model} {phase}',
+          'エアクリーナー {maker} {model}',
+        ],
+        MaintenanceCategory.cabinAirFilter => const [
           'エアコンフィルター {maker} {model} {model_code}',
-        MaintenanceCategory.sparkPlug => 'スパークプラグ {spark_plug_model}',
-        MaintenanceCategory.transmissionFluid => 'ATF CVTフルード {maker}',
-        MaintenanceCategory.timingBelt =>
+          'エアコンフィルター {maker} {model} {phase}',
+          'エアコンフィルター {maker} {model}',
+        ],
+        MaintenanceCategory.sparkPlug => const [
+          'スパークプラグ {spark_plug_model}',
+          'スパークプラグ {maker} {model} {model_code}',
+          'スパークプラグ {maker} {model}',
+        ],
+        MaintenanceCategory.transmissionFluid => const [
+          'ATF CVTフルード {maker}',
+          'ATF CVTフルード',
+        ],
+        MaintenanceCategory.timingBelt => const [
           'タイミングベルト {maker} {model} {model_code}',
-        MaintenanceCategory.emergencyFlare => '発炎筒 車 非常信号灯',
-        MaintenanceCategory.differentialOil => 'デフオイル ギアオイル',
-        MaintenanceCategory.powerSteeringFluid => 'パワーステアリングフルード',
-        MaintenanceCategory.chainLube => 'チェーンルブ バイク',
-        MaintenanceCategory.chain => 'ドライブチェーン {maker} {model}',
-        MaintenanceCategory.sprocket => 'スプロケット {maker} {model}',
-        MaintenanceCategory.custom => '{custom_name} {maker} {model}',
+          'タイミングベルト {maker} {model}',
+        ],
+        MaintenanceCategory.emergencyFlare => const ['発炎筒 車 非常信号灯'],
+        MaintenanceCategory.differentialOil => const ['デフオイル ギアオイル'],
+        MaintenanceCategory.powerSteeringFluid => const [
+          'パワーステアリングフルード',
+        ],
+        MaintenanceCategory.chainLube => const ['チェーンルブ バイク'],
+        MaintenanceCategory.chain => const ['ドライブチェーン {maker} {model}'],
+        MaintenanceCategory.sprocket => const ['スプロケット {maker} {model}'],
+        MaintenanceCategory.custom => const [
+          '{custom_name} {maker} {model} {model_code}',
+          '{custom_name} {maker} {model}',
+        ],
       };
 
   /// 検索精度を上げるために登録しておきたいスペック。

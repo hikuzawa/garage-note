@@ -23,6 +23,33 @@ abstract interface class PartsLinkResolver {
   });
 }
 
+/// 候補テンプレートを優先順に評価し、**すべて埋まる最初のもの**を使う。
+///
+/// 例えばワイパーは「サイズが分かるならサイズで探す」のが最良だが、
+/// 未登録なら車種と前期・後期で探すしかない。1つのテンプレートだけだと
+/// スペック未登録のときに「ワイパー 替えゴム」だけの無意味な検索になる。
+///
+/// どれも完全には埋まらない場合は、最後の候補を埋まる範囲で使う。
+String buildSearchQueryFromTemplates({
+  required List<String> templates,
+  required Map<String, String?> values,
+}) {
+  for (final template in templates) {
+    if (_allPlaceholdersResolved(template, values)) {
+      return buildSearchQuery(template: template, values: values);
+    }
+  }
+  return buildSearchQuery(template: templates.last, values: values);
+}
+
+bool _allPlaceholdersResolved(String template, Map<String, String?> values) {
+  for (final match in RegExp(r'\{(\w+)\}').allMatches(template)) {
+    final value = values[match.group(1)];
+    if (value == null || value.trim().isEmpty) return false;
+  }
+  return true;
+}
+
 /// テンプレートに車両情報を差し込んで検索語を作る。
 ///
 /// トークン（空白区切り）の中のプレースホルダが1つでも埋まらなければ、
@@ -67,7 +94,12 @@ Map<String, String?> partSearchValues({
   'maker': vehicle.maker,
   'model': vehicle.model,
   'model_code': vehicle.modelCode,
-  'year': vehicle.firstRegistrationDate?.year.toString(),
+  // 年式は登録された値を優先する。無ければ初度登録年で代用する。
+  'year': (vehicle.modelYear ?? vehicle.firstRegistrationDate?.year)
+      ?.toString(),
+  // 前期・後期は部品の適合を大きく左右するので、検索語に入れる。
+  'phase': vehicle.generationPhase,
+  'generation': vehicle.generationCode,
   'custom_name': customName,
   'oil_viscosity': spec?.oilViscosity,
   'oil_spec': spec?.oilSpec,

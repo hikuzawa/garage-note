@@ -38,8 +38,20 @@ class Vehicles extends Table with SyncableTable {
   TextColumn get model => text().nullable()();
   TextColumn get grade => text().nullable()();
 
-  /// 車検証記載の型式。パーツ適合の検索精度に効く。
+  /// 車検証記載の型式（例: `DE3FS`）。パーツ適合の検索精度に効く。
   TextColumn get modelCode => text().nullable()();
+
+  /// カタログのメーカー id。カタログを更新したときに結び直すために持つ。
+  TextColumn get catalogMakerId => text().nullable()();
+
+  /// 世代（型式の系統。例: `DE系(3代目)`）。
+  TextColumn get generationCode => text().nullable()();
+
+  /// 前期・後期などの区分。**部品はここで変わることが多い。**
+  TextColumn get generationPhase => text().nullable()();
+
+  /// 年式。初度登録年と一致しないことがあるため別に持つ。
+  IntColumn get modelYear => integer().nullable()();
 
   /// 初度登録年月（その月の1日として保存）。車検満了日の算出に使う。
   DateTimeColumn get firstRegistrationDate => dateTime().nullable()();

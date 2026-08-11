@@ -9,6 +9,7 @@ import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../../domain/services/shaken_calculator.dart';
 import '../shared/widgets.dart';
+import 'vehicle_catalog_picker.dart';
 
 /// 車両の登録・編集。
 ///
@@ -45,6 +46,9 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
   final _purchasePrice = TextEditingController();
   final _currentOdometer = TextEditingController();
   final _note = TextEditingController();
+  final _generationCode = TextEditingController();
+  final _generationPhase = TextEditingController();
+  final _modelYear = TextEditingController();
 
   VehicleKind _kind = VehicleKind.car;
   FuelType _fuelType = FuelType.regular;
@@ -52,6 +56,9 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
   DateTime? _purchaseDate;
   bool _isCargo = false;
   bool _isSevereCondition = false;
+
+  /// カタログのメーカー id。手入力だけで登録した場合は null のまま。
+  String? _catalogMakerId;
 
   bool _loading = true;
   bool _saving = false;
@@ -89,6 +96,9 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
     _purchasePrice,
     _currentOdometer,
     _note,
+    _generationCode,
+    _generationPhase,
+    _modelYear,
   ];
 
   void _markDirty() {
@@ -117,8 +127,12 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
     _purchasePrice.text = vehicle.purchasePrice?.toString() ?? '';
     _currentOdometer.text = vehicle.currentOdometerKm.toStringAsFixed(0);
     _note.text = vehicle.note ?? '';
+    _generationCode.text = vehicle.generationCode ?? '';
+    _generationPhase.text = vehicle.generationPhase ?? '';
+    _modelYear.text = vehicle.modelYear?.toString() ?? '';
 
     setState(() {
+      _catalogMakerId = vehicle.catalogMakerId;
       _kind = vehicle.kind;
       _fuelType = vehicle.fuelType;
       _firstRegistration = vehicle.firstRegistrationDate;
@@ -159,6 +173,10 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
       model: Value(_toText(_model)),
       grade: Value(_toText(_grade)),
       modelCode: Value(_toText(_modelCode)),
+      catalogMakerId: Value(_catalogMakerId),
+      generationCode: Value(_toText(_generationCode)),
+      generationPhase: Value(_toText(_generationPhase)),
+      modelYear: Value(_toInt(_modelYear)),
       displacementCc: Value(_toInt(_displacement)),
       firstRegistrationDate: Value(_firstRegistration),
       plateRegion: Value(_toText(_plateRegion)),
@@ -271,6 +289,8 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
         const SizedBox(height: 16),
         _kindSelector(),
         const SizedBox(height: 16),
+        _catalogPickerTile(),
+        const SizedBox(height: 16),
         TextFormField(
           controller: _currentOdometer,
           decoration: const InputDecoration(
@@ -324,6 +344,79 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
       ],
     ),
   );
+
+  /// メーカー・車種の選択入口。
+  ///
+  /// ここで選んだ内容は下の入力欄に反映されるだけで、あとから自由に直せる。
+  /// カタログに無い車もあるので、選択を必須にはしない。
+  Widget _catalogPickerTile() {
+    final selected = _maker.text.isNotEmpty || _model.text.isNotEmpty;
+    final detail = [
+      if (_generationCode.text.isNotEmpty) _generationCode.text,
+      if (_generationPhase.text.isNotEmpty) _generationPhase.text,
+      if (_modelCode.text.isNotEmpty) '型式 ${_modelCode.text}',
+    ].join(' / ');
+
+    return Card(
+      color: selected
+          ? context.colors.primaryContainer
+          : context.colors.surfaceContainerHighest,
+      child: ListTile(
+        leading: Icon(
+          selected ? Icons.check_circle_outline : Icons.search,
+          color: selected ? context.colors.onPrimaryContainer : null,
+        ),
+        title: Text(
+          selected
+              ? [
+                  _maker.text,
+                  _model.text,
+                ].where((s) => s.isNotEmpty).join(' ')
+              : 'メーカー・車種を選ぶ',
+          style: context.texts.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: selected ? context.colors.onPrimaryContainer : null,
+          ),
+        ),
+        subtitle: Text(
+          selected
+              ? (detail.isEmpty ? 'タップして選び直す' : detail)
+              : 'リストから選ぶと、適合するパーツを探しやすくなります',
+          style: context.texts.bodySmall?.copyWith(
+            color: selected ? context.colors.onPrimaryContainer : null,
+          ),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: _pickFromCatalog,
+      ),
+    );
+  }
+
+  Future<void> _pickFromCatalog() async {
+    final selection = await showVehicleCatalogPicker(context, kind: _kind);
+    if (selection == null) return;
+
+    setState(() {
+      _dirty = true;
+      _catalogMakerId = selection.makerId;
+      // 選ばれた項目だけを上書きする。
+      // 途中で「わからない」を選んだときに、既に入っている値を消さないため。
+      if (selection.makerName != null) _maker.text = selection.makerName!;
+      if (selection.modelName != null) _model.text = selection.modelName!;
+      if (selection.generationCode != null) {
+        _generationCode.text = selection.generationCode!;
+      }
+      if (selection.generationPhase != null) {
+        _generationPhase.text = selection.generationPhase!;
+      }
+      if (selection.modelCode != null) _modelCode.text = selection.modelCode!;
+      if (selection.modelYear != null && _modelYear.text.isEmpty) {
+        _modelYear.text = selection.modelYear!.toString();
+      }
+      // 車種まで選べたなら、詳細欄を開いて確認・修正を促す。
+      if (selection.modelName != null) _showDetails = true;
+    });
+  }
 
   Widget _kindSelector() => Align(
     alignment: Alignment.centerLeft,
@@ -436,6 +529,58 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
           children: [
             Expanded(
               child: TextFormField(
+                controller: _generationCode,
+                decoration: const InputDecoration(
+                  labelText: '世代',
+                  hintText: 'DE系(3代目)',
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextFormField(
+                controller: _generationPhase,
+                decoration: const InputDecoration(
+                  labelText: '前期・後期',
+                  hintText: '前期',
+                  helperText: '部品はここで変わることがあります',
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: TextFormField(
+                controller: _modelCode,
+                decoration: const InputDecoration(
+                  labelText: '型式',
+                  hintText: 'DE3FS',
+                  helperText: '車検証の「型式」欄',
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextFormField(
+                controller: _modelYear,
+                decoration: const InputDecoration(
+                  labelText: '年式',
+                  suffixText: '年',
+                ),
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: TextFormField(
                 controller: _grade,
                 decoration: const InputDecoration(labelText: 'グレード'),
               ),
@@ -443,19 +588,11 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: TextFormField(
-                controller: _modelCode,
-                decoration: const InputDecoration(
-                  labelText: '型式',
-                  helperText: 'パーツ検索に使います',
-                ),
+                controller: _color,
+                decoration: const InputDecoration(labelText: '色'),
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _color,
-          decoration: const InputDecoration(labelText: '色'),
         ),
         const SizedBox(height: 16),
         Text('ナンバー', style: context.texts.labelMedium),

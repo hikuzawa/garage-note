@@ -1,0 +1,981 @@
+{
+  "version": 1,
+  "updatedAt": "2026-08-11",
+  "note": "車種カタログ。年式・型式は参考値であり、正確な値は車検証を確認すること。新型車が出たらこのファイルを更新し version を上げる。詳細は docs/09-車種カタログ.md",
+  "makers": [
+    {
+      "id": "toyota",
+      "name": "トヨタ",
+      "kana": "トヨタ",
+      "kinds": ["car", "truck"],
+      "models": [
+        {
+          "name": "プリウス",
+          "generations": [
+            { "code": "60系", "from": 2023, "phases": [
+              { "label": "前期", "from": 2023, "modelCodes": ["MXWH60", "MXWH65", "ZVW60"] }
+            ]},
+            { "code": "50系", "from": 2015, "to": 2022, "phases": [
+              { "label": "前期", "from": 2015, "to": 2018, "modelCodes": ["ZVW50", "ZVW51", "ZVW55"] },
+              { "label": "後期", "from": 2018, "to": 2022, "modelCodes": ["ZVW50", "ZVW51", "ZVW55"] }
+            ]},
+            { "code": "30系", "from": 2009, "to": 2015, "phases": [
+              { "label": "前期", "from": 2009, "to": 2011, "modelCodes": ["ZVW30"] },
+              { "label": "後期", "from": 2011, "to": 2015, "modelCodes": ["ZVW30"] }
+            ]},
+            { "code": "20系", "from": 2003, "to": 2009, "phases": [
+              { "label": "全期", "from": 2003, "to": 2009, "modelCodes": ["NHW20"] }
+            ]}
+          ]
+        },
+        {
+          "name": "アクア",
+          "generations": [
+            { "code": "10系(2代目)", "from": 2021, "phases": [
+              { "label": "前期", "from": 2021, "modelCodes": ["MXPK10", "MXPK11", "MXPK15", "MXPK16"] }
+            ]},
+            { "code": "NHP10系(初代)", "from": 2011, "to": 2021, "phases": [
+              { "label": "前期", "from": 2011, "to": 2014, "modelCodes": ["NHP10"] },
+              { "label": "後期", "from": 2014, "to": 2021, "modelCodes": ["NHP10"] }
+            ]}
+          ]
+        },
+        {
+          "name": "ヤリス",
+          "generations": [
+            { "code": "10系", "from": 2020, "phases": [
+              { "label": "前期", "from": 2020, "modelCodes": ["KSP210", "MXPA10", "MXPA15", "MXPH10", "MXPH15"] }
+            ]}
+          ]
+        },
+        {
+          "name": "ヤリスクロス",
+          "generations": [
+            { "code": "10系", "from": 2020, "phases": [
+              { "label": "前期", "from": 2020, "modelCodes": ["MXPB10", "MXPB15", "MXPJ10", "MXPJ15"] }
+            ]}
+          ]
+        },
+        {
+          "name": "ヴィッツ",
+          "generations": [
+            { "code": "130系", "from": 2010, "to": 2020, "phases": [
+              { "label": "前期", "from": 2010, "to": 2014, "modelCodes": ["KSP130", "NSP130", "NCP131"] },
+              { "label": "後期", "from": 2014, "to": 2020, "modelCodes": ["KSP130", "NSP130", "NCP131", "NHP130"] }
+            ]},
+            { "code": "90系", "from": 2005, "to": 2010, "phases": [
+              { "label": "全期", "from": 2005, "to": 2010, "modelCodes": ["KSP90", "SCP90", "NCP91", "NCP95"] }
+            ]}
+          ]
+        },
+        {
+          "name": "カローラ",
+          "generations": [
+            { "code": "210系", "from": 2019, "phases": [
+              { "label": "前期", "from": 2019, "to": 2022, "modelCodes": ["ZRE212", "ZWE211", "ZWE214"] },
+              { "label": "後期", "from": 2022, "modelCodes": ["ZWE219", "MZEA12"] }
+            ]}
+          ]
+        },
+        { "name": "カローラツーリング" },
+        { "name": "カローラスポーツ" },
+        { "name": "カローラクロス" },
+        {
+          "name": "カローラフィールダー",
+          "generations": [
+            { "code": "160系", "from": 2012, "phases": [
+              { "label": "前期", "from": 2012, "to": 2015, "modelCodes": ["NZE161G", "NZE164G", "NKE165G"] },
+              { "label": "後期", "from": 2015, "modelCodes": ["NZE161G", "NZE164G", "NKE165G"] }
+            ]}
+          ]
+        },
+        { "name": "カローラアクシオ" },
+        {
+          "name": "ハリアー",
+          "generations": [
+            { "code": "80系", "from": 2020, "phases": [
+              { "label": "前期", "from": 2020, "modelCodes": ["MXUA80", "MXUA85", "AXUH80", "AXUH85"] }
+            ]},
+            { "code": "60系", "from": 2013, "to": 2020, "phases": [
+              { "label": "前期", "from": 2013, "to": 2017, "modelCodes": ["ZSU60W", "ZSU65W", "AVU65W"] },
+              { "label": "後期", "from": 2017, "to": 2020, "modelCodes": ["ZSU60W", "ZSU65W", "AVU65W", "ASU60W", "ASU65W"] }
+            ]}
+          ]
+        },
+        {
+          "name": "RAV4",
+          "generations": [
+            { "code": "50系", "from": 2019, "phases": [
+              { "label": "前期", "from": 2019, "modelCodes": ["MXAA54", "AXAH54", "AXAP54"] }
+            ]}
+          ]
+        },
+        { "name": "C-HR", "generations": [
+          { "code": "10系", "from": 2016, "to": 2023, "phases": [
+            { "label": "前期", "from": 2016, "to": 2019, "modelCodes": ["ZYX10", "NGX50"] },
+            { "label": "後期", "from": 2019, "to": 2023, "modelCodes": ["ZYX11", "NGX50"] }
+          ]}
+        ]},
+        { "name": "ライズ", "generations": [
+          { "code": "200系", "from": 2019, "phases": [
+            { "label": "前期", "from": 2019, "to": 2021, "modelCodes": ["A200A", "A210A"] },
+            { "label": "後期", "from": 2021, "modelCodes": ["A200A", "A210A", "A201A"] }
+          ]}
+        ]},
+        {
+          "name": "アルファード",
+          "generations": [
+            { "code": "40系", "from": 2023, "phases": [
+              { "label": "前期", "from": 2023, "modelCodes": ["AGH40W", "AGH45W", "AAHH40W", "AAHH45W"] }
+            ]},
+            { "code": "30系", "from": 2015, "to": 2023, "phases": [
+              { "label": "前期", "from": 2015, "to": 2017, "modelCodes": ["AGH30W", "AGH35W", "GGH30W", "AYH30W"] },
+              { "label": "後期", "from": 2017, "to": 2023, "modelCodes": ["AGH30W", "AGH35W", "GGH30W", "AYH30W"] }
+            ]},
+            { "code": "20系", "from": 2008, "to": 2015, "phases": [
+              { "label": "前期", "from": 2008, "to": 2011, "modelCodes": ["ANH20W", "ANH25W", "GGH20W", "ATH20W"] },
+              { "label": "後期", "from": 2011, "to": 2015, "modelCodes": ["ANH20W", "ANH25W", "GGH20W", "ATH20W"] }
+            ]}
+          ]
+        },
+        { "name": "ヴェルファイア" },
+        {
+          "name": "ノア",
+          "generations": [
+            { "code": "90系", "from": 2022, "phases": [
+              { "label": "前期", "from": 2022, "modelCodes": ["MZRA90W", "MZRA95W", "ZWR90W", "ZWR95W"] }
+            ]},
+            { "code": "80系", "from": 2014, "to": 2022, "phases": [
+              { "label": "前期", "from": 2014, "to": 2017, "modelCodes": ["ZRR80G", "ZRR85G", "ZWR80G"] },
+              { "label": "後期", "from": 2017, "to": 2022, "modelCodes": ["ZRR80G", "ZRR85G", "ZWR80G"] }
+            ]}
+          ]
+        },
+        { "name": "ヴォクシー" },
+        {
+          "name": "シエンタ",
+          "generations": [
+            { "code": "10系(3代目)", "from": 2022, "phases": [
+              { "label": "前期", "from": 2022, "modelCodes": ["MXPC10G", "MXPL10G", "MXPL15G"] }
+            ]},
+            { "code": "170系", "from": 2015, "to": 2022, "phases": [
+              { "label": "前期", "from": 2015, "to": 2018, "modelCodes": ["NCP175G", "NSP170G", "NHP170G"] },
+              { "label": "後期", "from": 2018, "to": 2022, "modelCodes": ["NCP175G", "NSP170G", "NHP170G"] }
+            ]}
+          ]
+        },
+        { "name": "ルーミー", "generations": [
+          { "code": "M900系", "from": 2016, "phases": [
+            { "label": "前期", "from": 2016, "to": 2020, "modelCodes": ["M900A", "M910A"] },
+            { "label": "後期", "from": 2020, "modelCodes": ["M900A", "M910A"] }
+          ]}
+        ]},
+        { "name": "パッソ" },
+        { "name": "カムリ", "generations": [
+          { "code": "70系", "from": 2017, "to": 2023, "phases": [
+            { "label": "前期", "from": 2017, "to": 2020, "modelCodes": ["AXVH70", "AXVH75"] },
+            { "label": "後期", "from": 2020, "to": 2023, "modelCodes": ["AXVH70", "AXVH75"] }
+          ]}
+        ]},
+        { "name": "クラウン" },
+        { "name": "ハイエース", "kind": "truck", "generations": [
+          { "code": "200系", "from": 2004, "phases": [
+            { "label": "1型", "from": 2004, "to": 2007, "modelCodes": ["TRH200V", "KDH200V"] },
+            { "label": "2型", "from": 2007, "to": 2010, "modelCodes": ["TRH200V", "KDH201V"] },
+            { "label": "3型", "from": 2010, "to": 2013, "modelCodes": ["TRH200V", "KDH201V"] },
+            { "label": "4型", "from": 2013, "to": 2017, "modelCodes": ["TRH200V", "KDH201V"] },
+            { "label": "5型", "from": 2017, "to": 2020, "modelCodes": ["TRH200V", "GDH201V"] },
+            { "label": "6型", "from": 2020, "modelCodes": ["TRH200V", "GDH201V"] }
+          ]}
+        ]},
+        { "name": "ランドクルーザー" },
+        { "name": "ランドクルーザープラド" },
+        { "name": "bZ4X" },
+        { "name": "GR86", "generations": [
+          { "code": "ZN8", "from": 2021, "phases": [{ "label": "前期", "from": 2021, "modelCodes": ["ZN8"] }]}
+        ]},
+        { "name": "86", "generations": [
+          { "code": "ZN6", "from": 2012, "to": 2021, "phases": [
+            { "label": "前期", "from": 2012, "to": 2016, "modelCodes": ["ZN6"] },
+            { "label": "後期", "from": 2016, "to": 2021, "modelCodes": ["ZN6"] }
+          ]}
+        ]},
+        { "name": "スープラ" },
+        { "name": "MIRAI" },
+        { "name": "ポルテ" },
+        { "name": "スペイド" },
+        { "name": "エスティマ" },
+        { "name": "ウィッシュ" },
+        { "name": "イスト" },
+        { "name": "bB" },
+        { "name": "プロボックス", "kind": "truck" },
+        { "name": "タウンエース", "kind": "truck" }
+      ]
+    },
+    {
+      "id": "honda",
+      "name": "ホンダ",
+      "kana": "ホンダ",
+      "kinds": ["car", "kei", "motorcycle"],
+      "models": [
+        {
+          "name": "N-BOX", "kind": "kei",
+          "generations": [
+            { "code": "JF5/JF6(3代目)", "from": 2023, "phases": [
+              { "label": "前期", "from": 2023, "modelCodes": ["JF5", "JF6"] }
+            ]},
+            { "code": "JF3/JF4(2代目)", "from": 2017, "to": 2023, "phases": [
+              { "label": "前期", "from": 2017, "to": 2020, "modelCodes": ["JF3", "JF4"] },
+              { "label": "後期", "from": 2020, "to": 2023, "modelCodes": ["JF3", "JF4"] }
+            ]},
+            { "code": "JF1/JF2(初代)", "from": 2011, "to": 2017, "phases": [
+              { "label": "前期", "from": 2011, "to": 2015, "modelCodes": ["JF1", "JF2"] },
+              { "label": "後期", "from": 2015, "to": 2017, "modelCodes": ["JF1", "JF2"] }
+            ]}
+          ]
+        },
+        { "name": "N-WGN", "kind": "kei", "generations": [
+          { "code": "JH3/JH4(2代目)", "from": 2019, "phases": [{ "label": "前期", "from": 2019, "modelCodes": ["JH3", "JH4"] }]},
+          { "code": "JH1/JH2(初代)", "from": 2013, "to": 2019, "phases": [{ "label": "全期", "from": 2013, "to": 2019, "modelCodes": ["JH1", "JH2"] }]}
+        ]},
+        { "name": "N-ONE", "kind": "kei", "generations": [
+          { "code": "JG3/JG4(2代目)", "from": 2020, "phases": [{ "label": "前期", "from": 2020, "modelCodes": ["JG3", "JG4"] }]},
+          { "code": "JG1/JG2(初代)", "from": 2012, "to": 2020, "phases": [{ "label": "全期", "from": 2012, "to": 2020, "modelCodes": ["JG1", "JG2"] }]}
+        ]},
+        { "name": "N-VAN", "kind": "kei", "generations": [
+          { "code": "JJ1/JJ2", "from": 2018, "phases": [{ "label": "前期", "from": 2018, "modelCodes": ["JJ1", "JJ2"] }]}
+        ]},
+        {
+          "name": "フィット", "kind": "car",
+          "generations": [
+            { "code": "GR系(4代目)", "from": 2020, "phases": [
+              { "label": "前期", "from": 2020, "to": 2022, "modelCodes": ["GR1", "GR2", "GR3", "GR4", "GR5", "GR6", "GR7", "GR8"] },
+              { "label": "後期", "from": 2022, "modelCodes": ["GR1", "GR2", "GR3", "GR4", "GR5", "GR6", "GR7", "GR8"] }
+            ]},
+            { "code": "GK系(3代目)", "from": 2013, "to": 2020, "phases": [
+              { "label": "前期", "from": 2013, "to": 2017, "modelCodes": ["GK3", "GK4", "GK5", "GK6", "GP5", "GP6"] },
+              { "label": "後期", "from": 2017, "to": 2020, "modelCodes": ["GK3", "GK4", "GK5", "GK6", "GP5", "GP6"] }
+            ]},
+            { "code": "GE系(2代目)", "from": 2007, "to": 2013, "phases": [
+              { "label": "前期", "from": 2007, "to": 2010, "modelCodes": ["GE6", "GE7", "GE8", "GE9"] },
+              { "label": "後期", "from": 2010, "to": 2013, "modelCodes": ["GE6", "GE7", "GE8", "GE9", "GP1"] }
+            ]}
+          ]
+        },
+        {
+          "name": "ヴェゼル", "kind": "car",
+          "generations": [
+            { "code": "RV系(2代目)", "from": 2021, "phases": [
+              { "label": "前期", "from": 2021, "modelCodes": ["RV3", "RV4", "RV5", "RV6"] }
+            ]},
+            { "code": "RU系(初代)", "from": 2013, "to": 2021, "phases": [
+              { "label": "前期", "from": 2013, "to": 2018, "modelCodes": ["RU1", "RU2", "RU3", "RU4"] },
+              { "label": "後期", "from": 2018, "to": 2021, "modelCodes": ["RU1", "RU2", "RU3", "RU4"] }
+            ]}
+          ]
+        },
+        { "name": "フリード", "kind": "car", "generations": [
+          { "code": "GB5系(2代目)", "from": 2016, "to": 2024, "phases": [
+            { "label": "前期", "from": 2016, "to": 2019, "modelCodes": ["GB5", "GB6", "GB7", "GB8"] },
+            { "label": "後期", "from": 2019, "to": 2024, "modelCodes": ["GB5", "GB6", "GB7", "GB8"] }
+          ]},
+          { "code": "GB3系(初代)", "from": 2008, "to": 2016, "phases": [{ "label": "全期", "from": 2008, "to": 2016, "modelCodes": ["GB3", "GB4", "GP3"] }]}
+        ]},
+        { "name": "ステップワゴン", "kind": "car", "generations": [
+          { "code": "RP6系(6代目)", "from": 2022, "phases": [{ "label": "前期", "from": 2022, "modelCodes": ["RP6", "RP7", "RP8"] }]},
+          { "code": "RP1系(5代目)", "from": 2015, "to": 2022, "phases": [
+            { "label": "前期", "from": 2015, "to": 2017, "modelCodes": ["RP1", "RP2", "RP3", "RP4"] },
+            { "label": "後期", "from": 2017, "to": 2022, "modelCodes": ["RP1", "RP2", "RP3", "RP4", "RP5"] }
+          ]}
+        ]},
+        { "name": "シビック", "kind": "car", "generations": [
+          { "code": "FL系(11代目)", "from": 2021, "phases": [{ "label": "前期", "from": 2021, "modelCodes": ["FL1", "FL4", "FL5"] }]},
+          { "code": "FK系(10代目)", "from": 2017, "to": 2021, "phases": [{ "label": "全期", "from": 2017, "to": 2021, "modelCodes": ["FK7", "FK8"] }]}
+        ]},
+        { "name": "ZR-V", "kind": "car" },
+        { "name": "WR-V", "kind": "car" },
+        { "name": "CR-V", "kind": "car" },
+        { "name": "アコード", "kind": "car" },
+        { "name": "オデッセイ", "kind": "car", "generations": [
+          { "code": "RC系", "from": 2013, "phases": [
+            { "label": "前期", "from": 2013, "to": 2017, "modelCodes": ["RC1", "RC2", "RC4"] },
+            { "label": "後期", "from": 2017, "modelCodes": ["RC1", "RC2", "RC4"] }
+          ]}
+        ]},
+        { "name": "シャトル", "kind": "car" },
+        { "name": "S660", "kind": "kei" },
+        { "name": "NSX", "kind": "car" },
+        { "name": "インサイト", "kind": "car" },
+        { "name": "ライフ", "kind": "kei" },
+        { "name": "ゼスト", "kind": "kei" },
+        { "name": "バモス", "kind": "kei" },
+
+        { "name": "CB125R", "kind": "motorcycle" },
+        { "name": "CB250R", "kind": "motorcycle" },
+        { "name": "CB400SF", "kind": "motorcycle" },
+        { "name": "CB650R", "kind": "motorcycle" },
+        { "name": "CB1300SF", "kind": "motorcycle" },
+        { "name": "CBR250RR", "kind": "motorcycle" },
+        { "name": "CBR400R", "kind": "motorcycle" },
+        { "name": "CBR650R", "kind": "motorcycle" },
+        { "name": "CBR1000RR-R", "kind": "motorcycle" },
+        { "name": "レブル250", "kind": "motorcycle" },
+        { "name": "レブル500", "kind": "motorcycle" },
+        { "name": "レブル1100", "kind": "motorcycle" },
+        { "name": "GB350", "kind": "motorcycle" },
+        { "name": "GB350S", "kind": "motorcycle" },
+        { "name": "CL250", "kind": "motorcycle" },
+        { "name": "CL500", "kind": "motorcycle" },
+        { "name": "PCX", "kind": "motorcycle" },
+        { "name": "PCX160", "kind": "motorcycle" },
+        { "name": "フォルツァ", "kind": "motorcycle" },
+        { "name": "ADV160", "kind": "motorcycle" },
+        { "name": "ADV350", "kind": "motorcycle" },
+        { "name": "X-ADV", "kind": "motorcycle" },
+        { "name": "スーパーカブ50", "kind": "motorcycle" },
+        { "name": "スーパーカブ110", "kind": "motorcycle" },
+        { "name": "クロスカブ110", "kind": "motorcycle" },
+        { "name": "ハンターカブ CT125", "kind": "motorcycle" },
+        { "name": "モンキー125", "kind": "motorcycle" },
+        { "name": "ダックス125", "kind": "motorcycle" },
+        { "name": "グロム", "kind": "motorcycle" },
+        { "name": "CRF250L", "kind": "motorcycle" },
+        { "name": "CRF250 RALLY", "kind": "motorcycle" },
+        { "name": "CRF1100L アフリカツイン", "kind": "motorcycle" },
+        { "name": "NC750X", "kind": "motorcycle" },
+        { "name": "ゴールドウイング", "kind": "motorcycle" },
+        { "name": "リード125", "kind": "motorcycle" },
+        { "name": "ジョルノ", "kind": "motorcycle" },
+        { "name": "タクト", "kind": "motorcycle" },
+        { "name": "ダンク", "kind": "motorcycle" }
+      ]
+    },
+    {
+      "id": "nissan",
+      "name": "日産",
+      "kana": "ニッサン",
+      "kinds": ["car", "kei", "truck"],
+      "models": [
+        {
+          "name": "ノート", "kind": "car",
+          "generations": [
+            { "code": "E13(3代目)", "from": 2020, "phases": [
+              { "label": "前期", "from": 2020, "modelCodes": ["E13", "SNE13"] }
+            ]},
+            { "code": "E12(2代目)", "from": 2012, "to": 2020, "phases": [
+              { "label": "前期", "from": 2012, "to": 2016, "modelCodes": ["E12", "NE12"] },
+              { "label": "後期", "from": 2016, "to": 2020, "modelCodes": ["E12", "HE12"] }
+            ]},
+            { "code": "E11(初代)", "from": 2005, "to": 2012, "phases": [{ "label": "全期", "from": 2005, "to": 2012, "modelCodes": ["E11", "NE11", "ZE11"] }]}
+          ]
+        },
+        {
+          "name": "セレナ", "kind": "car",
+          "generations": [
+            { "code": "C28(6代目)", "from": 2022, "phases": [{ "label": "前期", "from": 2022, "modelCodes": ["C28", "FC28", "GC28", "GFC28"] }]},
+            { "code": "C27(5代目)", "from": 2016, "to": 2022, "phases": [
+              { "label": "前期", "from": 2016, "to": 2019, "modelCodes": ["C27", "GC27", "GFC27", "HC27", "HFC27"] },
+              { "label": "後期", "from": 2019, "to": 2022, "modelCodes": ["C27", "GC27", "GFC27", "HC27", "HFC27"] }
+            ]},
+            { "code": "C26(4代目)", "from": 2010, "to": 2016, "phases": [
+              { "label": "前期", "from": 2010, "to": 2013, "modelCodes": ["C26", "FC26", "NC26", "FNC26"] },
+              { "label": "後期", "from": 2013, "to": 2016, "modelCodes": ["C26", "FC26", "HC26", "HFC26"] }
+            ]}
+          ]
+        },
+        {
+          "name": "エクストレイル", "kind": "car",
+          "generations": [
+            { "code": "T33(4代目)", "from": 2022, "phases": [{ "label": "前期", "from": 2022, "modelCodes": ["T33", "SNT33"] }]},
+            { "code": "T32(3代目)", "from": 2013, "to": 2022, "phases": [
+              { "label": "前期", "from": 2013, "to": 2017, "modelCodes": ["T32", "NT32", "HT32", "HNT32"] },
+              { "label": "後期", "from": 2017, "to": 2022, "modelCodes": ["T32", "NT32", "HT32", "HNT32"] }
+            ]},
+            { "code": "T31(2代目)", "from": 2007, "to": 2013, "phases": [{ "label": "全期", "from": 2007, "to": 2013, "modelCodes": ["T31", "NT31", "TNT31", "DNT31"] }]}
+          ]
+        },
+        { "name": "デイズ", "kind": "kei", "generations": [
+          { "code": "B4系(2代目)", "from": 2019, "phases": [{ "label": "前期", "from": 2019, "modelCodes": ["B43W", "B44W", "B45W", "B46W", "B47W", "B48W"] }]},
+          { "code": "B21系(初代)", "from": 2013, "to": 2019, "phases": [{ "label": "全期", "from": 2013, "to": 2019, "modelCodes": ["B21W"] }]}
+        ]},
+        { "name": "ルークス", "kind": "kei", "generations": [
+          { "code": "B44系(3代目)", "from": 2020, "phases": [{ "label": "前期", "from": 2020, "modelCodes": ["B44A", "B45A", "B47A", "B48A"] }]}
+        ]},
+        { "name": "サクラ", "kind": "kei", "generations": [
+          { "code": "B6AW", "from": 2022, "phases": [{ "label": "前期", "from": 2022, "modelCodes": ["B6AW"] }]}
+        ]},
+        { "name": "リーフ", "kind": "car", "generations": [
+          { "code": "ZE1(2代目)", "from": 2017, "phases": [{ "label": "前期", "from": 2017, "modelCodes": ["ZE1"] }]},
+          { "code": "ZE0/AZE0(初代)", "from": 2010, "to": 2017, "phases": [{ "label": "全期", "from": 2010, "to": 2017, "modelCodes": ["ZE0", "AZE0"] }]}
+        ]},
+        { "name": "キックス", "kind": "car", "generations": [
+          { "code": "P15", "from": 2020, "phases": [{ "label": "前期", "from": 2020, "modelCodes": ["P15"] }]}
+        ]},
+        { "name": "アリア", "kind": "car" },
+        { "name": "スカイライン", "kind": "car", "generations": [
+          { "code": "V37", "from": 2014, "phases": [
+            { "label": "前期", "from": 2014, "to": 2019, "modelCodes": ["HV37", "HNV37", "YV37", "ZV37"] },
+            { "label": "後期", "from": 2019, "modelCodes": ["HV37", "HNV37", "RV37"] }
+          ]}
+        ]},
+        { "name": "フェアレディZ", "kind": "car", "generations": [
+          { "code": "RZ34", "from": 2022, "phases": [{ "label": "前期", "from": 2022, "modelCodes": ["RZ34"] }]},
+          { "code": "Z34", "from": 2008, "to": 2022, "phases": [{ "label": "全期", "from": 2008, "to": 2022, "modelCodes": ["Z34", "HZ34"] }]}
+        ]},
+        { "name": "GT-R", "kind": "car", "generations": [
+          { "code": "R35", "from": 2007, "phases": [{ "label": "全期", "from": 2007, "modelCodes": ["R35"] }]}
+        ]},
+        { "name": "マーチ", "kind": "car", "generations": [
+          { "code": "K13", "from": 2010, "to": 2022, "phases": [
+            { "label": "前期", "from": 2010, "to": 2013, "modelCodes": ["K13", "NK13"] },
+            { "label": "後期", "from": 2013, "to": 2022, "modelCodes": ["K13", "NK13"] }
+          ]}
+        ]},
+        { "name": "ノートオーラ", "kind": "car" },
+        { "name": "エルグランド", "kind": "car" },
+        { "name": "ジューク", "kind": "car" },
+        { "name": "キューブ", "kind": "car" },
+        { "name": "NV200バネット", "kind": "truck" },
+        { "name": "AD", "kind": "truck" },
+        { "name": "クリッパー", "kind": "kei" },
+        { "name": "モコ", "kind": "kei" }
+      ]
+    },
+    {
+      "id": "mazda",
+      "name": "マツダ",
+      "kana": "マツダ",
+      "kinds": ["car", "kei"],
+      "models": [
+        {
+          "name": "デミオ / MAZDA2", "kind": "car",
+          "generations": [
+            { "code": "DJ系(4代目)", "from": 2014, "phases": [
+              { "label": "前期", "from": 2014, "to": 2019, "modelCodes": ["DJ3AS", "DJ3FS", "DJ5AS", "DJ5FS"] },
+              { "label": "後期(MAZDA2)", "from": 2019, "modelCodes": ["DJ3AS", "DJ3FS", "DJ5AS", "DJ5FS", "DJLAS", "DJLFS"] }
+            ]},
+            { "code": "DE系(3代目)", "from": 2007, "to": 2014, "phases": [
+              { "label": "前期", "from": 2007, "to": 2011, "modelCodes": ["DE3AS", "DE3FS", "DE5FS"] },
+              { "label": "後期", "from": 2011, "to": 2014, "modelCodes": ["DE3AS", "DE3FS", "DE5FS", "DEJFS"] }
+            ]},
+            { "code": "DY系(2代目)", "from": 2002, "to": 2007, "phases": [
+              { "label": "全期", "from": 2002, "to": 2007, "modelCodes": ["DY3W", "DY3R", "DY5W", "DY5R"] }
+            ]},
+            { "code": "DW系(初代)", "from": 1996, "to": 2002, "phases": [
+              { "label": "全期", "from": 1996, "to": 2002, "modelCodes": ["DW3W", "DW5W"] }
+            ]}
+          ]
+        },
+        {
+          "name": "アクセラ / MAZDA3", "kind": "car",
+          "generations": [
+            { "code": "BP系(4代目/MAZDA3)", "from": 2019, "phases": [
+              { "label": "前期", "from": 2019, "modelCodes": ["BP5P", "BP8P", "BPFP", "BPEP", "BP5R"] }
+            ]},
+            { "code": "BM/BY系(3代目)", "from": 2013, "to": 2019, "phases": [
+              { "label": "前期", "from": 2013, "to": 2016, "modelCodes": ["BM5AS", "BM5FS", "BM2FS", "BM2AS", "BMLFS"] },
+              { "label": "後期", "from": 2016, "to": 2019, "modelCodes": ["BM5AS", "BM5FS", "BM2FS", "BM2AS", "BMLFS", "BYEFP"] }
+            ]},
+            { "code": "BL系(2代目)", "from": 2009, "to": 2013, "phases": [
+              { "label": "前期", "from": 2009, "to": 2011, "modelCodes": ["BL5FW", "BLEFW", "BLFFW"] },
+              { "label": "後期", "from": 2011, "to": 2013, "modelCodes": ["BL5FW", "BLEFW", "BLFFW", "BLEAW"] }
+            ]},
+            { "code": "BK系(初代)", "from": 2003, "to": 2009, "phases": [
+              { "label": "全期", "from": 2003, "to": 2009, "modelCodes": ["BK5P", "BKEP", "BK3P"] }
+            ]}
+          ]
+        },
+        {
+          "name": "CX-5", "kind": "car",
+          "generations": [
+            { "code": "KF系(2代目)", "from": 2017, "phases": [
+              { "label": "前期", "from": 2017, "to": 2021, "modelCodes": ["KF2P", "KF5P", "KFEP"] },
+              { "label": "後期", "from": 2021, "modelCodes": ["KF2P", "KF5P", "KFEP"] }
+            ]},
+            { "code": "KE系(初代)", "from": 2012, "to": 2017, "phases": [
+              { "label": "前期", "from": 2012, "to": 2015, "modelCodes": ["KE2AW", "KE2FW", "KE5AW", "KE5FW"] },
+              { "label": "後期", "from": 2015, "to": 2017, "modelCodes": ["KE2AW", "KE2FW", "KE5AW", "KE5FW"] }
+            ]}
+          ]
+        },
+        { "name": "CX-3", "kind": "car", "generations": [
+          { "code": "DK系", "from": 2015, "phases": [
+            { "label": "前期", "from": 2015, "to": 2018, "modelCodes": ["DK5FW", "DK5AW"] },
+            { "label": "後期", "from": 2018, "modelCodes": ["DK5FW", "DK5AW", "DKEFW", "DKEAW", "DK8FW", "DK8AW"] }
+          ]}
+        ]},
+        { "name": "CX-30", "kind": "car", "generations": [
+          { "code": "DM系", "from": 2019, "phases": [{ "label": "前期", "from": 2019, "modelCodes": ["DM8P", "DMEP", "DMFP"] }]}
+        ]},
+        { "name": "CX-8", "kind": "car", "generations": [
+          { "code": "KG系", "from": 2017, "phases": [
+            { "label": "前期", "from": 2017, "to": 2022, "modelCodes": ["KG2P", "KG5P"] },
+            { "label": "後期", "from": 2022, "modelCodes": ["KG2P", "KG5P"] }
+          ]}
+        ]},
+        { "name": "CX-60", "kind": "car" },
+        { "name": "CX-80", "kind": "car" },
+        { "name": "MX-30", "kind": "car" },
+        {
+          "name": "ロードスター", "kind": "car",
+          "generations": [
+            { "code": "ND系(4代目)", "from": 2015, "phases": [
+              { "label": "前期", "from": 2015, "to": 2018, "modelCodes": ["ND5RC"] },
+              { "label": "後期", "from": 2018, "modelCodes": ["ND5RC"] }
+            ]},
+            { "code": "NC系(3代目)", "from": 2005, "to": 2015, "phases": [{ "label": "全期", "from": 2005, "to": 2015, "modelCodes": ["NCEC"] }]},
+            { "code": "NB系(2代目)", "from": 1998, "to": 2005, "phases": [{ "label": "全期", "from": 1998, "to": 2005, "modelCodes": ["NB6C", "NB8C"] }]},
+            { "code": "NA系(初代)", "from": 1989, "to": 1998, "phases": [{ "label": "全期", "from": 1989, "to": 1998, "modelCodes": ["NA6CE", "NA8C"] }]}
+          ]
+        },
+        { "name": "アテンザ / MAZDA6", "kind": "car", "generations": [
+          { "code": "GJ系", "from": 2012, "phases": [
+            { "label": "前期", "from": 2012, "to": 2018, "modelCodes": ["GJ2AP", "GJ2FP", "GJ5FP", "GJEFP"] },
+            { "label": "後期", "from": 2018, "modelCodes": ["GJ2AP", "GJ2FP", "GJ5FP", "GJEFP"] }
+          ]}
+        ]},
+        { "name": "プレマシー", "kind": "car" },
+        { "name": "ビアンテ", "kind": "car" },
+        { "name": "RX-8", "kind": "car", "generations": [
+          { "code": "SE3P", "from": 2003, "to": 2012, "phases": [{ "label": "全期", "from": 2003, "to": 2012, "modelCodes": ["SE3P"] }]}
+        ]},
+        { "name": "RX-7", "kind": "car", "generations": [
+          { "code": "FD3S", "from": 1991, "to": 2002, "phases": [{ "label": "全期", "from": 1991, "to": 2002, "modelCodes": ["FD3S"] }]}
+        ]},
+        { "name": "フレア", "kind": "kei" },
+        { "name": "フレアワゴン", "kind": "kei" },
+        { "name": "キャロル", "kind": "kei" },
+        { "name": "スクラム", "kind": "kei" }
+      ]
+    },
+    {
+      "id": "subaru",
+      "name": "スバル",
+      "kana": "スバル",
+      "kinds": ["car", "kei"],
+      "models": [
+        { "name": "インプレッサ", "kind": "car", "generations": [
+          { "code": "GU系(6代目)", "from": 2023, "phases": [{ "label": "前期", "from": 2023, "modelCodes": ["GUD", "GUE"] }]},
+          { "code": "GT/GK系(5代目)", "from": 2016, "to": 2023, "phases": [
+            { "label": "前期", "from": 2016, "to": 2019, "modelCodes": ["GK2", "GK3", "GK6", "GK7", "GT2", "GT3", "GT6", "GT7"] },
+            { "label": "後期", "from": 2019, "to": 2023, "modelCodes": ["GK2", "GK3", "GK6", "GK7", "GT2", "GT3", "GT6", "GT7"] }
+          ]},
+          { "code": "GJ/GP系(4代目)", "from": 2011, "to": 2016, "phases": [{ "label": "全期", "from": 2011, "to": 2016, "modelCodes": ["GJ2", "GJ3", "GJ6", "GJ7", "GP2", "GP3", "GP6", "GP7"] }]}
+        ]},
+        { "name": "フォレスター", "kind": "car", "generations": [
+          { "code": "SK系(5代目)", "from": 2018, "phases": [
+            { "label": "前期", "from": 2018, "to": 2021, "modelCodes": ["SK5", "SK9", "SKE"] },
+            { "label": "後期", "from": 2021, "modelCodes": ["SK5", "SK9", "SKE"] }
+          ]},
+          { "code": "SJ系(4代目)", "from": 2012, "to": 2018, "phases": [{ "label": "全期", "from": 2012, "to": 2018, "modelCodes": ["SJ5", "SJG"] }]}
+        ]},
+        { "name": "レヴォーグ", "kind": "car", "generations": [
+          { "code": "VN系(2代目)", "from": 2020, "phases": [{ "label": "前期", "from": 2020, "modelCodes": ["VN5", "VNH"] }]},
+          { "code": "VM系(初代)", "from": 2014, "to": 2020, "phases": [
+            { "label": "前期", "from": 2014, "to": 2017, "modelCodes": ["VM4", "VMG"] },
+            { "label": "後期", "from": 2017, "to": 2020, "modelCodes": ["VM4", "VMG"] }
+          ]}
+        ]},
+        { "name": "クロストレック / XV", "kind": "car", "generations": [
+          { "code": "GU系(クロストレック)", "from": 2022, "phases": [{ "label": "前期", "from": 2022, "modelCodes": ["GUD", "GUE"] }]},
+          { "code": "GT系(XV)", "from": 2017, "to": 2022, "phases": [{ "label": "全期", "from": 2017, "to": 2022, "modelCodes": ["GT3", "GT7", "GTE"] }]}
+        ]},
+        { "name": "BRZ", "kind": "car", "generations": [
+          { "code": "ZD8", "from": 2021, "phases": [{ "label": "前期", "from": 2021, "modelCodes": ["ZD8"] }]},
+          { "code": "ZC6", "from": 2012, "to": 2020, "phases": [{ "label": "全期", "from": 2012, "to": 2020, "modelCodes": ["ZC6"] }]}
+        ]},
+        { "name": "WRX", "kind": "car", "generations": [
+          { "code": "VB系", "from": 2021, "phases": [{ "label": "前期", "from": 2021, "modelCodes": ["VBH"] }]},
+          { "code": "VA系", "from": 2014, "to": 2021, "phases": [{ "label": "全期", "from": 2014, "to": 2021, "modelCodes": ["VAB", "VAG"] }]}
+        ]},
+        { "name": "レガシィアウトバック", "kind": "car" },
+        { "name": "レガシィB4", "kind": "car" },
+        { "name": "ソルテラ", "kind": "car" },
+        { "name": "サンバー", "kind": "kei" },
+        { "name": "ステラ", "kind": "kei" },
+        { "name": "シフォン", "kind": "kei" },
+        { "name": "プレオ", "kind": "kei" },
+        { "name": "ジャスティ", "kind": "car" }
+      ]
+    },
+    {
+      "id": "suzuki",
+      "name": "スズキ",
+      "kana": "スズキ",
+      "kinds": ["car", "kei", "motorcycle"],
+      "models": [
+        { "name": "アルト", "kind": "kei", "generations": [
+          { "code": "HA37S(9代目)", "from": 2021, "phases": [{ "label": "前期", "from": 2021, "modelCodes": ["HA37S", "HA97S"] }]},
+          { "code": "HA36S(8代目)", "from": 2014, "to": 2021, "phases": [{ "label": "全期", "from": 2014, "to": 2021, "modelCodes": ["HA36S", "HA36V"] }]}
+        ]},
+        { "name": "ワゴンR", "kind": "kei", "generations": [
+          { "code": "MH85S/MH95S(6代目)", "from": 2017, "phases": [
+            { "label": "前期", "from": 2017, "to": 2022, "modelCodes": ["MH35S", "MH55S", "MH85S", "MH95S"] },
+            { "label": "後期", "from": 2022, "modelCodes": ["MH85S", "MH95S"] }
+          ]},
+          { "code": "MH34S/MH44S(5代目)", "from": 2012, "to": 2017, "phases": [{ "label": "全期", "from": 2012, "to": 2017, "modelCodes": ["MH34S", "MH44S"] }]}
+        ]},
+        { "name": "スペーシア", "kind": "kei", "generations": [
+          { "code": "MK54S/MK94S(3代目)", "from": 2023, "phases": [{ "label": "前期", "from": 2023, "modelCodes": ["MK54S", "MK94S"] }]},
+          { "code": "MK53S(2代目)", "from": 2017, "to": 2023, "phases": [{ "label": "全期", "from": 2017, "to": 2023, "modelCodes": ["MK53S"] }]}
+        ]},
+        { "name": "ハスラー", "kind": "kei", "generations": [
+          { "code": "MR52S/MR92S(2代目)", "from": 2020, "phases": [{ "label": "前期", "from": 2020, "modelCodes": ["MR52S", "MR92S"] }]},
+          { "code": "MR31S/MR41S(初代)", "from": 2014, "to": 2020, "phases": [{ "label": "全期", "from": 2014, "to": 2020, "modelCodes": ["MR31S", "MR41S"] }]}
+        ]},
+        { "name": "ジムニー", "kind": "kei", "generations": [
+          { "code": "JB64W(4代目)", "from": 2018, "phases": [{ "label": "前期", "from": 2018, "modelCodes": ["JB64W"] }]},
+          { "code": "JB23W(3代目)", "from": 1998, "to": 2018, "phases": [{ "label": "全期", "from": 1998, "to": 2018, "modelCodes": ["JB23W"] }]}
+        ]},
+        { "name": "ジムニーシエラ", "kind": "car", "generations": [
+          { "code": "JB74W", "from": 2018, "phases": [{ "label": "前期", "from": 2018, "modelCodes": ["JB74W"] }]}
+        ]},
+        { "name": "スイフト", "kind": "car", "generations": [
+          { "code": "ZC83S/ZC13S(4代目)", "from": 2017, "to": 2023, "phases": [{ "label": "全期", "from": 2017, "to": 2023, "modelCodes": ["ZC13S", "ZC53S", "ZC83S", "ZD53S", "ZD83S", "ZC33S"] }]},
+          { "code": "ZC72S(3代目)", "from": 2010, "to": 2017, "phases": [{ "label": "全期", "from": 2010, "to": 2017, "modelCodes": ["ZC72S", "ZD72S", "ZC32S"] }]}
+        ]},
+        { "name": "ソリオ", "kind": "car", "generations": [
+          { "code": "MA37S(4代目)", "from": 2020, "phases": [{ "label": "前期", "from": 2020, "modelCodes": ["MA27S", "MA37S"] }]},
+          { "code": "MA36S(3代目)", "from": 2015, "to": 2020, "phases": [{ "label": "全期", "from": 2015, "to": 2020, "modelCodes": ["MA26S", "MA36S", "MA46S"] }]}
+        ]},
+        { "name": "クロスビー", "kind": "car", "generations": [
+          { "code": "MN71S", "from": 2017, "phases": [{ "label": "前期", "from": 2017, "modelCodes": ["MN71S"] }]}
+        ]},
+        { "name": "エブリイ", "kind": "kei", "generations": [
+          { "code": "DA17系", "from": 2015, "phases": [{ "label": "前期", "from": 2015, "modelCodes": ["DA17V", "DA17W"] }]}
+        ]},
+        { "name": "エスクード", "kind": "car" },
+        { "name": "ラパン", "kind": "kei" },
+        { "name": "スペーシアギア", "kind": "kei" },
+        { "name": "ワゴンRスマイル", "kind": "kei" },
+        { "name": "キャリイ", "kind": "kei" },
+        { "name": "MRワゴン", "kind": "kei" },
+
+        { "name": "GSX-R125", "kind": "motorcycle" },
+        { "name": "GSX-S125", "kind": "motorcycle" },
+        { "name": "GSX250R", "kind": "motorcycle" },
+        { "name": "GSX-8S", "kind": "motorcycle" },
+        { "name": "GSX-8R", "kind": "motorcycle" },
+        { "name": "GSX-R600", "kind": "motorcycle" },
+        { "name": "GSX-R1000R", "kind": "motorcycle" },
+        { "name": "ハヤブサ", "kind": "motorcycle" },
+        { "name": "ジクサー150", "kind": "motorcycle" },
+        { "name": "ジクサー250", "kind": "motorcycle" },
+        { "name": "ジクサーSF250", "kind": "motorcycle" },
+        { "name": "SV650", "kind": "motorcycle" },
+        { "name": "Vストローム250", "kind": "motorcycle" },
+        { "name": "Vストローム650", "kind": "motorcycle" },
+        { "name": "Vストローム800DE", "kind": "motorcycle" },
+        { "name": "バーグマン200", "kind": "motorcycle" },
+        { "name": "バーグマン400", "kind": "motorcycle" },
+        { "name": "アドレス125", "kind": "motorcycle" },
+        { "name": "アヴェニス125", "kind": "motorcycle" },
+        { "name": "ST250", "kind": "motorcycle" },
+        { "name": "レッツ", "kind": "motorcycle" },
+        { "name": "スウィッシュ", "kind": "motorcycle" }
+      ]
+    },
+    {
+      "id": "daihatsu",
+      "name": "ダイハツ",
+      "kana": "ダイハツ",
+      "kinds": ["car", "kei"],
+      "models": [
+        { "name": "タント", "kind": "kei", "generations": [
+          { "code": "LA650S(4代目)", "from": 2019, "phases": [{ "label": "前期", "from": 2019, "modelCodes": ["LA650S", "LA660S"] }]},
+          { "code": "LA600S(3代目)", "from": 2013, "to": 2019, "phases": [{ "label": "全期", "from": 2013, "to": 2019, "modelCodes": ["LA600S", "LA610S"] }]}
+        ]},
+        { "name": "ムーヴ", "kind": "kei", "generations": [
+          { "code": "LA150S(6代目)", "from": 2014, "phases": [{ "label": "前期", "from": 2014, "modelCodes": ["LA150S", "LA160S"] }]},
+          { "code": "LA100S(5代目)", "from": 2010, "to": 2014, "phases": [{ "label": "全期", "from": 2010, "to": 2014, "modelCodes": ["LA100S", "LA110S"] }]}
+        ]},
+        { "name": "ミラ イース", "kind": "kei", "generations": [
+          { "code": "LA350S(2代目)", "from": 2017, "phases": [{ "label": "前期", "from": 2017, "modelCodes": ["LA350S", "LA360S"] }]},
+          { "code": "LA300S(初代)", "from": 2011, "to": 2017, "phases": [{ "label": "全期", "from": 2011, "to": 2017, "modelCodes": ["LA300S", "LA310S"] }]}
+        ]},
+        { "name": "タフト", "kind": "kei", "generations": [
+          { "code": "LA900S", "from": 2020, "phases": [{ "label": "前期", "from": 2020, "modelCodes": ["LA900S", "LA910S"] }]}
+        ]},
+        { "name": "ロッキー", "kind": "car", "generations": [
+          { "code": "A200S", "from": 2019, "phases": [
+            { "label": "前期", "from": 2019, "to": 2021, "modelCodes": ["A200S", "A210S"] },
+            { "label": "後期", "from": 2021, "modelCodes": ["A200S", "A210S", "A201S"] }
+          ]}
+        ]},
+        { "name": "ハイゼットカーゴ", "kind": "kei", "generations": [
+          { "code": "S700V", "from": 2021, "phases": [{ "label": "前期", "from": 2021, "modelCodes": ["S700V", "S710V"] }]},
+          { "code": "S321V", "from": 2004, "to": 2021, "phases": [{ "label": "全期", "from": 2004, "to": 2021, "modelCodes": ["S321V", "S331V"] }]}
+        ]},
+        { "name": "ハイゼットトラック", "kind": "kei" },
+        { "name": "コペン", "kind": "kei", "generations": [
+          { "code": "LA400K", "from": 2014, "phases": [{ "label": "前期", "from": 2014, "modelCodes": ["LA400K"] }]},
+          { "code": "L880K", "from": 2002, "to": 2012, "phases": [{ "label": "全期", "from": 2002, "to": 2012, "modelCodes": ["L880K"] }]}
+        ]},
+        { "name": "ムーヴキャンバス", "kind": "kei" },
+        { "name": "キャスト", "kind": "kei" },
+        { "name": "ウェイク", "kind": "kei" },
+        { "name": "アトレー", "kind": "kei" },
+        { "name": "ミラトコット", "kind": "kei" },
+        { "name": "トール", "kind": "car" },
+        { "name": "ブーン", "kind": "car" }
+      ]
+    },
+    {
+      "id": "mitsubishi",
+      "name": "三菱",
+      "kana": "ミツビシ",
+      "kinds": ["car", "kei", "truck"],
+      "models": [
+        { "name": "デリカD:5", "kind": "car", "generations": [
+          { "code": "CV系", "from": 2007, "phases": [
+            { "label": "前期", "from": 2007, "to": 2019, "modelCodes": ["CV5W", "CV4W", "CV2W", "CV1W"] },
+            { "label": "後期", "from": 2019, "modelCodes": ["CV1W"] }
+          ]}
+        ]},
+        { "name": "アウトランダー", "kind": "car", "generations": [
+          { "code": "GN0W(3代目)", "from": 2021, "phases": [{ "label": "前期", "from": 2021, "modelCodes": ["GN0W"] }]},
+          { "code": "GF/GG系(2代目)", "from": 2012, "to": 2021, "phases": [{ "label": "全期", "from": 2012, "to": 2021, "modelCodes": ["GF7W", "GF8W", "GG2W", "GG3W"] }]}
+        ]},
+        { "name": "eKワゴン", "kind": "kei", "generations": [
+          { "code": "B33W(4代目)", "from": 2019, "phases": [{ "label": "前期", "from": 2019, "modelCodes": ["B33W", "B36W"] }]}
+        ]},
+        { "name": "eKクロス", "kind": "kei" },
+        { "name": "eKスペース", "kind": "kei" },
+        { "name": "ミニキャブ", "kind": "kei" },
+        { "name": "RVR", "kind": "car", "generations": [
+          { "code": "GA系", "from": 2010, "phases": [{ "label": "全期", "from": 2010, "modelCodes": ["GA3W", "GA4W"] }]}
+        ]},
+        { "name": "ミラージュ", "kind": "car" },
+        { "name": "エクリプスクロス", "kind": "car" },
+        { "name": "パジェロ", "kind": "car" },
+        { "name": "トライトン", "kind": "truck" },
+        { "name": "ランサーエボリューション", "kind": "car" }
+      ]
+    },
+    {
+      "id": "lexus",
+      "name": "レクサス",
+      "kana": "レクサス",
+      "kinds": ["car"],
+      "models": [
+        { "name": "UX" }, { "name": "NX" }, { "name": "RX" }, { "name": "RZ" },
+        { "name": "LX" }, { "name": "GX" }, { "name": "IS" }, { "name": "ES" },
+        { "name": "LS" }, { "name": "LC" }, { "name": "LM" }, { "name": "RC" },
+        { "name": "CT" }, { "name": "LBX" }
+      ]
+    },
+    {
+      "id": "volkswagen",
+      "name": "フォルクスワーゲン",
+      "kana": "フォルクスワーゲン",
+      "kinds": ["car"],
+      "models": [
+        { "name": "ゴルフ" }, { "name": "ゴルフヴァリアント" }, { "name": "ポロ" },
+        { "name": "T-Cross" }, { "name": "T-Roc" }, { "name": "ティグアン" },
+        { "name": "パサート" }, { "name": "アルテオン" }, { "name": "ID.4" }, { "name": "up!" }
+      ]
+    },
+    {
+      "id": "bmw",
+      "name": "BMW",
+      "kana": "ビーエムダブリュー",
+      "kinds": ["car", "motorcycle"],
+      "models": [
+        { "name": "1シリーズ", "kind": "car" }, { "name": "2シリーズ", "kind": "car" },
+        { "name": "3シリーズ", "kind": "car" }, { "name": "4シリーズ", "kind": "car" },
+        { "name": "5シリーズ", "kind": "car" }, { "name": "7シリーズ", "kind": "car" },
+        { "name": "X1", "kind": "car" }, { "name": "X2", "kind": "car" },
+        { "name": "X3", "kind": "car" }, { "name": "X5", "kind": "car" },
+        { "name": "Z4", "kind": "car" }, { "name": "i4", "kind": "car" }, { "name": "iX", "kind": "car" },
+        { "name": "R nineT", "kind": "motorcycle" }, { "name": "R1250GS", "kind": "motorcycle" },
+        { "name": "R1300GS", "kind": "motorcycle" }, { "name": "F900R", "kind": "motorcycle" },
+        { "name": "F900XR", "kind": "motorcycle" }, { "name": "S1000RR", "kind": "motorcycle" },
+        { "name": "S1000R", "kind": "motorcycle" }, { "name": "G310R", "kind": "motorcycle" },
+        { "name": "G310GS", "kind": "motorcycle" }, { "name": "C400X", "kind": "motorcycle" },
+        { "name": "CE 04", "kind": "motorcycle" }
+      ]
+    },
+    {
+      "id": "mercedes",
+      "name": "メルセデス・ベンツ",
+      "kana": "メルセデスベンツ",
+      "kinds": ["car"],
+      "models": [
+        { "name": "Aクラス" }, { "name": "Bクラス" }, { "name": "Cクラス" },
+        { "name": "Eクラス" }, { "name": "Sクラス" }, { "name": "CLA" },
+        { "name": "GLA" }, { "name": "GLB" }, { "name": "GLC" }, { "name": "GLE" },
+        { "name": "Gクラス" }, { "name": "EQA" }, { "name": "EQB" }
+      ]
+    },
+    {
+      "id": "audi",
+      "name": "アウディ",
+      "kana": "アウディ",
+      "kinds": ["car"],
+      "models": [
+        { "name": "A1" }, { "name": "A3" }, { "name": "A4" }, { "name": "A5" },
+        { "name": "A6" }, { "name": "Q2" }, { "name": "Q3" }, { "name": "Q5" },
+        { "name": "Q8" }, { "name": "TT" }, { "name": "e-tron" }
+      ]
+    },
+    {
+      "id": "mini",
+      "name": "MINI",
+      "kana": "ミニ",
+      "kinds": ["car"],
+      "models": [
+        { "name": "MINI 3ドア" }, { "name": "MINI 5ドア" }, { "name": "クラブマン" },
+        { "name": "クロスオーバー" }, { "name": "コンバーチブル" }
+      ]
+    },
+    {
+      "id": "volvo",
+      "name": "ボルボ",
+      "kana": "ボルボ",
+      "kinds": ["car"],
+      "models": [
+        { "name": "V40" }, { "name": "V60" }, { "name": "V90" },
+        { "name": "XC40" }, { "name": "XC60" }, { "name": "XC90" }, { "name": "EX30" }
+      ]
+    },
+    {
+      "id": "tesla",
+      "name": "テスラ",
+      "kana": "テスラ",
+      "kinds": ["car"],
+      "models": [
+        { "name": "モデル3" }, { "name": "モデルY" }, { "name": "モデルS" }, { "name": "モデルX" }
+      ]
+    },
+    {
+      "id": "peugeot",
+      "name": "プジョー",
+      "kana": "プジョー",
+      "kinds": ["car"],
+      "models": [
+        { "name": "208" }, { "name": "308" }, { "name": "2008" }, { "name": "3008" }, { "name": "5008" }
+      ]
+    },
+    {
+      "id": "renault",
+      "name": "ルノー",
+      "kana": "ルノー",
+      "kinds": ["car"],
+      "models": [
+        { "name": "ルーテシア" }, { "name": "キャプチャー" }, { "name": "カングー" }, { "name": "アルカナ" }
+      ]
+    },
+    {
+      "id": "jeep",
+      "name": "ジープ",
+      "kana": "ジープ",
+      "kinds": ["car"],
+      "models": [
+        { "name": "レネゲード" }, { "name": "コンパス" }, { "name": "チェロキー" },
+        { "name": "グランドチェロキー" }, { "name": "ラングラー" }
+      ]
+    },
+    {
+      "id": "isuzu",
+      "name": "いすゞ",
+      "kana": "イスズ",
+      "kinds": ["truck"],
+      "models": [
+        { "name": "エルフ" }, { "name": "フォワード" }, { "name": "ギガ" }
+      ]
+    },
+    {
+      "id": "hino",
+      "name": "日野",
+      "kana": "ヒノ",
+      "kinds": ["truck"],
+      "models": [
+        { "name": "デュトロ" }, { "name": "レンジャー" }, { "name": "プロフィア" }
+      ]
+    },
+    {
+      "id": "yamaha",
+      "name": "ヤマハ",
+      "kana": "ヤマハ",
+      "kinds": ["motorcycle"],
+      "models": [
+        { "name": "YZF-R25" }, { "name": "YZF-R3" }, { "name": "YZF-R7" }, { "name": "YZF-R1" },
+        { "name": "MT-25" }, { "name": "MT-03" }, { "name": "MT-07" }, { "name": "MT-09" },
+        { "name": "トレーサー9" }, { "name": "テネレ700" }, { "name": "セロー250" },
+        { "name": "WR250R" }, { "name": "ボルト" }, { "name": "ドラッグスター250" },
+        { "name": "XSR700" }, { "name": "XSR900" }, { "name": "SR400" },
+        { "name": "NMAX" }, { "name": "XMAX" }, { "name": "TMAX" }, { "name": "マジェスティS" },
+        { "name": "トリシティ125" }, { "name": "トリシティ155" }, { "name": "シグナスX" },
+        { "name": "ジョグ" }, { "name": "ビーノ" }, { "name": "アクシスZ" }
+      ]
+    },
+    {
+      "id": "kawasaki",
+      "name": "カワサキ",
+      "kana": "カワサキ",
+      "kinds": ["motorcycle"],
+      "models": [
+        { "name": "Ninja 250" }, { "name": "Ninja 400" }, { "name": "Ninja 650" },
+        { "name": "Ninja ZX-25R" }, { "name": "Ninja ZX-4R" }, { "name": "Ninja ZX-6R" },
+        { "name": "Ninja ZX-10R" }, { "name": "Ninja H2" },
+        { "name": "Z250" }, { "name": "Z400" }, { "name": "Z650" }, { "name": "Z900" },
+        { "name": "Z900RS" }, { "name": "W800" }, { "name": "メグロK3" },
+        { "name": "エリミネーター" }, { "name": "ヴェルシス650" }, { "name": "ヴェルシスX250" },
+        { "name": "KLX230" }, { "name": "KLX250" }, { "name": "バルカンS" }
+      ]
+    },
+    {
+      "id": "harley",
+      "name": "ハーレーダビッドソン",
+      "kana": "ハーレーダビッドソン",
+      "kinds": ["motorcycle"],
+      "models": [
+        { "name": "スポーツスター" }, { "name": "スポーツスターS" }, { "name": "ナイトスター" },
+        { "name": "ソフテイル" }, { "name": "ファットボーイ" }, { "name": "ストリートボブ" },
+        { "name": "ロードキング" }, { "name": "ストリートグライド" }, { "name": "パンアメリカ" }
+      ]
+    },
+    {
+      "id": "ducati",
+      "name": "ドゥカティ",
+      "kana": "ドゥカティ",
+      "kinds": ["motorcycle"],
+      "models": [
+        { "name": "モンスター" }, { "name": "パニガーレV2" }, { "name": "パニガーレV4" },
+        { "name": "ムルティストラーダ" }, { "name": "スクランブラー" }, { "name": "ディアベル" }
+      ]
+    },
+    {
+      "id": "ktm",
+      "name": "KTM",
+      "kana": "ケーティーエム",
+      "kinds": ["motorcycle"],
+      "models": [
+        { "name": "125 DUKE" }, { "name": "250 DUKE" }, { "name": "390 DUKE" },
+        { "name": "790 DUKE" }, { "name": "890 DUKE" }, { "name": "RC390" },
+        { "name": "390 ADVENTURE" }, { "name": "890 ADVENTURE" }
+      ]
+    },
+    {
+      "id": "triumph",
+      "name": "トライアンフ",
+      "kana": "トライアンフ",
+      "kinds": ["motorcycle"],
+      "models": [
+        { "name": "ボンネビル T100" }, { "name": "ボンネビル T120" }, { "name": "スピードツイン" },
+        { "name": "ストリートトリプル" }, { "name": "スピードトリプル" }, { "name": "タイガー" },
+        { "name": "トライデント660" }
+      ]
+    },
+    {
+      "id": "royalenfield",
+      "name": "ロイヤルエンフィールド",
+      "kana": "ロイヤルエンフィールド",
+      "kinds": ["motorcycle"],
+      "models": [
+        { "name": "クラシック350" }, { "name": "メテオ350" }, { "name": "ハンター350" },
+        { "name": "ヒマラヤ" }, { "name": "INT650" }, { "name": "コンチネンタルGT650" }
+      ]
+    }
+  ]
+}

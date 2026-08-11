@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/database/database.dart';
@@ -9,6 +10,7 @@ import '../data/repositories/legal_event_repository.dart';
 import '../data/repositories/maintenance_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/vehicle_repository.dart';
+import '../domain/models/vehicle_catalog.dart';
 import '../domain/services/fuel_economy_calculator.dart';
 
 /// DB 本体。`main()` で生成して override する。
@@ -118,6 +120,19 @@ final distanceUnitProvider = Provider(
 final fuelEconomyUnitProvider = Provider(
   (ref) => ref.watch(settingsProvider.select((s) => s.fuelEconomyUnit)),
 );
+
+// --- 車種カタログ -----------------------------------------------------------
+
+/// 同梱の車種カタログ。アセットから1回だけ読んで保持する。
+///
+/// 数百件の JSON をパースするので、画面を開くたびに読み直さないよう
+/// `Provider` に載せてキャッシュする。
+final vehicleCatalogProvider = FutureProvider<VehicleCatalog>((ref) async {
+  final source = await rootBundle.loadString(
+    'assets/catalog/vehicle_catalog.json',
+  );
+  return VehicleCatalog.parse(source);
+});
 
 // --- 車両 -------------------------------------------------------------------
 

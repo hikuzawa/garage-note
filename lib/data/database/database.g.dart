@@ -113,6 +113,50 @@ class $VehiclesTable extends Vehicles with TableInfo<$VehiclesTable, Vehicle> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _catalogMakerIdMeta = const VerificationMeta(
+    'catalogMakerId',
+  );
+  @override
+  late final GeneratedColumn<String> catalogMakerId = GeneratedColumn<String>(
+    'catalog_maker_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _generationCodeMeta = const VerificationMeta(
+    'generationCode',
+  );
+  @override
+  late final GeneratedColumn<String> generationCode = GeneratedColumn<String>(
+    'generation_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _generationPhaseMeta = const VerificationMeta(
+    'generationPhase',
+  );
+  @override
+  late final GeneratedColumn<String> generationPhase = GeneratedColumn<String>(
+    'generation_phase',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _modelYearMeta = const VerificationMeta(
+    'modelYear',
+  );
+  @override
+  late final GeneratedColumn<int> modelYear = GeneratedColumn<int>(
+    'model_year',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _firstRegistrationDateMeta =
       const VerificationMeta('firstRegistrationDate');
   @override
@@ -344,6 +388,10 @@ class $VehiclesTable extends Vehicles with TableInfo<$VehiclesTable, Vehicle> {
     model,
     grade,
     modelCode,
+    catalogMakerId,
+    generationCode,
+    generationPhase,
+    modelYear,
     firstRegistrationDate,
     displacementCc,
     isCargo,
@@ -427,6 +475,39 @@ class $VehiclesTable extends Vehicles with TableInfo<$VehiclesTable, Vehicle> {
       context.handle(
         _modelCodeMeta,
         modelCode.isAcceptableOrUnknown(data['model_code']!, _modelCodeMeta),
+      );
+    }
+    if (data.containsKey('catalog_maker_id')) {
+      context.handle(
+        _catalogMakerIdMeta,
+        catalogMakerId.isAcceptableOrUnknown(
+          data['catalog_maker_id']!,
+          _catalogMakerIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('generation_code')) {
+      context.handle(
+        _generationCodeMeta,
+        generationCode.isAcceptableOrUnknown(
+          data['generation_code']!,
+          _generationCodeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('generation_phase')) {
+      context.handle(
+        _generationPhaseMeta,
+        generationPhase.isAcceptableOrUnknown(
+          data['generation_phase']!,
+          _generationPhaseMeta,
+        ),
+      );
+    }
+    if (data.containsKey('model_year')) {
+      context.handle(
+        _modelYearMeta,
+        modelYear.isAcceptableOrUnknown(data['model_year']!, _modelYearMeta),
       );
     }
     if (data.containsKey('first_registration_date')) {
@@ -618,6 +699,22 @@ class $VehiclesTable extends Vehicles with TableInfo<$VehiclesTable, Vehicle> {
         DriftSqlType.string,
         data['${effectivePrefix}model_code'],
       ),
+      catalogMakerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}catalog_maker_id'],
+      ),
+      generationCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}generation_code'],
+      ),
+      generationPhase: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}generation_phase'],
+      ),
+      modelYear: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}model_year'],
+      ),
       firstRegistrationDate: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}first_registration_date'],
@@ -723,8 +820,20 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
   final String? model;
   final String? grade;
 
-  /// 車検証記載の型式。パーツ適合の検索精度に効く。
+  /// 車検証記載の型式（例: `DE3FS`）。パーツ適合の検索精度に効く。
   final String? modelCode;
+
+  /// カタログのメーカー id。カタログを更新したときに結び直すために持つ。
+  final String? catalogMakerId;
+
+  /// 世代（型式の系統。例: `DE系(3代目)`）。
+  final String? generationCode;
+
+  /// 前期・後期などの区分。**部品はここで変わることが多い。**
+  final String? generationPhase;
+
+  /// 年式。初度登録年と一致しないことがあるため別に持つ。
+  final int? modelYear;
 
   /// 初度登録年月（その月の1日として保存）。車検満了日の算出に使う。
   final DateTime? firstRegistrationDate;
@@ -769,6 +878,10 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
     this.model,
     this.grade,
     this.modelCode,
+    this.catalogMakerId,
+    this.generationCode,
+    this.generationPhase,
+    this.modelYear,
     this.firstRegistrationDate,
     this.displacementCc,
     required this.isCargo,
@@ -813,6 +926,18 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
     }
     if (!nullToAbsent || modelCode != null) {
       map['model_code'] = Variable<String>(modelCode);
+    }
+    if (!nullToAbsent || catalogMakerId != null) {
+      map['catalog_maker_id'] = Variable<String>(catalogMakerId);
+    }
+    if (!nullToAbsent || generationCode != null) {
+      map['generation_code'] = Variable<String>(generationCode);
+    }
+    if (!nullToAbsent || generationPhase != null) {
+      map['generation_phase'] = Variable<String>(generationPhase);
+    }
+    if (!nullToAbsent || modelYear != null) {
+      map['model_year'] = Variable<int>(modelYear);
     }
     if (!nullToAbsent || firstRegistrationDate != null) {
       map['first_registration_date'] = Variable<DateTime>(
@@ -890,6 +1015,18 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
       modelCode: modelCode == null && nullToAbsent
           ? const Value.absent()
           : Value(modelCode),
+      catalogMakerId: catalogMakerId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(catalogMakerId),
+      generationCode: generationCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(generationCode),
+      generationPhase: generationPhase == null && nullToAbsent
+          ? const Value.absent()
+          : Value(generationPhase),
+      modelYear: modelYear == null && nullToAbsent
+          ? const Value.absent()
+          : Value(modelYear),
       firstRegistrationDate: firstRegistrationDate == null && nullToAbsent
           ? const Value.absent()
           : Value(firstRegistrationDate),
@@ -954,6 +1091,10 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
       model: serializer.fromJson<String?>(json['model']),
       grade: serializer.fromJson<String?>(json['grade']),
       modelCode: serializer.fromJson<String?>(json['modelCode']),
+      catalogMakerId: serializer.fromJson<String?>(json['catalogMakerId']),
+      generationCode: serializer.fromJson<String?>(json['generationCode']),
+      generationPhase: serializer.fromJson<String?>(json['generationPhase']),
+      modelYear: serializer.fromJson<int?>(json['modelYear']),
       firstRegistrationDate: serializer.fromJson<DateTime?>(
         json['firstRegistrationDate'],
       ),
@@ -997,6 +1138,10 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
       'model': serializer.toJson<String?>(model),
       'grade': serializer.toJson<String?>(grade),
       'modelCode': serializer.toJson<String?>(modelCode),
+      'catalogMakerId': serializer.toJson<String?>(catalogMakerId),
+      'generationCode': serializer.toJson<String?>(generationCode),
+      'generationPhase': serializer.toJson<String?>(generationPhase),
+      'modelYear': serializer.toJson<int?>(modelYear),
       'firstRegistrationDate': serializer.toJson<DateTime?>(
         firstRegistrationDate,
       ),
@@ -1034,6 +1179,10 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
     Value<String?> model = const Value.absent(),
     Value<String?> grade = const Value.absent(),
     Value<String?> modelCode = const Value.absent(),
+    Value<String?> catalogMakerId = const Value.absent(),
+    Value<String?> generationCode = const Value.absent(),
+    Value<String?> generationPhase = const Value.absent(),
+    Value<int?> modelYear = const Value.absent(),
     Value<DateTime?> firstRegistrationDate = const Value.absent(),
     Value<int?> displacementCc = const Value.absent(),
     bool? isCargo,
@@ -1064,6 +1213,16 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
     model: model.present ? model.value : this.model,
     grade: grade.present ? grade.value : this.grade,
     modelCode: modelCode.present ? modelCode.value : this.modelCode,
+    catalogMakerId: catalogMakerId.present
+        ? catalogMakerId.value
+        : this.catalogMakerId,
+    generationCode: generationCode.present
+        ? generationCode.value
+        : this.generationCode,
+    generationPhase: generationPhase.present
+        ? generationPhase.value
+        : this.generationPhase,
+    modelYear: modelYear.present ? modelYear.value : this.modelYear,
     firstRegistrationDate: firstRegistrationDate.present
         ? firstRegistrationDate.value
         : this.firstRegistrationDate,
@@ -1106,6 +1265,16 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
       model: data.model.present ? data.model.value : this.model,
       grade: data.grade.present ? data.grade.value : this.grade,
       modelCode: data.modelCode.present ? data.modelCode.value : this.modelCode,
+      catalogMakerId: data.catalogMakerId.present
+          ? data.catalogMakerId.value
+          : this.catalogMakerId,
+      generationCode: data.generationCode.present
+          ? data.generationCode.value
+          : this.generationCode,
+      generationPhase: data.generationPhase.present
+          ? data.generationPhase.value
+          : this.generationPhase,
+      modelYear: data.modelYear.present ? data.modelYear.value : this.modelYear,
       firstRegistrationDate: data.firstRegistrationDate.present
           ? data.firstRegistrationDate.value
           : this.firstRegistrationDate,
@@ -1165,6 +1334,10 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
           ..write('model: $model, ')
           ..write('grade: $grade, ')
           ..write('modelCode: $modelCode, ')
+          ..write('catalogMakerId: $catalogMakerId, ')
+          ..write('generationCode: $generationCode, ')
+          ..write('generationPhase: $generationPhase, ')
+          ..write('modelYear: $modelYear, ')
           ..write('firstRegistrationDate: $firstRegistrationDate, ')
           ..write('displacementCc: $displacementCc, ')
           ..write('isCargo: $isCargo, ')
@@ -1200,6 +1373,10 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
     model,
     grade,
     modelCode,
+    catalogMakerId,
+    generationCode,
+    generationPhase,
+    modelYear,
     firstRegistrationDate,
     displacementCc,
     isCargo,
@@ -1234,6 +1411,10 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
           other.model == this.model &&
           other.grade == this.grade &&
           other.modelCode == this.modelCode &&
+          other.catalogMakerId == this.catalogMakerId &&
+          other.generationCode == this.generationCode &&
+          other.generationPhase == this.generationPhase &&
+          other.modelYear == this.modelYear &&
           other.firstRegistrationDate == this.firstRegistrationDate &&
           other.displacementCc == this.displacementCc &&
           other.isCargo == this.isCargo &&
@@ -1266,6 +1447,10 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
   final Value<String?> model;
   final Value<String?> grade;
   final Value<String?> modelCode;
+  final Value<String?> catalogMakerId;
+  final Value<String?> generationCode;
+  final Value<String?> generationPhase;
+  final Value<int?> modelYear;
   final Value<DateTime?> firstRegistrationDate;
   final Value<int?> displacementCc;
   final Value<bool> isCargo;
@@ -1297,6 +1482,10 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
     this.model = const Value.absent(),
     this.grade = const Value.absent(),
     this.modelCode = const Value.absent(),
+    this.catalogMakerId = const Value.absent(),
+    this.generationCode = const Value.absent(),
+    this.generationPhase = const Value.absent(),
+    this.modelYear = const Value.absent(),
     this.firstRegistrationDate = const Value.absent(),
     this.displacementCc = const Value.absent(),
     this.isCargo = const Value.absent(),
@@ -1329,6 +1518,10 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
     this.model = const Value.absent(),
     this.grade = const Value.absent(),
     this.modelCode = const Value.absent(),
+    this.catalogMakerId = const Value.absent(),
+    this.generationCode = const Value.absent(),
+    this.generationPhase = const Value.absent(),
+    this.modelYear = const Value.absent(),
     this.firstRegistrationDate = const Value.absent(),
     this.displacementCc = const Value.absent(),
     this.isCargo = const Value.absent(),
@@ -1362,6 +1555,10 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
     Expression<String>? model,
     Expression<String>? grade,
     Expression<String>? modelCode,
+    Expression<String>? catalogMakerId,
+    Expression<String>? generationCode,
+    Expression<String>? generationPhase,
+    Expression<int>? modelYear,
     Expression<DateTime>? firstRegistrationDate,
     Expression<int>? displacementCc,
     Expression<bool>? isCargo,
@@ -1394,6 +1591,10 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
       if (model != null) 'model': model,
       if (grade != null) 'grade': grade,
       if (modelCode != null) 'model_code': modelCode,
+      if (catalogMakerId != null) 'catalog_maker_id': catalogMakerId,
+      if (generationCode != null) 'generation_code': generationCode,
+      if (generationPhase != null) 'generation_phase': generationPhase,
+      if (modelYear != null) 'model_year': modelYear,
       if (firstRegistrationDate != null)
         'first_registration_date': firstRegistrationDate,
       if (displacementCc != null) 'displacement_cc': displacementCc,
@@ -1430,6 +1631,10 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
     Value<String?>? model,
     Value<String?>? grade,
     Value<String?>? modelCode,
+    Value<String?>? catalogMakerId,
+    Value<String?>? generationCode,
+    Value<String?>? generationPhase,
+    Value<int?>? modelYear,
     Value<DateTime?>? firstRegistrationDate,
     Value<int?>? displacementCc,
     Value<bool>? isCargo,
@@ -1462,6 +1667,10 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
       model: model ?? this.model,
       grade: grade ?? this.grade,
       modelCode: modelCode ?? this.modelCode,
+      catalogMakerId: catalogMakerId ?? this.catalogMakerId,
+      generationCode: generationCode ?? this.generationCode,
+      generationPhase: generationPhase ?? this.generationPhase,
+      modelYear: modelYear ?? this.modelYear,
       firstRegistrationDate:
           firstRegistrationDate ?? this.firstRegistrationDate,
       displacementCc: displacementCc ?? this.displacementCc,
@@ -1520,6 +1729,18 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
     }
     if (modelCode.present) {
       map['model_code'] = Variable<String>(modelCode.value);
+    }
+    if (catalogMakerId.present) {
+      map['catalog_maker_id'] = Variable<String>(catalogMakerId.value);
+    }
+    if (generationCode.present) {
+      map['generation_code'] = Variable<String>(generationCode.value);
+    }
+    if (generationPhase.present) {
+      map['generation_phase'] = Variable<String>(generationPhase.value);
+    }
+    if (modelYear.present) {
+      map['model_year'] = Variable<int>(modelYear.value);
     }
     if (firstRegistrationDate.present) {
       map['first_registration_date'] = Variable<DateTime>(
@@ -1601,6 +1822,10 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
           ..write('model: $model, ')
           ..write('grade: $grade, ')
           ..write('modelCode: $modelCode, ')
+          ..write('catalogMakerId: $catalogMakerId, ')
+          ..write('generationCode: $generationCode, ')
+          ..write('generationPhase: $generationPhase, ')
+          ..write('modelYear: $modelYear, ')
           ..write('firstRegistrationDate: $firstRegistrationDate, ')
           ..write('displacementCc: $displacementCc, ')
           ..write('isCargo: $isCargo, ')
@@ -7530,6 +7755,10 @@ typedef $$VehiclesTableCreateCompanionBuilder =
       Value<String?> model,
       Value<String?> grade,
       Value<String?> modelCode,
+      Value<String?> catalogMakerId,
+      Value<String?> generationCode,
+      Value<String?> generationPhase,
+      Value<int?> modelYear,
       Value<DateTime?> firstRegistrationDate,
       Value<int?> displacementCc,
       Value<bool> isCargo,
@@ -7563,6 +7792,10 @@ typedef $$VehiclesTableUpdateCompanionBuilder =
       Value<String?> model,
       Value<String?> grade,
       Value<String?> modelCode,
+      Value<String?> catalogMakerId,
+      Value<String?> generationCode,
+      Value<String?> generationPhase,
+      Value<int?> modelYear,
       Value<DateTime?> firstRegistrationDate,
       Value<int?> displacementCc,
       Value<bool> isCargo,
@@ -7783,6 +8016,26 @@ class $$VehiclesTableFilterComposer
 
   ColumnFilters<String> get modelCode => $composableBuilder(
     column: $table.modelCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get catalogMakerId => $composableBuilder(
+    column: $table.catalogMakerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get generationCode => $composableBuilder(
+    column: $table.generationCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get generationPhase => $composableBuilder(
+    column: $table.generationPhase,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get modelYear => $composableBuilder(
+    column: $table.modelYear,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8117,6 +8370,26 @@ class $$VehiclesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get catalogMakerId => $composableBuilder(
+    column: $table.catalogMakerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get generationCode => $composableBuilder(
+    column: $table.generationCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get generationPhase => $composableBuilder(
+    column: $table.generationPhase,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get modelYear => $composableBuilder(
+    column: $table.modelYear,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get firstRegistrationDate => $composableBuilder(
     column: $table.firstRegistrationDate,
     builder: (column) => ColumnOrderings(column),
@@ -8251,6 +8524,24 @@ class $$VehiclesTableAnnotationComposer
 
   GeneratedColumn<String> get modelCode =>
       $composableBuilder(column: $table.modelCode, builder: (column) => column);
+
+  GeneratedColumn<String> get catalogMakerId => $composableBuilder(
+    column: $table.catalogMakerId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get generationCode => $composableBuilder(
+    column: $table.generationCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get generationPhase => $composableBuilder(
+    column: $table.generationPhase,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get modelYear =>
+      $composableBuilder(column: $table.modelYear, builder: (column) => column);
 
   GeneratedColumn<DateTime> get firstRegistrationDate => $composableBuilder(
     column: $table.firstRegistrationDate,
@@ -8556,6 +8847,10 @@ class $$VehiclesTableTableManager
                 Value<String?> model = const Value.absent(),
                 Value<String?> grade = const Value.absent(),
                 Value<String?> modelCode = const Value.absent(),
+                Value<String?> catalogMakerId = const Value.absent(),
+                Value<String?> generationCode = const Value.absent(),
+                Value<String?> generationPhase = const Value.absent(),
+                Value<int?> modelYear = const Value.absent(),
                 Value<DateTime?> firstRegistrationDate = const Value.absent(),
                 Value<int?> displacementCc = const Value.absent(),
                 Value<bool> isCargo = const Value.absent(),
@@ -8587,6 +8882,10 @@ class $$VehiclesTableTableManager
                 model: model,
                 grade: grade,
                 modelCode: modelCode,
+                catalogMakerId: catalogMakerId,
+                generationCode: generationCode,
+                generationPhase: generationPhase,
+                modelYear: modelYear,
                 firstRegistrationDate: firstRegistrationDate,
                 displacementCc: displacementCc,
                 isCargo: isCargo,
@@ -8620,6 +8919,10 @@ class $$VehiclesTableTableManager
                 Value<String?> model = const Value.absent(),
                 Value<String?> grade = const Value.absent(),
                 Value<String?> modelCode = const Value.absent(),
+                Value<String?> catalogMakerId = const Value.absent(),
+                Value<String?> generationCode = const Value.absent(),
+                Value<String?> generationPhase = const Value.absent(),
+                Value<int?> modelYear = const Value.absent(),
                 Value<DateTime?> firstRegistrationDate = const Value.absent(),
                 Value<int?> displacementCc = const Value.absent(),
                 Value<bool> isCargo = const Value.absent(),
@@ -8651,6 +8954,10 @@ class $$VehiclesTableTableManager
                 model: model,
                 grade: grade,
                 modelCode: modelCode,
+                catalogMakerId: catalogMakerId,
+                generationCode: generationCode,
+                generationPhase: generationPhase,
+                modelYear: modelYear,
                 firstRegistrationDate: firstRegistrationDate,
                 displacementCc: displacementCc,
                 isCargo: isCargo,

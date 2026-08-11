@@ -36,8 +36,8 @@ class AmazonSearchLinkResolver implements PartsLinkResolver {
     required MaintenanceCategory category,
     String? customName,
   }) {
-    final query = buildSearchQuery(
-      template: MaintenanceCatalog.searchTemplate(category),
+    final query = buildSearchQueryFromTemplates(
+      templates: MaintenanceCatalog.searchTemplates(category),
       values: partSearchValues(
         vehicle: vehicle,
         spec: spec,
