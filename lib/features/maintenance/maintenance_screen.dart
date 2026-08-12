@@ -10,6 +10,7 @@ import '../../data/database/database.dart';
 import '../../data/repositories/maintenance_repository.dart';
 import '../parts/parts_link_action.dart';
 import '../shared/widgets.dart';
+import 'part_presets_screen.dart';
 
 class MaintenanceScreen extends ConsumerWidget {
   const MaintenanceScreen({super.key});
@@ -150,6 +151,7 @@ class _ItemCard extends ConsumerWidget {
                 color: context.colors.onSurfaceVariant,
               ),
             ),
+            _PreferredPartLine(item: item),
             if (forecast.progress != null) ...[
               const SizedBox(height: 8),
               ClipRRect(
@@ -167,9 +169,16 @@ class _ItemCard extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
-                  onPressed: () =>
-                      context.push(Routes.maintenanceItemEdit(item.id)),
-                  child: const Text('設定'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PartPresetsScreen(
+                        vehicleId: vehicle.id,
+                        maintenanceItemId: item.id,
+                        title: view.displayName,
+                      ),
+                    ),
+                  ),
+                  child: const Text('使う部品'),
                 ),
                 const SizedBox(width: 4),
                 if (forecast.shouldSuggestParts) ...[
@@ -258,6 +267,46 @@ class _ItemCard extends ConsumerWidget {
           shopName: result.shopName,
           isDiy: result.isDiy,
         );
+  }
+}
+
+/// 第一候補に登録した部品を1行で見せる。
+///
+/// 交換時期が来たときに「で、どれ買うんだっけ」とならないよう、
+/// 一覧の時点で答えが見えている状態にする。
+class _PreferredPartLine extends ConsumerWidget {
+  const _PreferredPartLine({required this.item});
+
+  final MaintenanceItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final presets = ref.watch(partPresetsProvider(item.id)).value;
+    if (presets == null || presets.isEmpty) return const SizedBox.shrink();
+
+    final preferred = presets.first;
+    final others = presets.length - 1;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          Icon(Icons.star, size: 14, color: context.colors.primary),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              others > 0
+                  ? '${preferred.title}  ほか$others件'
+                  : preferred.title,
+              style: context.texts.bodySmall?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

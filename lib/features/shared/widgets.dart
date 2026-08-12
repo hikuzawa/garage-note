@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../data/database/database.dart';
 
@@ -231,23 +233,38 @@ class StatTile extends StatelessWidget {
 }
 
 /// 上部の車両セレクタ。全タブ共通で使う。
+///
+/// 車両の切り替えだけでなく、**追加と管理への入口も兼ねる**。
+/// 車両の追加が右上の小さいアイコンにしかないと見つけてもらえないため、
+/// どのタブからでもここから追加できるようにしている。
 class VehicleSelector extends ConsumerWidget {
   const VehicleSelector({super.key});
+
+  static const _addValue = '__add__';
+  static const _manageValue = '__manage__';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vehicles = ref.watch(vehiclesProvider).value ?? const <Vehicle>[];
     final current = ref.watch(currentVehicleProvider);
 
-    if (current == null) return const SizedBox.shrink();
-    if (vehicles.length == 1) {
-      return Text(current.name, style: context.texts.titleMedium);
+    if (current == null) {
+      // 1台もないときは「追加」そのものをボタンにする。
+      return TextButton.icon(
+        onPressed: () => context.push(Routes.vehicleNew),
+        icon: const Icon(Icons.add),
+        label: const Text('車両を登録'),
+      );
     }
 
     return PopupMenuButton<String>(
-      tooltip: '車両を切り替え',
-      onSelected: (id) =>
-          ref.read(settingsProvider.notifier).selectVehicle(id),
+      tooltip: '車両の切り替え・追加',
+      position: PopupMenuPosition.under,
+      onSelected: (value) => switch (value) {
+        _addValue => context.push(Routes.vehicleNew),
+        _manageValue => context.push(Routes.vehicles),
+        _ => ref.read(settingsProvider.notifier).selectVehicle(value),
+      },
       itemBuilder: (context) => [
         for (final vehicle in vehicles)
           PopupMenuItem(
@@ -256,29 +273,68 @@ class VehicleSelector extends ConsumerWidget {
               children: [
                 Icon(
                   vehicleIcon(vehicle.kind),
-                  size: 18,
+                  size: 20,
                   color: vehicle.id == current.id
                       ? context.colors.primary
                       : context.colors.onSurfaceVariant,
                 ),
-                const SizedBox(width: 10),
-                Text(vehicle.name),
+                const SizedBox(width: 12),
+                Expanded(child: Text(vehicle.name)),
+                if (vehicle.id == current.id)
+                  Icon(Icons.check, size: 18, color: context.colors.primary),
               ],
             ),
           ),
-      ],
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text(
-              current.name,
-              style: context.texts.titleMedium,
-              overflow: TextOverflow.ellipsis,
-            ),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: _addValue,
+          child: Row(
+            children: [
+              Icon(Icons.add_circle_outline, size: 20, color: context.colors.primary),
+              const SizedBox(width: 12),
+              Text(
+                '車両を追加',
+                style: TextStyle(color: context.colors.primary),
+              ),
+            ],
           ),
-          const Icon(Icons.arrow_drop_down),
-        ],
+        ),
+        const PopupMenuItem(
+          value: _manageValue,
+          child: Row(
+            children: [
+              Icon(Icons.garage_outlined, size: 20),
+              SizedBox(width: 12),
+              Text('車両を管理'),
+            ],
+          ),
+        ),
+      ],
+      // 押せる場所だと分かるように、枠と背景を付けたチップにする。
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+        decoration: BoxDecoration(
+          color: context.colors.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: context.colors.outlineVariant),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(vehicleIcon(current.kind), size: 18),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                current.name,
+                style: context.texts.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const Icon(Icons.arrow_drop_down),
+          ],
+        ),
       ),
     );
   }

@@ -106,6 +106,11 @@ class SettingsController extends Notifier<AppSettingsState> {
     await _repo.setAffiliateDialogSuppressed(suppressed: true);
     state = state.copyWith(affiliateDialogSuppressed: true);
   }
+
+  Future<void> setAffiliateRewriteEnabled({required bool enabled}) async {
+    await _repo.setAffiliateRewriteEnabled(enabled: enabled);
+    state = state.copyWith(affiliateRewriteEnabled: enabled);
+  }
 }
 
 final settingsProvider =
@@ -212,6 +217,12 @@ final maintenanceRecordsProvider =
       (ref, vehicleId) =>
           ref.watch(maintenanceRepositoryProvider).watchRecords(vehicleId),
     );
+
+/// 「この消耗品にはこれを使う」の登録。第一候補が先頭に来る。
+final partPresetsProvider = StreamProvider.family<List<PartPreset>, String>(
+  (ref, maintenanceItemId) =>
+      ref.watch(maintenanceRepositoryProvider).watchPresets(maintenanceItemId),
+);
 
 // --- 期限 -------------------------------------------------------------------
 

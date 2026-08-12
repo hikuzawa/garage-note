@@ -1,5 +1,6 @@
 import '../../data/database/database.dart';
 import '../../domain/models/maintenance_catalog.dart';
+import 'affiliate_config.dart';
 import 'parts_link_resolver.dart';
 
 /// Amazon.co.jp の検索結果を開く。
@@ -11,15 +12,7 @@ import 'parts_link_resolver.dart';
 ///
 /// 詳細は `docs/06-アフィリエイト設計.md` §2。
 class AmazonSearchLinkResolver implements PartsLinkResolver {
-  const AmazonSearchLinkResolver({this.associateTag = _tagFromEnvironment});
-
-  /// アソシエイトタグ。ビルド時に `--dart-define` で注入する。
-  ///
-  /// ソースコードには含めない。未設定なら素の検索 URL を開く
-  /// （機能は変わらず使えるが、収益は発生しない）。
-  static const _tagFromEnvironment = String.fromEnvironment(
-    'AMAZON_ASSOCIATE_TAG',
-  );
+  const AmazonSearchLinkResolver({this.associateTag = amazonAssociateTag});
 
   final String associateTag;
 

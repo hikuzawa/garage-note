@@ -9,6 +9,7 @@ import 'daos/fuel_dao.dart';
 import 'daos/legal_event_dao.dart';
 import 'daos/maintenance_dao.dart';
 import 'daos/odometer_dao.dart';
+import 'daos/part_preset_dao.dart';
 import 'daos/settings_dao.dart';
 import 'daos/vehicle_dao.dart';
 import 'tables.dart';
@@ -26,6 +27,7 @@ part 'database.g.dart';
     FuelRecords,
     MaintenanceItems,
     MaintenanceRecords,
+    PartPresets,
     LegalEvents,
     Expenses,
     AppSettings,
@@ -35,6 +37,7 @@ part 'database.g.dart';
     OdometerDao,
     FuelDao,
     MaintenanceDao,
+    PartPresetDao,
     LegalEventDao,
     ExpenseDao,
     SettingsDao,

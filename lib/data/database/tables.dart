@@ -228,6 +228,43 @@ class MaintenanceRecords extends Table with SyncableTable {
   TextColumn get note => text().nullable()();
 }
 
+/// 「この消耗品にはこれを使う」という部品と購入先のメモ。
+///
+/// 1つの消耗品に複数登録できる。「普段はこれ、冬場はこれ」のように
+/// 使い分けを残せるようにするため。
+@DataClassName('PartPreset')
+class PartPresets extends Table with SyncableTable {
+  TextColumn get vehicleId =>
+      text().references(Vehicles, #id, onDelete: KeyAction.cascade)();
+
+  /// 紐づく消耗品。null なら車両全体のメモ。
+  TextColumn get maintenanceItemId => text()
+      .nullable()
+      .references(MaintenanceItems, #id, onDelete: KeyAction.cascade)();
+
+  /// 部品の名前（例: `モービル1 0W-20`）。
+  TextColumn get title => text()();
+
+  /// 購入先の URL。
+  TextColumn get url => text().nullable()();
+
+  /// 購入先の名前（例: `オートバックス`、`Amazon`）。
+  TextColumn get shopName => text().nullable()();
+
+  /// 型番・品番。
+  TextColumn get partNumber => text().nullable()();
+
+  IntColumn get price => integer().nullable()();
+
+  /// 「冬場はこれを使う」のような使い分けのメモ。
+  TextColumn get note => text().nullable()();
+
+  /// 第一候補。一覧と交換時の提案で優先する。
+  BoolColumn get isPreferred => boolean().withDefault(const Constant(false))();
+
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
 /// 車検・保険・税などの期限。
 @DataClassName('LegalEvent')
 class LegalEvents extends Table with SyncableTable {

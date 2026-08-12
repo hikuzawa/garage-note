@@ -125,6 +125,38 @@ class MaintenanceRepository {
     return views;
   }
 
+  // --- 使う部品・購入先 -----------------------------------------------------
+
+  Stream<List<PartPreset>> watchPresets(String maintenanceItemId) =>
+      _db.partPresetDao.watchForItem(maintenanceItemId);
+
+  Future<List<PartPreset>> getPresets(String maintenanceItemId) =>
+      _db.partPresetDao.getForItem(maintenanceItemId);
+
+  Stream<List<PartPreset>> watchVehiclePresets(String vehicleId) =>
+      _db.partPresetDao.watchForVehicle(vehicleId);
+
+  Future<PartPreset?> getPreset(String id) => _db.partPresetDao.getById(id);
+
+  Future<String> createPreset(PartPresetsCompanion draft) async {
+    final id = draft.id.present ? draft.id.value : appUuid.v4();
+    await _db.partPresetDao.insertPreset(draft.copyWith(id: Value(id)));
+    return id;
+  }
+
+  Future<void> updatePreset(String id, PartPresetsCompanion entry) =>
+      _db.partPresetDao.updatePreset(id, entry);
+
+  Future<void> deletePreset(String id) => _db.partPresetDao.softDelete(id);
+
+  Future<void> setPreferredPreset({
+    required String id,
+    required String maintenanceItemId,
+  }) => _db.partPresetDao.setPreferred(
+    id: id,
+    maintenanceItemId: maintenanceItemId,
+  );
+
   // --- 消耗品 ---------------------------------------------------------------
 
   Future<String> createItem(MaintenanceItemsCompanion draft) async {

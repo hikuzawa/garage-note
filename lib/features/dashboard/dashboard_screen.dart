@@ -39,16 +39,9 @@ class DashboardScreen extends ConsumerWidget {
     final vehiclesAsync = ref.watch(vehiclesProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const VehicleSelector(),
-        actions: [
-          IconButton(
-            tooltip: '車両一覧',
-            icon: const Icon(Icons.garage_outlined),
-            onPressed: () => context.push(Routes.vehicles),
-          ),
-        ],
-      ),
+      // 車両の追加・切り替え・管理はすべて車両セレクタに集約している。
+      // 右上のアイコンだけだと何のボタンか分かりにくいため。
+      appBar: AppBar(title: const VehicleSelector()),
       body: AsyncBuilder(
         value: vehiclesAsync,
         builder: (vehicles) {
@@ -75,6 +68,10 @@ class _WelcomeView extends StatelessWidget {
       onPressed: () => context.push(Routes.vehicleNew),
       icon: const Icon(Icons.add),
       label: const Text('車両を登録する'),
+      style: FilledButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      ),
     ),
   );
 }

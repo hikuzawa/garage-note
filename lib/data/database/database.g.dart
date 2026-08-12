@@ -6050,6 +6050,831 @@ class MaintenanceRecordsCompanion extends UpdateCompanion<MaintenanceRecord> {
   }
 }
 
+class $PartPresetsTable extends PartPresets
+    with TableInfo<$PartPresetsTable, PartPreset> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PartPresetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: appUuid.v4,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _vehicleIdMeta = const VerificationMeta(
+    'vehicleId',
+  );
+  @override
+  late final GeneratedColumn<String> vehicleId = GeneratedColumn<String>(
+    'vehicle_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES vehicles (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _maintenanceItemIdMeta = const VerificationMeta(
+    'maintenanceItemId',
+  );
+  @override
+  late final GeneratedColumn<String> maintenanceItemId =
+      GeneratedColumn<String>(
+        'maintenance_item_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES maintenance_items (id) ON DELETE CASCADE',
+        ),
+      );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  @override
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _shopNameMeta = const VerificationMeta(
+    'shopName',
+  );
+  @override
+  late final GeneratedColumn<String> shopName = GeneratedColumn<String>(
+    'shop_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _partNumberMeta = const VerificationMeta(
+    'partNumber',
+  );
+  @override
+  late final GeneratedColumn<String> partNumber = GeneratedColumn<String>(
+    'part_number',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _priceMeta = const VerificationMeta('price');
+  @override
+  late final GeneratedColumn<int> price = GeneratedColumn<int>(
+    'price',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isPreferredMeta = const VerificationMeta(
+    'isPreferred',
+  );
+  @override
+  late final GeneratedColumn<bool> isPreferred = GeneratedColumn<bool>(
+    'is_preferred',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_preferred" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    vehicleId,
+    maintenanceItemId,
+    title,
+    url,
+    shopName,
+    partNumber,
+    price,
+    note,
+    isPreferred,
+    sortOrder,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'part_presets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PartPreset> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('vehicle_id')) {
+      context.handle(
+        _vehicleIdMeta,
+        vehicleId.isAcceptableOrUnknown(data['vehicle_id']!, _vehicleIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_vehicleIdMeta);
+    }
+    if (data.containsKey('maintenance_item_id')) {
+      context.handle(
+        _maintenanceItemIdMeta,
+        maintenanceItemId.isAcceptableOrUnknown(
+          data['maintenance_item_id']!,
+          _maintenanceItemIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('url')) {
+      context.handle(
+        _urlMeta,
+        url.isAcceptableOrUnknown(data['url']!, _urlMeta),
+      );
+    }
+    if (data.containsKey('shop_name')) {
+      context.handle(
+        _shopNameMeta,
+        shopName.isAcceptableOrUnknown(data['shop_name']!, _shopNameMeta),
+      );
+    }
+    if (data.containsKey('part_number')) {
+      context.handle(
+        _partNumberMeta,
+        partNumber.isAcceptableOrUnknown(data['part_number']!, _partNumberMeta),
+      );
+    }
+    if (data.containsKey('price')) {
+      context.handle(
+        _priceMeta,
+        price.isAcceptableOrUnknown(data['price']!, _priceMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('is_preferred')) {
+      context.handle(
+        _isPreferredMeta,
+        isPreferred.isAcceptableOrUnknown(
+          data['is_preferred']!,
+          _isPreferredMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PartPreset map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PartPreset(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      vehicleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vehicle_id'],
+      )!,
+      maintenanceItemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}maintenance_item_id'],
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      url: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}url'],
+      ),
+      shopName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}shop_name'],
+      ),
+      partNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}part_number'],
+      ),
+      price: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}price'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      isPreferred: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_preferred'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+    );
+  }
+
+  @override
+  $PartPresetsTable createAlias(String alias) {
+    return $PartPresetsTable(attachedDatabase, alias);
+  }
+}
+
+class PartPreset extends DataClass implements Insertable<PartPreset> {
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String vehicleId;
+
+  /// 紐づく消耗品。null なら車両全体のメモ。
+  final String? maintenanceItemId;
+
+  /// 部品の名前（例: `モービル1 0W-20`）。
+  final String title;
+
+  /// 購入先の URL。
+  final String? url;
+
+  /// 購入先の名前（例: `オートバックス`、`Amazon`）。
+  final String? shopName;
+
+  /// 型番・品番。
+  final String? partNumber;
+  final int? price;
+
+  /// 「冬場はこれを使う」のような使い分けのメモ。
+  final String? note;
+
+  /// 第一候補。一覧と交換時の提案で優先する。
+  final bool isPreferred;
+  final int sortOrder;
+  const PartPreset({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.vehicleId,
+    this.maintenanceItemId,
+    required this.title,
+    this.url,
+    this.shopName,
+    this.partNumber,
+    this.price,
+    this.note,
+    required this.isPreferred,
+    required this.sortOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['vehicle_id'] = Variable<String>(vehicleId);
+    if (!nullToAbsent || maintenanceItemId != null) {
+      map['maintenance_item_id'] = Variable<String>(maintenanceItemId);
+    }
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || url != null) {
+      map['url'] = Variable<String>(url);
+    }
+    if (!nullToAbsent || shopName != null) {
+      map['shop_name'] = Variable<String>(shopName);
+    }
+    if (!nullToAbsent || partNumber != null) {
+      map['part_number'] = Variable<String>(partNumber);
+    }
+    if (!nullToAbsent || price != null) {
+      map['price'] = Variable<int>(price);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['is_preferred'] = Variable<bool>(isPreferred);
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  PartPresetsCompanion toCompanion(bool nullToAbsent) {
+    return PartPresetsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      vehicleId: Value(vehicleId),
+      maintenanceItemId: maintenanceItemId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(maintenanceItemId),
+      title: Value(title),
+      url: url == null && nullToAbsent ? const Value.absent() : Value(url),
+      shopName: shopName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shopName),
+      partNumber: partNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(partNumber),
+      price: price == null && nullToAbsent
+          ? const Value.absent()
+          : Value(price),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      isPreferred: Value(isPreferred),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory PartPreset.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PartPreset(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      vehicleId: serializer.fromJson<String>(json['vehicleId']),
+      maintenanceItemId: serializer.fromJson<String?>(
+        json['maintenanceItemId'],
+      ),
+      title: serializer.fromJson<String>(json['title']),
+      url: serializer.fromJson<String?>(json['url']),
+      shopName: serializer.fromJson<String?>(json['shopName']),
+      partNumber: serializer.fromJson<String?>(json['partNumber']),
+      price: serializer.fromJson<int?>(json['price']),
+      note: serializer.fromJson<String?>(json['note']),
+      isPreferred: serializer.fromJson<bool>(json['isPreferred']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'vehicleId': serializer.toJson<String>(vehicleId),
+      'maintenanceItemId': serializer.toJson<String?>(maintenanceItemId),
+      'title': serializer.toJson<String>(title),
+      'url': serializer.toJson<String?>(url),
+      'shopName': serializer.toJson<String?>(shopName),
+      'partNumber': serializer.toJson<String?>(partNumber),
+      'price': serializer.toJson<int?>(price),
+      'note': serializer.toJson<String?>(note),
+      'isPreferred': serializer.toJson<bool>(isPreferred),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  PartPreset copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? vehicleId,
+    Value<String?> maintenanceItemId = const Value.absent(),
+    String? title,
+    Value<String?> url = const Value.absent(),
+    Value<String?> shopName = const Value.absent(),
+    Value<String?> partNumber = const Value.absent(),
+    Value<int?> price = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    bool? isPreferred,
+    int? sortOrder,
+  }) => PartPreset(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    vehicleId: vehicleId ?? this.vehicleId,
+    maintenanceItemId: maintenanceItemId.present
+        ? maintenanceItemId.value
+        : this.maintenanceItemId,
+    title: title ?? this.title,
+    url: url.present ? url.value : this.url,
+    shopName: shopName.present ? shopName.value : this.shopName,
+    partNumber: partNumber.present ? partNumber.value : this.partNumber,
+    price: price.present ? price.value : this.price,
+    note: note.present ? note.value : this.note,
+    isPreferred: isPreferred ?? this.isPreferred,
+    sortOrder: sortOrder ?? this.sortOrder,
+  );
+  PartPreset copyWithCompanion(PartPresetsCompanion data) {
+    return PartPreset(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      vehicleId: data.vehicleId.present ? data.vehicleId.value : this.vehicleId,
+      maintenanceItemId: data.maintenanceItemId.present
+          ? data.maintenanceItemId.value
+          : this.maintenanceItemId,
+      title: data.title.present ? data.title.value : this.title,
+      url: data.url.present ? data.url.value : this.url,
+      shopName: data.shopName.present ? data.shopName.value : this.shopName,
+      partNumber: data.partNumber.present
+          ? data.partNumber.value
+          : this.partNumber,
+      price: data.price.present ? data.price.value : this.price,
+      note: data.note.present ? data.note.value : this.note,
+      isPreferred: data.isPreferred.present
+          ? data.isPreferred.value
+          : this.isPreferred,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PartPreset(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('vehicleId: $vehicleId, ')
+          ..write('maintenanceItemId: $maintenanceItemId, ')
+          ..write('title: $title, ')
+          ..write('url: $url, ')
+          ..write('shopName: $shopName, ')
+          ..write('partNumber: $partNumber, ')
+          ..write('price: $price, ')
+          ..write('note: $note, ')
+          ..write('isPreferred: $isPreferred, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    vehicleId,
+    maintenanceItemId,
+    title,
+    url,
+    shopName,
+    partNumber,
+    price,
+    note,
+    isPreferred,
+    sortOrder,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PartPreset &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.vehicleId == this.vehicleId &&
+          other.maintenanceItemId == this.maintenanceItemId &&
+          other.title == this.title &&
+          other.url == this.url &&
+          other.shopName == this.shopName &&
+          other.partNumber == this.partNumber &&
+          other.price == this.price &&
+          other.note == this.note &&
+          other.isPreferred == this.isPreferred &&
+          other.sortOrder == this.sortOrder);
+}
+
+class PartPresetsCompanion extends UpdateCompanion<PartPreset> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> vehicleId;
+  final Value<String?> maintenanceItemId;
+  final Value<String> title;
+  final Value<String?> url;
+  final Value<String?> shopName;
+  final Value<String?> partNumber;
+  final Value<int?> price;
+  final Value<String?> note;
+  final Value<bool> isPreferred;
+  final Value<int> sortOrder;
+  final Value<int> rowid;
+  const PartPresetsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.vehicleId = const Value.absent(),
+    this.maintenanceItemId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.url = const Value.absent(),
+    this.shopName = const Value.absent(),
+    this.partNumber = const Value.absent(),
+    this.price = const Value.absent(),
+    this.note = const Value.absent(),
+    this.isPreferred = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PartPresetsCompanion.insert({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    required String vehicleId,
+    this.maintenanceItemId = const Value.absent(),
+    required String title,
+    this.url = const Value.absent(),
+    this.shopName = const Value.absent(),
+    this.partNumber = const Value.absent(),
+    this.price = const Value.absent(),
+    this.note = const Value.absent(),
+    this.isPreferred = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : vehicleId = Value(vehicleId),
+       title = Value(title);
+  static Insertable<PartPreset> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? vehicleId,
+    Expression<String>? maintenanceItemId,
+    Expression<String>? title,
+    Expression<String>? url,
+    Expression<String>? shopName,
+    Expression<String>? partNumber,
+    Expression<int>? price,
+    Expression<String>? note,
+    Expression<bool>? isPreferred,
+    Expression<int>? sortOrder,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (vehicleId != null) 'vehicle_id': vehicleId,
+      if (maintenanceItemId != null) 'maintenance_item_id': maintenanceItemId,
+      if (title != null) 'title': title,
+      if (url != null) 'url': url,
+      if (shopName != null) 'shop_name': shopName,
+      if (partNumber != null) 'part_number': partNumber,
+      if (price != null) 'price': price,
+      if (note != null) 'note': note,
+      if (isPreferred != null) 'is_preferred': isPreferred,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PartPresetsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? vehicleId,
+    Value<String?>? maintenanceItemId,
+    Value<String>? title,
+    Value<String?>? url,
+    Value<String?>? shopName,
+    Value<String?>? partNumber,
+    Value<int?>? price,
+    Value<String?>? note,
+    Value<bool>? isPreferred,
+    Value<int>? sortOrder,
+    Value<int>? rowid,
+  }) {
+    return PartPresetsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      vehicleId: vehicleId ?? this.vehicleId,
+      maintenanceItemId: maintenanceItemId ?? this.maintenanceItemId,
+      title: title ?? this.title,
+      url: url ?? this.url,
+      shopName: shopName ?? this.shopName,
+      partNumber: partNumber ?? this.partNumber,
+      price: price ?? this.price,
+      note: note ?? this.note,
+      isPreferred: isPreferred ?? this.isPreferred,
+      sortOrder: sortOrder ?? this.sortOrder,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (vehicleId.present) {
+      map['vehicle_id'] = Variable<String>(vehicleId.value);
+    }
+    if (maintenanceItemId.present) {
+      map['maintenance_item_id'] = Variable<String>(maintenanceItemId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (shopName.present) {
+      map['shop_name'] = Variable<String>(shopName.value);
+    }
+    if (partNumber.present) {
+      map['part_number'] = Variable<String>(partNumber.value);
+    }
+    if (price.present) {
+      map['price'] = Variable<int>(price.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (isPreferred.present) {
+      map['is_preferred'] = Variable<bool>(isPreferred.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PartPresetsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('vehicleId: $vehicleId, ')
+          ..write('maintenanceItemId: $maintenanceItemId, ')
+          ..write('title: $title, ')
+          ..write('url: $url, ')
+          ..write('shopName: $shopName, ')
+          ..write('partNumber: $partNumber, ')
+          ..write('price: $price, ')
+          ..write('note: $note, ')
+          ..write('isPreferred: $isPreferred, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $LegalEventsTable extends LegalEvents
     with TableInfo<$LegalEventsTable, LegalEvent> {
   @override
@@ -7655,6 +8480,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $MaintenanceRecordsTable maintenanceRecords =
       $MaintenanceRecordsTable(this);
+  late final $PartPresetsTable partPresets = $PartPresetsTable(this);
   late final $LegalEventsTable legalEvents = $LegalEventsTable(this);
   late final $ExpensesTable expenses = $ExpensesTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
@@ -7664,6 +8490,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final MaintenanceDao maintenanceDao = MaintenanceDao(
     this as AppDatabase,
   );
+  late final PartPresetDao partPresetDao = PartPresetDao(this as AppDatabase);
   late final LegalEventDao legalEventDao = LegalEventDao(this as AppDatabase);
   late final ExpenseDao expenseDao = ExpenseDao(this as AppDatabase);
   late final SettingsDao settingsDao = SettingsDao(this as AppDatabase);
@@ -7678,6 +8505,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     fuelRecords,
     maintenanceItems,
     maintenanceRecords,
+    partPresets,
     legalEvents,
     expenses,
     appSettings,
@@ -7725,6 +8553,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('maintenance_records', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'vehicles',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('part_presets', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'maintenance_items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('part_presets', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -7916,6 +8758,24 @@ final class $$VehiclesTableReferences
     final cache = $_typedResult.readTableOrNull(
       _maintenanceRecordsRefsTable($_db),
     );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PartPresetsTable, List<PartPreset>>
+  _partPresetsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.partPresets,
+    aliasName: 'vehicles__id__part_presets__vehicle_id',
+  );
+
+  $$PartPresetsTableProcessedTableManager get partPresetsRefs {
+    final manager = $$PartPresetsTableTableManager(
+      $_db,
+      $_db.partPresets,
+    ).filter((f) => f.vehicleId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_partPresetsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -8251,6 +9111,31 @@ class $$VehiclesTableFilterComposer
           }) => $$MaintenanceRecordsTableFilterComposer(
             $db: $db,
             $table: $db.maintenanceRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> partPresetsRefs(
+    Expression<bool> Function($$PartPresetsTableFilterComposer f) f,
+  ) {
+    final $$PartPresetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.partPresets,
+      getReferencedColumn: (t) => t.vehicleId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PartPresetsTableFilterComposer(
+            $db: $db,
+            $table: $db.partPresets,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8750,6 +9635,31 @@ class $$VehiclesTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> partPresetsRefs<T extends Object>(
+    Expression<T> Function($$PartPresetsTableAnnotationComposer a) f,
+  ) {
+    final $$PartPresetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.partPresets,
+      getReferencedColumn: (t) => t.vehicleId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PartPresetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.partPresets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> legalEventsRefs<T extends Object>(
     Expression<T> Function($$LegalEventsTableAnnotationComposer a) f,
   ) {
@@ -8820,6 +9730,7 @@ class $$VehiclesTableTableManager
             bool fuelRecordsRefs,
             bool maintenanceItemsRefs,
             bool maintenanceRecordsRefs,
+            bool partPresetsRefs,
             bool legalEventsRefs,
             bool expensesRefs,
           })
@@ -8994,6 +9905,7 @@ class $$VehiclesTableTableManager
                 fuelRecordsRefs = false,
                 maintenanceItemsRefs = false,
                 maintenanceRecordsRefs = false,
+                partPresetsRefs = false,
                 legalEventsRefs = false,
                 expensesRefs = false,
               }) {
@@ -9005,6 +9917,7 @@ class $$VehiclesTableTableManager
                     if (fuelRecordsRefs) db.fuelRecords,
                     if (maintenanceItemsRefs) db.maintenanceItems,
                     if (maintenanceRecordsRefs) db.maintenanceRecords,
+                    if (partPresetsRefs) db.partPresets,
                     if (legalEventsRefs) db.legalEvents,
                     if (expensesRefs) db.expenses,
                   ],
@@ -9116,6 +10029,27 @@ class $$VehiclesTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (partPresetsRefs)
+                        await $_getPrefetchedData<
+                          Vehicle,
+                          $VehiclesTable,
+                          PartPreset
+                        >(
+                          currentTable: table,
+                          referencedTable: $$VehiclesTableReferences
+                              ._partPresetsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$VehiclesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).partPresetsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.vehicleId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                       if (legalEventsRefs)
                         await $_getPrefetchedData<
                           Vehicle,
@@ -9184,6 +10118,7 @@ typedef $$VehiclesTableProcessedTableManager =
         bool fuelRecordsRefs,
         bool maintenanceItemsRefs,
         bool maintenanceRecordsRefs,
+        bool partPresetsRefs,
         bool legalEventsRefs,
         bool expensesRefs,
       })
@@ -10773,6 +11708,24 @@ final class $$MaintenanceItemsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$PartPresetsTable, List<PartPreset>>
+  _partPresetsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.partPresets,
+    aliasName: 'maintenance_items__id__part_presets__maintenance_item_id',
+  );
+
+  $$PartPresetsTableProcessedTableManager get partPresetsRefs {
+    final manager = $$PartPresetsTableTableManager($_db, $_db.partPresets)
+        .filter(
+          (f) => f.maintenanceItemId.id.sqlEquals($_itemColumn<String>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(_partPresetsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$MaintenanceItemsTableFilterComposer
@@ -10893,6 +11846,31 @@ class $$MaintenanceItemsTableFilterComposer
           }) => $$MaintenanceRecordsTableFilterComposer(
             $db: $db,
             $table: $db.maintenanceRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> partPresetsRefs(
+    Expression<bool> Function($$PartPresetsTableFilterComposer f) f,
+  ) {
+    final $$PartPresetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.partPresets,
+      getReferencedColumn: (t) => t.maintenanceItemId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PartPresetsTableFilterComposer(
+            $db: $db,
+            $table: $db.partPresets,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11107,6 +12085,31 @@ class $$MaintenanceItemsTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> partPresetsRefs<T extends Object>(
+    Expression<T> Function($$PartPresetsTableAnnotationComposer a) f,
+  ) {
+    final $$PartPresetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.partPresets,
+      getReferencedColumn: (t) => t.maintenanceItemId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PartPresetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.partPresets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$MaintenanceItemsTableTableManager
@@ -11122,7 +12125,11 @@ class $$MaintenanceItemsTableTableManager
           $$MaintenanceItemsTableUpdateCompanionBuilder,
           (MaintenanceItem, $$MaintenanceItemsTableReferences),
           MaintenanceItem,
-          PrefetchHooks Function({bool vehicleId, bool maintenanceRecordsRefs})
+          PrefetchHooks Function({
+            bool vehicleId,
+            bool maintenanceRecordsRefs,
+            bool partPresetsRefs,
+          })
         > {
   $$MaintenanceItemsTableTableManager(
     _$AppDatabase db,
@@ -11214,11 +12221,16 @@ class $$MaintenanceItemsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({vehicleId = false, maintenanceRecordsRefs = false}) {
+              ({
+                vehicleId = false,
+                maintenanceRecordsRefs = false,
+                partPresetsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (maintenanceRecordsRefs) db.maintenanceRecords,
+                    if (partPresetsRefs) db.partPresets,
                   ],
                   addJoins:
                       <
@@ -11277,6 +12289,27 @@ class $$MaintenanceItemsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (partPresetsRefs)
+                        await $_getPrefetchedData<
+                          MaintenanceItem,
+                          $MaintenanceItemsTable,
+                          PartPreset
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MaintenanceItemsTableReferences
+                              ._partPresetsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MaintenanceItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).partPresetsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.maintenanceItemId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -11297,7 +12330,11 @@ typedef $$MaintenanceItemsTableProcessedTableManager =
       $$MaintenanceItemsTableUpdateCompanionBuilder,
       (MaintenanceItem, $$MaintenanceItemsTableReferences),
       MaintenanceItem,
-      PrefetchHooks Function({bool vehicleId, bool maintenanceRecordsRefs})
+      PrefetchHooks Function({
+        bool vehicleId,
+        bool maintenanceRecordsRefs,
+        bool partPresetsRefs,
+      })
     >;
 typedef $$MaintenanceRecordsTableCreateCompanionBuilder =
     MaintenanceRecordsCompanion Function({
@@ -11917,6 +12954,590 @@ typedef $$MaintenanceRecordsTableProcessedTableManager =
       $$MaintenanceRecordsTableUpdateCompanionBuilder,
       (MaintenanceRecord, $$MaintenanceRecordsTableReferences),
       MaintenanceRecord,
+      PrefetchHooks Function({bool vehicleId, bool maintenanceItemId})
+    >;
+typedef $$PartPresetsTableCreateCompanionBuilder =
+    PartPresetsCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      required String vehicleId,
+      Value<String?> maintenanceItemId,
+      required String title,
+      Value<String?> url,
+      Value<String?> shopName,
+      Value<String?> partNumber,
+      Value<int?> price,
+      Value<String?> note,
+      Value<bool> isPreferred,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
+typedef $$PartPresetsTableUpdateCompanionBuilder =
+    PartPresetsCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> vehicleId,
+      Value<String?> maintenanceItemId,
+      Value<String> title,
+      Value<String?> url,
+      Value<String?> shopName,
+      Value<String?> partNumber,
+      Value<int?> price,
+      Value<String?> note,
+      Value<bool> isPreferred,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
+
+final class $$PartPresetsTableReferences
+    extends BaseReferences<_$AppDatabase, $PartPresetsTable, PartPreset> {
+  $$PartPresetsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $VehiclesTable _vehicleIdTable(_$AppDatabase db) =>
+      db.vehicles.createAlias('part_presets__vehicle_id__vehicles__id');
+
+  $$VehiclesTableProcessedTableManager get vehicleId {
+    final $_column = $_itemColumn<String>('vehicle_id')!;
+
+    final manager = $$VehiclesTableTableManager(
+      $_db,
+      $_db.vehicles,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_vehicleIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $MaintenanceItemsTable _maintenanceItemIdTable(_$AppDatabase db) => db
+      .maintenanceItems
+      .createAlias('part_presets__maintenance_item_id__maintenance_items__id');
+
+  $$MaintenanceItemsTableProcessedTableManager? get maintenanceItemId {
+    final $_column = $_itemColumn<String>('maintenance_item_id');
+    if ($_column == null) return null;
+    final manager = $$MaintenanceItemsTableTableManager(
+      $_db,
+      $_db.maintenanceItems,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_maintenanceItemIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PartPresetsTableFilterComposer
+    extends Composer<_$AppDatabase, $PartPresetsTable> {
+  $$PartPresetsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get shopName => $composableBuilder(
+    column: $table.shopName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get partNumber => $composableBuilder(
+    column: $table.partNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get price => $composableBuilder(
+    column: $table.price,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isPreferred => $composableBuilder(
+    column: $table.isPreferred,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$VehiclesTableFilterComposer get vehicleId {
+    final $$VehiclesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.vehicleId,
+      referencedTable: $db.vehicles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VehiclesTableFilterComposer(
+            $db: $db,
+            $table: $db.vehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MaintenanceItemsTableFilterComposer get maintenanceItemId {
+    final $$MaintenanceItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.maintenanceItemId,
+      referencedTable: $db.maintenanceItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MaintenanceItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.maintenanceItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PartPresetsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PartPresetsTable> {
+  $$PartPresetsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get shopName => $composableBuilder(
+    column: $table.shopName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get partNumber => $composableBuilder(
+    column: $table.partNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get price => $composableBuilder(
+    column: $table.price,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isPreferred => $composableBuilder(
+    column: $table.isPreferred,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$VehiclesTableOrderingComposer get vehicleId {
+    final $$VehiclesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.vehicleId,
+      referencedTable: $db.vehicles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VehiclesTableOrderingComposer(
+            $db: $db,
+            $table: $db.vehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MaintenanceItemsTableOrderingComposer get maintenanceItemId {
+    final $$MaintenanceItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.maintenanceItemId,
+      referencedTable: $db.maintenanceItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MaintenanceItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.maintenanceItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PartPresetsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PartPresetsTable> {
+  $$PartPresetsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<String> get shopName =>
+      $composableBuilder(column: $table.shopName, builder: (column) => column);
+
+  GeneratedColumn<String> get partNumber => $composableBuilder(
+    column: $table.partNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get price =>
+      $composableBuilder(column: $table.price, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<bool> get isPreferred => $composableBuilder(
+    column: $table.isPreferred,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  $$VehiclesTableAnnotationComposer get vehicleId {
+    final $$VehiclesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.vehicleId,
+      referencedTable: $db.vehicles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VehiclesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.vehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MaintenanceItemsTableAnnotationComposer get maintenanceItemId {
+    final $$MaintenanceItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.maintenanceItemId,
+      referencedTable: $db.maintenanceItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MaintenanceItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.maintenanceItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PartPresetsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PartPresetsTable,
+          PartPreset,
+          $$PartPresetsTableFilterComposer,
+          $$PartPresetsTableOrderingComposer,
+          $$PartPresetsTableAnnotationComposer,
+          $$PartPresetsTableCreateCompanionBuilder,
+          $$PartPresetsTableUpdateCompanionBuilder,
+          (PartPreset, $$PartPresetsTableReferences),
+          PartPreset,
+          PrefetchHooks Function({bool vehicleId, bool maintenanceItemId})
+        > {
+  $$PartPresetsTableTableManager(_$AppDatabase db, $PartPresetsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PartPresetsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PartPresetsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PartPresetsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> vehicleId = const Value.absent(),
+                Value<String?> maintenanceItemId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> url = const Value.absent(),
+                Value<String?> shopName = const Value.absent(),
+                Value<String?> partNumber = const Value.absent(),
+                Value<int?> price = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<bool> isPreferred = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PartPresetsCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                vehicleId: vehicleId,
+                maintenanceItemId: maintenanceItemId,
+                title: title,
+                url: url,
+                shopName: shopName,
+                partNumber: partNumber,
+                price: price,
+                note: note,
+                isPreferred: isPreferred,
+                sortOrder: sortOrder,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String vehicleId,
+                Value<String?> maintenanceItemId = const Value.absent(),
+                required String title,
+                Value<String?> url = const Value.absent(),
+                Value<String?> shopName = const Value.absent(),
+                Value<String?> partNumber = const Value.absent(),
+                Value<int?> price = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<bool> isPreferred = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PartPresetsCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                vehicleId: vehicleId,
+                maintenanceItemId: maintenanceItemId,
+                title: title,
+                url: url,
+                shopName: shopName,
+                partNumber: partNumber,
+                price: price,
+                note: note,
+                isPreferred: isPreferred,
+                sortOrder: sortOrder,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$PartPresetsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({vehicleId = false, maintenanceItemId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (vehicleId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.vehicleId,
+                                    referencedTable:
+                                        $$PartPresetsTableReferences
+                                            ._vehicleIdTable(db),
+                                    referencedColumn:
+                                        $$PartPresetsTableReferences
+                                            ._vehicleIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (maintenanceItemId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.maintenanceItemId,
+                                    referencedTable:
+                                        $$PartPresetsTableReferences
+                                            ._maintenanceItemIdTable(db),
+                                    referencedColumn:
+                                        $$PartPresetsTableReferences
+                                            ._maintenanceItemIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$PartPresetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PartPresetsTable,
+      PartPreset,
+      $$PartPresetsTableFilterComposer,
+      $$PartPresetsTableOrderingComposer,
+      $$PartPresetsTableAnnotationComposer,
+      $$PartPresetsTableCreateCompanionBuilder,
+      $$PartPresetsTableUpdateCompanionBuilder,
+      (PartPreset, $$PartPresetsTableReferences),
+      PartPreset,
       PrefetchHooks Function({bool vehicleId, bool maintenanceItemId})
     >;
 typedef $$LegalEventsTableCreateCompanionBuilder =
@@ -12961,6 +14582,8 @@ class $AppDatabaseManager {
       $$MaintenanceItemsTableTableManager(_db, _db.maintenanceItems);
   $$MaintenanceRecordsTableTableManager get maintenanceRecords =>
       $$MaintenanceRecordsTableTableManager(_db, _db.maintenanceRecords);
+  $$PartPresetsTableTableManager get partPresets =>
+      $$PartPresetsTableTableManager(_db, _db.partPresets);
   $$LegalEventsTableTableManager get legalEvents =>
       $$LegalEventsTableTableManager(_db, _db.legalEvents);
   $$ExpensesTableTableManager get expenses =>
