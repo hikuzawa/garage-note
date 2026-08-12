@@ -21,7 +21,6 @@ class AppSettingsState {
     this.onboardingCompleted = false,
     this.paceWindowDays = 180,
     this.affiliateDialogSuppressed = false,
-    this.affiliateRewriteEnabled = false,
   });
 
   /// 既定の通知タイミング。
@@ -39,12 +38,6 @@ class AppSettingsState {
   final int paceWindowDays;
   final bool affiliateDialogSuppressed;
 
-  /// 保存した Amazon リンクにアソシエイトタグを付けるか。
-  ///
-  /// 既定は無効。有効にする前に、アソシエイト・プログラムでの
-  /// アプリ媒体の承認が要る（`docs/06-アフィリエイト設計.md` §8）。
-  final bool affiliateRewriteEnabled;
-
   TimeOfDay get notificationTime =>
       TimeOfDay(hour: notificationHour, minute: notificationMinute);
 
@@ -61,7 +54,6 @@ class AppSettingsState {
     bool? onboardingCompleted,
     int? paceWindowDays,
     bool? affiliateDialogSuppressed,
-    bool? affiliateRewriteEnabled,
   }) => AppSettingsState(
     selectedVehicleId: clearSelectedVehicle
         ? null
@@ -78,8 +70,6 @@ class AppSettingsState {
     paceWindowDays: paceWindowDays ?? this.paceWindowDays,
     affiliateDialogSuppressed:
         affiliateDialogSuppressed ?? this.affiliateDialogSuppressed,
-    affiliateRewriteEnabled:
-        affiliateRewriteEnabled ?? this.affiliateRewriteEnabled,
   );
 }
 
@@ -124,8 +114,6 @@ class SettingsRepository {
       paceWindowDays: raw[SettingKeys.paceWindowDays] as int? ?? 180,
       affiliateDialogSuppressed:
           raw[SettingKeys.affiliateDialogSuppressed] as bool? ?? false,
-      affiliateRewriteEnabled:
-          raw[SettingKeys.affiliateRewriteEnabled] as bool? ?? false,
     );
   }
 
@@ -160,9 +148,6 @@ class SettingsRepository {
 
   Future<void> setAffiliateDialogSuppressed({required bool suppressed}) =>
       _dao.write(SettingKeys.affiliateDialogSuppressed, suppressed);
-
-  Future<void> setAffiliateRewriteEnabled({required bool enabled}) =>
-      _dao.write(SettingKeys.affiliateRewriteEnabled, enabled);
 
   /// 「パーツを探す」のタップ数。端末内にのみ保持し、外部には送らない。
   Future<void> incrementPartsLinkTap(MaintenanceCategory category) async {

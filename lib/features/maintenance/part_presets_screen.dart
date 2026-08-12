@@ -8,7 +8,6 @@ import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
-import '../parts/parts_link_action.dart';
 import '../shared/widgets.dart';
 
 /// 「この消耗品にはこれを使う」の登録。
@@ -227,44 +226,29 @@ class _PresetCard extends ConsumerWidget {
 
 /// 保存したリンクを外部ブラウザで開く。
 ///
-/// 設定でリンク変換が有効なときだけ、Amazon のリンクにタグを付ける。
-/// 付けた場合は「PR」を必ず表示する。
-class _OpenLinkButton extends ConsumerWidget {
+/// ユーザーが登録した URL は **一切加工せず、そのまま開く**。
+/// アフィリエイトタグの付与は行わない（`docs/06-アフィリエイト設計.md` §8）。
+class _OpenLinkButton extends StatelessWidget {
   const _OpenLinkButton({required this.url});
 
   final String url;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final result = ref.watch(affiliateLinkRewriterProvider).rewrite(url);
-
-    return FilledButton(
-      onPressed: () async {
-        final target = Uri.tryParse(result.url ?? url);
-        if (target == null) return;
-        await launchUrl(target, mode: LaunchMode.externalApplication);
-      },
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text('開く'),
-          const SizedBox(width: 4),
-          const Icon(Icons.open_in_new, size: 15),
-          if (result.isAffiliate) ...[
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-              decoration: BoxDecoration(
-                color: context.colors.onPrimary.withValues(alpha: 0.25),
-                borderRadius: BorderRadius.circular(3),
-              ),
-              child: Text('PR', style: context.texts.labelSmall),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => FilledButton(
+    onPressed: () async {
+      final target = Uri.tryParse(url);
+      if (target == null) return;
+      await launchUrl(target, mode: LaunchMode.externalApplication);
+    },
+    child: const Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('開く'),
+        SizedBox(width: 4),
+        Icon(Icons.open_in_new, size: 15),
+      ],
+    ),
+  );
 }
 
 class _PresetInput {

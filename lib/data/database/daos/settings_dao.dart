@@ -20,9 +20,6 @@ abstract final class SettingKeys {
   static const paceWindowDays = 'pace_window_days';
   static const affiliateDialogSuppressed = 'affiliate_dialog_suppressed';
 
-  /// 保存した Amazon リンクにアソシエイトタグを付けるか。既定は無効。
-  static const affiliateRewriteEnabled = 'affiliate_rewrite_enabled';
-
   /// カテゴリ別の「パーツを探す」タップ数（端末内のみ、外部送信しない）。
   static const partsLinkTapCounts = 'parts_link_tap_counts';
 }

@@ -8,25 +8,11 @@ import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../data/database/database.dart';
 import '../../domain/models/maintenance_catalog.dart';
-import '../../services/affiliate/affiliate_config.dart';
-import '../../services/affiliate/affiliate_link_rewriter.dart';
 import '../../services/affiliate/amazon_search_link_resolver.dart';
 import '../../services/affiliate/parts_link_resolver.dart';
 
 final partsLinkResolverProvider = Provider<PartsLinkResolver>(
   (ref) => const AmazonSearchLinkResolver(),
-);
-
-/// 保存した商品リンクにタグを付ける処理。
-///
-/// ユーザーが設定で有効にしたときだけ働く。既定は無効。
-final affiliateLinkRewriterProvider = Provider<AffiliateLinkRewriter>(
-  (ref) => AffiliateLinkRewriter(
-    associateTag: amazonAssociateTag,
-    enabled: ref.watch(
-      settingsProvider.select((s) => s.affiliateRewriteEnabled),
-    ),
-  ),
 );
 
 /// 「パーツを探す」ボタン。

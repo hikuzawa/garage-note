@@ -7,7 +7,6 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../data/database/database.dart';
-import '../../services/affiliate/affiliate_config.dart';
 import '../parts/parts_link_action.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -123,23 +122,6 @@ class SettingsScreen extends ConsumerWidget {
               onSelected: controller.setFuelEconomyUnit,
             ),
           ),
-
-          if (amazonAssociateTag.isNotEmpty) ...[
-            _header(context, 'パーツの購入リンク'),
-            SwitchListTile(
-              secondary: const Icon(Icons.link),
-              title: const Text('保存したAmazonリンクにタグを付ける'),
-              subtitle: const Text(
-                '登録した購入先リンクを開くとき、アプリのアソシエイトタグを付けます。'
-                '既にタグが付いているリンクは変更しません。'
-                'タグを付けたリンクには「PR」と表示されます',
-              ),
-              isThreeLine: true,
-              value: settings.affiliateRewriteEnabled,
-              onChanged: (v) =>
-                  controller.setAffiliateRewriteEnabled(enabled: v),
-            ),
-          ],
 
           _header(context, 'データ'),
           ListTile(

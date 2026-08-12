@@ -1,4 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 車検証の二次元コード読み取りに使う。撮影した画像は保存も送信もしない。 -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- カメラが無い端末にもインストールできるようにする。
+         読み取り機能は使えないが、手入力で全機能が使えるため。 -->
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+
     <application
         android:label="garage_note"
         android:name="${applicationName}"

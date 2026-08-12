@@ -106,11 +106,6 @@ class SettingsController extends Notifier<AppSettingsState> {
     await _repo.setAffiliateDialogSuppressed(suppressed: true);
     state = state.copyWith(affiliateDialogSuppressed: true);
   }
-
-  Future<void> setAffiliateRewriteEnabled({required bool enabled}) async {
-    await _repo.setAffiliateRewriteEnabled(enabled: enabled);
-    state = state.copyWith(affiliateRewriteEnabled: enabled);
-  }
 }
 
 final settingsProvider =
