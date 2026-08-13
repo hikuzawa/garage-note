@@ -1,0 +1,28 @@
+# アプリアイコンの生成設定。
+#
+# 元画像は assets/icon/ にある（生成スクリプトは tool/make_icon.py）。
+# 変更したら以下を実行して各プラットフォームのアイコンを作り直す：
+#
+#   dart run flutter_launcher_icons
+#
+# 生成物（ios/Runner/Assets.xcassets、android/app/src/main/res など）は
+# コミットする。CI 側で生成しないことで、ビルドの再現性を保つ。
+flutter_launcher_icons:
+  image_path: "assets/icon/app_icon.png"
+
+  android: true
+  # アダプティブアイコンは背景と前景の2層。
+  # 前景は端末ごとの形に切り取られるので、中央66%に収めてある。
+  adaptive_icon_background: "#2C5F8D"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  # Play Store 用の 512x512。
+  android_adaptive_icon_monochrome: "assets/icon/app_icon_foreground.png"
+
+  ios: true
+  # iOS のアイコンは透過を許さない。透過があると審査で弾かれる。
+  remove_alpha_ios: true
+
+  web:
+    generate: true
+    background_color: "#2C5F8D"
+    theme_color: "#2C5F8D"
