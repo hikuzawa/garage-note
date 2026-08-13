@@ -4,6 +4,13 @@
 <dict>
 	<key>NSCameraUsageDescription</key>
 	<string>車検証の二次元コードを読み取って、車両情報を自動で入力するために使用します。撮影した画像の保存や送信は行いません。</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>車両やレシートの写真を記録に添付するために使用します。</string>
+	<!-- 独自の暗号化を使っていないことの申告。
+	     これが無いと TestFlight へ上げるたびに輸出コンプライアンスの
+	     質問に答えることになり、処理も止まる。 -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

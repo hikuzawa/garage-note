@@ -1,0 +1,138 @@
+# Codemagic のビルド設定。
+#
+# Mac を持っていなくても、Codemagic の macOS マシンで iOS ビルドを作り、
+# TestFlight まで配信できる。手順は docs/11-iOSテスト配信.md を参照。
+#
+# 使う前に Codemagic の管理画面で以下を登録すること：
+#   1. App Store Connect の API キー（統合名: garage-note-asc）
+#   2. 環境変数グループ `garage-note`（AMAZON_ASSOCIATE_TAG など）
+
+definitions:
+  # Flutter のバージョンは開発機と揃える。
+  # ここがずれるとローカルで通るのに CI で落ちる、という事故が起きる。
+  flutter_env: &flutter_env
+    flutter: 3.44.9
+    xcode: latest
+    cocoapods: default
+
+  scripts:
+    - &pub_get
+      name: 依存パッケージを取得
+      script: flutter pub get
+
+    - &verify
+      name: 解析とテスト
+      script: |
+        flutter analyze
+        flutter test
+
+workflows:
+  # --- iOS：TestFlight へ配信 ------------------------------------------------
+  ios-testflight:
+    name: iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    integrations:
+      # Codemagic の Teams > Integrations に登録した App Store Connect API キーの名前。
+      app_store_connect: garage-note-asc
+
+    environment:
+      <<: *flutter_env
+      groups:
+        - garage-note
+      ios_signing:
+        # 証明書とプロビジョニングプロファイルは Codemagic が自動発行する。
+        # Mac も Xcode も要らないのはこの仕組みのおかげ。
+        distribution_type: app_store
+        bundle_identifier: jp.garagenote.garageNote
+      vars:
+        # App Store Connect のアプリ ID（数字10桁）。
+        # 環境変数グループ garage-note に登録する。
+        APP_STORE_APPLE_ID: $APP_STORE_APPLE_ID
+
+    triggering:
+      # 自動ビルドはしない。管理画面の「Start new build」から手動で回す。
+      # テスト配信の頻度をこちらで決められるようにするため。
+      events: []
+
+    scripts:
+      - *pub_get
+      - *verify
+
+      - name: ビルド番号を決める
+        script: |
+          # TestFlight は同じビルド番号を受け付けない。
+          # 既に上がっている最大値 +1 にする。
+          # まだ1つも上がっていない場合は 1 から始める。
+          LATEST=$(app-store-connect get-latest-testflight-build-number \
+            "$APP_STORE_APPLE_ID" 2>/dev/null || echo "0")
+          echo "TestFlight の最新ビルド番号: $LATEST"
+          echo "BUILD_NUMBER=$(($LATEST + 1))" >> $CM_ENV
+
+      - name: 署名プロファイルを適用
+        script: xcode-project use-profiles
+
+      - name: IPA をビルド
+        script: |
+          flutter build ipa \
+            --release \
+            --build-number=$BUILD_NUMBER \
+            --dart-define=AMAZON_ASSOCIATE_TAG="$AMAZON_ASSOCIATE_TAG" \
+            --export-options-plist=/Users/builder/export_options.plist
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        # TestFlight へ送る。内部テスターにはこれだけで配信される
+        # （内部テストは Apple の審査なしで即使える）。
+        submit_to_testflight: true
+        # App Store への申請はしない。テスト配信だけ。
+        submit_to_app_store: false
+      email:
+        recipients:
+          - aito.hikuzawa@gmail.com
+        notify:
+          success: true
+          failure: true
+
+  # --- Android：APK を直接インストール ---------------------------------------
+  # iOS より手軽に試したいとき用。ストアもアカウントも要らない。
+  android-apk:
+    name: Android APK（動作確認用）
+    instance_type: linux_x2
+    max_build_duration: 30
+
+    environment:
+      <<: *flutter_env
+      groups:
+        - garage-note
+
+    triggering:
+      events: []
+
+    scripts:
+      - *pub_get
+      - *verify
+      - name: APK をビルド
+        script: |
+          # --split-per-abi を付けないと3つのCPU向けのネイティブライブラリを
+          # 全部入れた 80MB 超の APK になる。実機に必要なのは1つだけ。
+          # 最近の端末は arm64-v8a なので、その APK を入れればよい。
+          flutter build apk --release --split-per-abi \
+            --dart-define=AMAZON_ASSOCIATE_TAG="$AMAZON_ASSOCIATE_TAG"
+
+    artifacts:
+      - build/app/outputs/flutter-apk/*-release.apk
+
+    publishing:
+      email:
+        recipients:
+          - aito.hikuzawa@gmail.com
+        notify:
+          success: true
+          failure: true
