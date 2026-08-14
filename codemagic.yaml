@@ -41,6 +41,16 @@ workflows:
       <<: *flutter_env
       groups:
         - garage-note
+      ios_signing:
+        # Codemagic の Code signing identities に登録した証明書と
+        # プロビジョニングプロファイルを使う。
+        #
+        # ここが要点：Apple は証明書の公開部分しか保管しておらず、
+        # 秘密鍵は作成した環境にしか残らない。だから他所で作った証明書を
+        # API から取ってきても署名には使えない。
+        # Codemagic 自身に証明書を生成させ、秘密鍵ごと保持させている。
+        distribution_type: app_store
+        bundle_identifier: com.hikuzawa.garagenote
       vars:
         BUNDLE_ID: com.hikuzawa.garagenote
         # App Store Connect のアプリ ID（数字10桁）。
@@ -66,19 +76,8 @@ workflows:
           echo "TestFlight の最新ビルド番号: $LATEST"
           echo "BUILD_NUMBER=$(($LATEST + 1))" >> $CM_ENV
 
-      - name: 署名ファイルを用意する
-        script: |
-          # environment.ios_signing は「事前にアップロードした署名ファイルを
-          # 探す」だけで、無ければ作ってくれない。
-          # ここで App Store Connect API から取得し、--create で
-          # 証明書とプロビジョニングプロファイルが無い場合は作らせる。
-          # Mac も Xcode も要らないのはこの仕組みのおかげ。
-          keychain initialize
-          app-store-connect fetch-signing-files "$BUNDLE_ID" \
-            --type IOS_APP_STORE \
-            --create
-          keychain add-certificates
-          xcode-project use-profiles
+      - name: 署名プロファイルを適用
+        script: xcode-project use-profiles
 
       - name: IPA をビルド
         script: |
