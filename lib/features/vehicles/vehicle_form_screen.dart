@@ -1,16 +1,18 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../../domain/services/shaken_calculator.dart';
-import '../../domain/services/shakensho_qr_parser.dart';
+import '../../services/vehicle_photo_service.dart';
 import '../shared/widgets.dart';
-import 'shakensho_scanner_screen.dart';
 import 'vehicle_catalog_picker.dart';
 
 /// 車両の登録・編集。
@@ -62,8 +64,8 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
   /// カタログのメーカー id。手入力だけで登録した場合は null のまま。
   String? _catalogMakerId;
 
-  /// 車検証から読み取った車検満了日。保存後に期限へ反映する。
-  DateTime? _scannedExpiry;
+  String? _photoPath;
+  final _photoService = const VehiclePhotoService();
 
   bool _loading = true;
   bool _saving = false;
@@ -144,6 +146,7 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
       _purchaseDate = vehicle.purchaseDate;
       _isCargo = vehicle.isCargo;
       _isSevereCondition = vehicle.isSevereCondition;
+      _photoPath = vehicle.photoPath;
       _loading = false;
       _showDetails = true;
       _dirty = false;
@@ -197,6 +200,7 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
       currentOdometerKm: Value(_toDouble(_currentOdometer) ?? 0),
       isCargo: Value(_isCargo),
       isSevereCondition: Value(_isSevereCondition),
+      photoPath: Value(_photoPath),
       note: Value(_toText(_note)),
     );
 
@@ -204,38 +208,16 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
     try {
       if (widget.isNew) {
         final id = await repo.create(companion);
-        await _applyScannedExpiry(id);
         await ref.read(settingsProvider.notifier).selectVehicle(id);
         await ref.read(settingsProvider.notifier).completeOnboarding();
       } else {
         await repo.update(widget.vehicleId!, companion);
         await repo.refreshShakenRecurrence(widget.vehicleId!);
-        await _applyScannedExpiry(widget.vehicleId!);
       }
       if (mounted) Navigator.pop(context, true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
-  }
-
-  /// 車検証から読み取った満了日を、車検の期限に反映する。
-  ///
-  /// 初度登録年月からの見積もりより、車検証の実値のほうが当然正しい。
-  Future<void> _applyScannedExpiry(String vehicleId) async {
-    final expiry = _scannedExpiry;
-    if (expiry == null) return;
-
-    final repo = ref.read(legalEventRepositoryProvider);
-    final events = await repo.getByVehicle(vehicleId, onlyEnabled: false);
-    final shaken = events
-        .where((v) => v.event.type == LegalEventType.shaken)
-        .firstOrNull;
-    if (shaken == null) return;
-
-    await repo.update(
-      shaken.event.id,
-      LegalEventsCompanion(dueDate: Value(expiry)),
-    );
   }
 
   @override
@@ -303,6 +285,8 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
     icon: Icons.directions_car,
     child: Column(
       children: [
+        Center(child: _photoPicker()),
+        const SizedBox(height: 16),
         TextFormField(
           controller: _name,
           decoration: const InputDecoration(
@@ -316,8 +300,6 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
         const SizedBox(height: 16),
         _kindSelector(),
         const SizedBox(height: 16),
-        _scanTile(),
-        const SizedBox(height: 8),
         _catalogPickerTile(),
         const SizedBox(height: 16),
         TextFormField(
@@ -373,76 +355,6 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
       ],
     ),
   );
-
-  /// 車検証の二次元コードから読み取る入口。
-  ///
-  /// 手入力させている項目の多くが一度に埋まるので、いちばん上に置く。
-  Widget _scanTile() => Card(
-    color: context.colors.secondaryContainer,
-    child: ListTile(
-      leading: Icon(
-        Icons.qr_code_scanner,
-        color: context.colors.onSecondaryContainer,
-      ),
-      title: Text(
-        '車検証から読み取る',
-        style: context.texts.titleSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-          color: context.colors.onSecondaryContainer,
-        ),
-      ),
-      subtitle: Text(
-        '二次元コードを読むと、型式・初度登録・ナンバーが自動で入ります',
-        style: context.texts.bodySmall?.copyWith(
-          color: context.colors.onSecondaryContainer,
-        ),
-      ),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: _scanShakensho,
-    ),
-  );
-
-  Future<void> _scanShakensho() async {
-    final result = await showShakenshoScanner(context);
-    if (result == null || !mounted) return;
-
-    setState(() {
-      _dirty = true;
-      // 読み取れた項目だけを入れる。空振りした項目で既存の入力を消さない。
-      if (result.modelCode != null) _modelCode.text = result.modelCode!;
-      if (result.plateRegion != null) _plateRegion.text = result.plateRegion!;
-      if (result.plateClass != null) _plateClass.text = result.plateClass!;
-      if (result.plateKana != null) _plateKana.text = result.plateKana!;
-      if (result.plateNumber != null) _plateNumber.text = result.plateNumber!;
-      if (result.firstRegistrationYearMonth != null) {
-        _firstRegistration = result.firstRegistrationYearMonth;
-        if (_modelYear.text.isEmpty) {
-          _modelYear.text = result.firstRegistrationYearMonth!.year.toString();
-        }
-      }
-      final fuel = fuelTypeNameFromCode(result.fuelTypeCode);
-      if (fuel != null) {
-        _fuelType = FuelType.values.firstWhere(
-          (f) => f.name == fuel,
-          orElse: () => _fuelType,
-        );
-      }
-      _scannedExpiry = result.inspectionExpiryDate;
-      _showDetails = true;
-    });
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          result.inspectionExpiryDate == null
-              ? '読み取りました。車検の満了日は券面のコードに含まれないため、登録後に「期限」から入力してください'
-              : '読み取りました。車検の満了日も取り込みます',
-        ),
-        duration: const Duration(seconds: 6),
-      ),
-    );
-  }
 
   /// メーカー・車種の選択入口。
   ///
@@ -515,6 +427,98 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
       // 車種まで選べたなら、詳細欄を開いて確認・修正を促す。
       if (selection.modelName != null) _showDetails = true;
     });
+  }
+
+  /// 車両の写真。タップで選択・変更・削除を行う。
+  Widget _photoPicker() => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      InkWell(
+        borderRadius: BorderRadius.circular(48),
+        onTap: _choosePhoto,
+        child: VehiclePhoto(photoPath: _photoPath, kind: _kind, size: 96),
+      ),
+      Positioned(
+        right: -4,
+        bottom: -4,
+        child: Material(
+          color: context.colors.primary,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: _choosePhoto,
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Icon(
+                Icons.camera_alt,
+                size: 18,
+                color: context.colors.onPrimary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Future<void> _choosePhoto() async {
+    final action = await showModalBottomSheet<_PhotoAction>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('写真を撮る'),
+              onTap: () => Navigator.pop(context, _PhotoAction.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('ギャラリーから選ぶ'),
+              onTap: () => Navigator.pop(context, _PhotoAction.gallery),
+            ),
+            if (_photoPath != null)
+              ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: const Text('写真を削除'),
+                onTap: () => Navigator.pop(context, _PhotoAction.remove),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+
+    if (action == _PhotoAction.remove) {
+      _replacePhoto(null);
+      return;
+    }
+
+    try {
+      final path = await _photoService.pickAndSave(
+        action == _PhotoAction.camera
+            ? ImageSource.camera
+            : ImageSource.gallery,
+      );
+      if (path != null) _replacePhoto(path);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('写真を取得できませんでした')));
+    }
+  }
+
+  void _replacePhoto(String? newPath) {
+    final old = _photoPath;
+    setState(() {
+      _photoPath = newPath;
+      _dirty = true;
+    });
+    if (old != null && old != newPath) {
+      unawaited(_photoService.deleteIfLocalFile(old));
+    }
   }
 
   Widget _kindSelector() => Align(
@@ -862,3 +866,5 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
     ),
   );
 }
+
+enum _PhotoAction { camera, gallery, remove }

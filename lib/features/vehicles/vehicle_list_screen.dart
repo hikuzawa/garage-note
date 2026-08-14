@@ -99,7 +99,7 @@ class _VehicleCard extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Icon(vehicleIcon(vehicle.kind), size: 32),
+              VehiclePhoto(photoPath: vehicle.photoPath, kind: vehicle.kind),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(

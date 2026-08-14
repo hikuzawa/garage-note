@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
+import '../../services/vehicle_photo_service.dart';
 import '../shared/widgets.dart';
 
 class VehicleDetailScreen extends ConsumerWidget {
@@ -72,6 +75,11 @@ class VehicleDetailScreen extends ConsumerWidget {
                   );
                   if (!ok) return;
                   await repo.deletePermanently(vehicleId);
+                  unawaited(
+                    const VehiclePhotoService().deleteIfLocalFile(
+                      vehicle.photoPath,
+                    ),
+                  );
                   if (context.mounted) context.pop();
               }
             },
@@ -133,7 +141,11 @@ class _Body extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                Icon(vehicleIcon(vehicle.kind), size: 40),
+                VehiclePhoto(
+                  photoPath: vehicle.photoPath,
+                  kind: vehicle.kind,
+                  size: 56,
+                ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(

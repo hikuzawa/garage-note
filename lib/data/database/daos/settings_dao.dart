@@ -22,6 +22,13 @@ abstract final class SettingKeys {
 
   /// カテゴリ別の「パーツを探す」タップ数（端末内のみ、外部送信しない）。
   static const partsLinkTapCounts = 'parts_link_tap_counts';
+
+  /// アプリを開いた回数（レビュー依頼の判定に使う）。
+  static const appOpenCount = 'app_open_count';
+
+  /// レビューを依頼済みか。実際に評価したかは OS からは分からないため、
+  /// 一度依頼したらこのフラグで以後は出さない。
+  static const reviewRequested = 'review_requested';
 }
 
 @DriftAccessor(tables: [AppSettings])

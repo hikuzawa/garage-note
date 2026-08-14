@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +18,12 @@ class GarageNoteApp extends ConsumerStatefulWidget {
 class _GarageNoteAppState extends ConsumerState<GarageNoteApp> {
   // GoRouter は状態を持つので、build のたびに作り直してはいけない。
   final _router = createRouter();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(ref.read(reviewPromptServiceProvider).onAppOpened());
+  }
 
   @override
   Widget build(BuildContext context) {

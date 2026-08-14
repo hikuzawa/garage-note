@@ -12,6 +12,7 @@ import '../data/repositories/settings_repository.dart';
 import '../data/repositories/vehicle_repository.dart';
 import '../domain/models/vehicle_catalog.dart';
 import '../domain/services/fuel_economy_calculator.dart';
+import '../services/review_prompt_service.dart';
 
 /// DB 本体。`main()` で生成して override する。
 ///
@@ -46,6 +47,9 @@ final costRepositoryProvider = Provider(
 );
 final settingsRepositoryProvider = Provider(
   (ref) => SettingsRepository(ref.watch(databaseProvider)),
+);
+final reviewPromptServiceProvider = Provider(
+  (ref) => ReviewPromptService(ref.watch(settingsRepositoryProvider)),
 );
 
 // --- 設定 -------------------------------------------------------------------

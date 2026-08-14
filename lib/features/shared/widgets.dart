@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -347,6 +351,53 @@ IconData vehicleIcon(VehicleKind kind) => switch (kind) {
   VehicleKind.truck => Icons.local_shipping,
   VehicleKind.other => Icons.commute,
 };
+
+/// 車両の写真。無ければ種別アイコンを丸く表示する。
+class VehiclePhoto extends StatelessWidget {
+  const VehiclePhoto({
+    required this.photoPath,
+    required this.kind,
+    super.key,
+    this.size = 40,
+  });
+
+  final String? photoPath;
+  final VehicleKind kind;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final image = _imageFor(photoPath);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size / 2),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: image == null
+            ? ColoredBox(
+                color: context.colors.primaryContainer,
+                child: Icon(
+                  vehicleIcon(kind),
+                  size: size * 0.55,
+                  color: context.colors.onPrimaryContainer,
+                ),
+              )
+            : Image(image: image, fit: BoxFit.cover),
+      ),
+    );
+  }
+
+  /// 保存形式は `VehiclePhotoService` を参照。
+  static ImageProvider? _imageFor(String? path) {
+    if (path == null || path.isEmpty) return null;
+    if (path.startsWith('data:')) {
+      return MemoryImage(base64Decode(path.substring(path.indexOf(',') + 1)));
+    }
+    if (kIsWeb) return null;
+    return FileImage(File(path));
+  }
+}
 
 /// 非同期データの共通ハンドリング。エラーを握りつぶさない。
 class AsyncBuilder<T> extends StatelessWidget {

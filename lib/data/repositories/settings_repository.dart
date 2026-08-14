@@ -164,6 +164,19 @@ class SettingsRepository {
     return raw.map((k, v) => MapEntry(k as String, v as int));
   }
 
+  /// アプリを開いた回数を1増やして、増やした後の値を返す。
+  Future<int> incrementAppOpenCount() async {
+    final next = ((await _dao.readAs<int>(SettingKeys.appOpenCount)) ?? 0) + 1;
+    await _dao.write(SettingKeys.appOpenCount, next);
+    return next;
+  }
+
+  Future<bool> hasRequestedReview() async =>
+      (await _dao.readAs<bool>(SettingKeys.reviewRequested)) ?? false;
+
+  Future<void> markReviewRequested() =>
+      _dao.write(SettingKeys.reviewRequested, true);
+
   static T _enumByName<T extends Enum>(
     List<T> values,
     Object? name,
