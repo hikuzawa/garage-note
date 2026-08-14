@@ -26,9 +26,11 @@ abstract final class SettingKeys {
   /// アプリを開いた回数（レビュー依頼の判定に使う）。
   static const appOpenCount = 'app_open_count';
 
-  /// レビューを依頼済みか。実際に評価したかは OS からは分からないため、
-  /// 一度依頼したらこのフラグで以後は出さない。
-  static const reviewRequested = 'review_requested';
+  /// レビューを依頼した回数。しつこくならないよう、生涯の上限を設けるために使う。
+  static const reviewPromptCount = 'review_prompt_count';
+
+  /// 最後にレビューを依頼した日時（ISO8601）。次の依頼までの間隔を空けるために使う。
+  static const lastReviewPromptAt = 'last_review_prompt_at';
 }
 
 @DriftAccessor(tables: [AppSettings])

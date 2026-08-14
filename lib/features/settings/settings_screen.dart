@@ -137,6 +137,15 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('バージョン'),
             subtitle: const Text('1.0.0'),
           ),
+          if (!kIsWeb)
+            ListTile(
+              leading: const Icon(Icons.star_outline),
+              title: const Text('レビューを書く'),
+              subtitle: const Text('ストアでの評価は開発の励みになります'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () =>
+                  ref.read(reviewPromptServiceProvider).openStoreListing(),
+            ),
           ListTile(
             leading: const Icon(Icons.description_outlined),
             title: const Text('ライセンス'),

@@ -171,11 +171,26 @@ class SettingsRepository {
     return next;
   }
 
-  Future<bool> hasRequestedReview() async =>
-      (await _dao.readAs<bool>(SettingKeys.reviewRequested)) ?? false;
+  Future<int> appOpenCount() async =>
+      (await _dao.readAs<int>(SettingKeys.appOpenCount)) ?? 0;
 
-  Future<void> markReviewRequested() =>
-      _dao.write(SettingKeys.reviewRequested, true);
+  Future<int> reviewPromptCount() async =>
+      (await _dao.readAs<int>(SettingKeys.reviewPromptCount)) ?? 0;
+
+  Future<DateTime?> lastReviewPromptAt() async {
+    final raw = await _dao.readAs<String>(SettingKeys.lastReviewPromptAt);
+    return raw == null ? null : DateTime.tryParse(raw);
+  }
+
+  /// レビュー依頼を1回行ったことを記録する（回数・最終日時）。
+  Future<void> recordReviewPrompted() async {
+    final count = await reviewPromptCount();
+    await _dao.write(SettingKeys.reviewPromptCount, count + 1);
+    await _dao.write(
+      SettingKeys.lastReviewPromptAt,
+      DateTime.now().toIso8601String(),
+    );
+  }
 
   static T _enumByName<T extends Enum>(
     List<T> values,

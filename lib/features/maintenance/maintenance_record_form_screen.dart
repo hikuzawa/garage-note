@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -123,6 +125,7 @@ class _MaintenanceRecordFormScreenState
       } else {
         await repo.updateRecord(widget.recordId!, companion);
       }
+      unawaited(ref.read(reviewPromptServiceProvider).maybePromptAfterAction());
       if (mounted) Navigator.pop(context, true);
     } finally {
       if (mounted) setState(() => _saving = false);
