@@ -45,7 +45,7 @@ workflows:
         # 証明書とプロビジョニングプロファイルは Codemagic が自動発行する。
         # Mac も Xcode も要らないのはこの仕組みのおかげ。
         distribution_type: app_store
-        bundle_identifier: jp.garagenote.garageNote
+        bundle_identifier: com.hikuzawa.garagenote
       vars:
         # App Store Connect のアプリ ID（数字10桁）。
         # 環境変数グループ garage-note に登録する。
