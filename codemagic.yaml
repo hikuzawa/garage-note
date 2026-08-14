@@ -66,56 +66,19 @@ workflows:
       - *pub_get
       - *verify
 
-      - name: ビルド番号を決める
-        script: |
-          # TestFlight は同じビルド番号を受け付けない。
-          # 既に上がっている最大値 +1 にする。まだ1つも上がっていなければ 1 から。
-          #
-          # `app-store-connect get-latest-testflight-build-number` は
-          # ビルドが実在するのに空文字を返すことがあり（原因不明）、
-          # そのまま $(($LATEST + 1)) すると 1 に化けて重複エラーになった。
-          # そのため App Store Connect API を直接叩いて確実に求める。
-          # integrations.app_store_connect が自動で環境変数
-          # (APP_STORE_CONNECT_KEY_IDENTIFIER / _ISSUER_ID / _PRIVATE_KEY) を
-          # 用意してくれるので、鍵ファイルを別途置く必要はない。
-          pip3 install -q pyjwt cryptography
-          BUILD_NUMBER=$(python3 - <<'PY'
-          import json, os, time, urllib.request
-
-          import jwt
-
-          now = int(time.time())
-          token = jwt.encode(
-              {
-                  "iss": os.environ["APP_STORE_CONNECT_ISSUER_ID"],
-                  "iat": now,
-                  "exp": now + 1200,
-                  "aud": "appstoreconnect-v1",
-              },
-              os.environ["APP_STORE_CONNECT_PRIVATE_KEY"],
-              algorithm="ES256",
-              headers={"kid": os.environ["APP_STORE_CONNECT_KEY_IDENTIFIER"], "typ": "JWT"},
-          )
-          req = urllib.request.Request(
-              "https://api.appstoreconnect.apple.com/v1/builds"
-              f"?filter[app]={os.environ['APP_STORE_APPLE_ID']}&limit=200",
-              headers={"Authorization": f"Bearer {token}"},
-          )
-          with urllib.request.urlopen(req, timeout=30) as res:
-              builds = json.load(res)["data"]
-
-          versions = [int(b["attributes"]["version"]) for b in builds]
-          print(max(versions) + 1 if versions else 1)
-          PY
-          )
-          echo "次のビルド番号: $BUILD_NUMBER"
-          echo "BUILD_NUMBER=$BUILD_NUMBER" >> $CM_ENV
-
       - name: 署名プロファイルを適用
         script: xcode-project use-profiles
 
       - name: IPA をビルド
         script: |
+          # ビルド番号には Codemagic 組み込みの $BUILD_NUMBER
+          # （このワークフローの実行回数。毎回必ず増える）を使う。
+          #
+          # 以前は「TestFlight の最新値 +1」を自前で計算していたが、
+          # App Store Connect 側の値取得が信用できず
+          # （CLIが空文字を返す・自前のAPI呼び出しは鍵の形式で失敗）、
+          # 二重に事故った。組み込み変数なら常に単調増加するので、
+          # 同じ値が2度使われることはない。
           flutter build ipa \
             --release \
             --build-number=$BUILD_NUMBER \
