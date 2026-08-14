@@ -21,6 +21,7 @@ class AppSettingsState {
     this.onboardingCompleted = false,
     this.paceWindowDays = 180,
     this.affiliateDialogSuppressed = false,
+    this.isPro = false,
   });
 
   /// 既定の通知タイミング。
@@ -37,6 +38,7 @@ class AppSettingsState {
   final bool onboardingCompleted;
   final int paceWindowDays;
   final bool affiliateDialogSuppressed;
+  final bool isPro;
 
   TimeOfDay get notificationTime =>
       TimeOfDay(hour: notificationHour, minute: notificationMinute);
@@ -54,6 +56,7 @@ class AppSettingsState {
     bool? onboardingCompleted,
     int? paceWindowDays,
     bool? affiliateDialogSuppressed,
+    bool? isPro,
   }) => AppSettingsState(
     selectedVehicleId: clearSelectedVehicle
         ? null
@@ -70,6 +73,7 @@ class AppSettingsState {
     paceWindowDays: paceWindowDays ?? this.paceWindowDays,
     affiliateDialogSuppressed:
         affiliateDialogSuppressed ?? this.affiliateDialogSuppressed,
+    isPro: isPro ?? this.isPro,
   );
 }
 
@@ -114,6 +118,7 @@ class SettingsRepository {
       paceWindowDays: raw[SettingKeys.paceWindowDays] as int? ?? 180,
       affiliateDialogSuppressed:
           raw[SettingKeys.affiliateDialogSuppressed] as bool? ?? false,
+      isPro: raw[SettingKeys.isPro] as bool? ?? false,
     );
   }
 
@@ -148,6 +153,9 @@ class SettingsRepository {
 
   Future<void> setAffiliateDialogSuppressed({required bool suppressed}) =>
       _dao.write(SettingKeys.affiliateDialogSuppressed, suppressed);
+
+  Future<void> setIsPro({required bool isPro}) =>
+      _dao.write(SettingKeys.isPro, isPro);
 
   /// 「パーツを探す」のタップ数。端末内にのみ保持し、外部には送らない。
   Future<void> incrementPartsLinkTap(MaintenanceCategory category) async {

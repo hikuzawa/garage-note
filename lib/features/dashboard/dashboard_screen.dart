@@ -10,6 +10,7 @@ import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../../data/repositories/legal_event_repository.dart';
 import '../../data/repositories/maintenance_repository.dart';
+import '../../services/ads/banner_ad_slot.dart';
 import '../shared/widgets.dart';
 
 /// 「次にやること」1件。消耗品と法定イベントを同じ形に揃えて並べる。
@@ -143,6 +144,8 @@ class _DashboardBody extends ConsumerWidget {
         _ThisMonthCostCard(vehicleId: vehicle.id),
         const SizedBox(height: 16),
         _QuickActions(vehicle: vehicle, distanceUnit: distanceUnit),
+        const SizedBox(height: 16),
+        const Center(child: BannerAdSlot()),
       ],
     );
   }

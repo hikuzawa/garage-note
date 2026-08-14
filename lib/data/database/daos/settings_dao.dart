@@ -31,6 +31,9 @@ abstract final class SettingKeys {
 
   /// 最後にレビューを依頼した日時（ISO8601）。次の依頼までの間隔を空けるために使う。
   static const lastReviewPromptAt = 'last_review_prompt_at';
+
+  /// Pro版（買い切り）を購入済みか。ストアへの問い合わせ結果をキャッシュする。
+  static const isPro = 'is_pro';
 }
 
 @DriftAccessor(tables: [AppSettings])

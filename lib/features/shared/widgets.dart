@@ -10,6 +10,7 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../data/database/database.dart';
+import '../pro/pro_upgrade_sheet.dart';
 
 /// ステータスを色 **とアイコンとラベル** で示すチップ。
 ///
@@ -255,7 +256,7 @@ class VehicleSelector extends ConsumerWidget {
     if (current == null) {
       // 1台もないときは「追加」そのものをボタンにする。
       return TextButton.icon(
-        onPressed: () => context.push(Routes.vehicleNew),
+        onPressed: () => addVehicleOrShowPaywall(context, ref),
         icon: const Icon(Icons.add),
         label: const Text('車両を登録'),
       );
@@ -265,7 +266,7 @@ class VehicleSelector extends ConsumerWidget {
       tooltip: '車両の切り替え・追加',
       position: PopupMenuPosition.under,
       onSelected: (value) => switch (value) {
-        _addValue => context.push(Routes.vehicleNew),
+        _addValue => addVehicleOrShowPaywall(context, ref),
         _manageValue => context.push(Routes.vehicles),
         _ => ref.read(settingsProvider.notifier).selectVehicle(value),
       },
@@ -351,6 +352,28 @@ IconData vehicleIcon(VehicleKind kind) => switch (kind) {
   VehicleKind.truck => Icons.local_shipping,
   VehicleKind.other => Icons.commute,
 };
+
+/// 車両追加の入口はここに集約する。
+///
+/// 無料版は登録台数に上限があるため、上限に達していたら追加画面へは行かせず、
+/// 先にPro版への案内を出す。
+/// Web版は課金機能自体が無いため、台数制限も課さない。
+Future<void> addVehicleOrShowPaywall(BuildContext context, WidgetRef ref) async {
+  final isPro = ref.read(settingsProvider).isPro;
+  if (!isPro && !kIsWeb) {
+    final count = await ref.read(vehicleRepositoryProvider).count();
+    if (count >= freeVehicleLimit) {
+      if (context.mounted) {
+        await showProUpgradeSheet(
+          context,
+          reason: '無料版で登録できる車両は$freeVehicleLimit台までです。Proにすると台数無制限になります。',
+        );
+      }
+      return;
+    }
+  }
+  if (context.mounted) context.push(Routes.vehicleNew);
+}
 
 /// 車両の写真。無ければ種別アイコンを丸く表示する。
 class VehiclePhoto extends StatelessWidget {

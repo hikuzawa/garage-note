@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'app/app.dart';
@@ -14,6 +18,11 @@ Future<void> main() async {
 
   // 日本語の日付書式（曜日など）を使うために必要。
   await initializeDateFormatting('ja');
+
+  // google_mobile_ads は Web 未対応。
+  if (!kIsWeb) {
+    unawaited(MobileAds.instance.initialize());
+  }
 
   final database = AppDatabase();
 

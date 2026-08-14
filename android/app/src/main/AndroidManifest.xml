@@ -1,15 +1,23 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 車検証の二次元コード読み取りに使う。撮影した画像は保存も送信もしない。 -->
+    <!-- 車両の写真撮影に使う。撮影した画像は端末内にのみ保存し、送信はしない。 -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <!-- カメラが無い端末にもインストールできるようにする。
-         読み取り機能は使えないが、手入力で全機能が使えるため。 -->
+         撮影機能は使えないが、ギャラリー選択・手入力で全機能が使えるため。 -->
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Google Play の課金（Pro版の買い切り購入）に必要。 -->
+    <uses-permission android:name="com.android.vending.BILLING"/>
 
     <application
         android:label="garage_note"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- AdMob のアプリID。下記はGoogleのテスト用ID。
+             本番配信の前に、AdMobコンソールで作成した実際のアプリIDに差し替えること。 -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

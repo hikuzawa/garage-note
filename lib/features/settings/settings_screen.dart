@@ -8,6 +8,7 @@ import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../data/database/database.dart';
 import '../parts/parts_link_action.dart';
+import '../pro/pro_upgrade_sheet.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -22,6 +23,31 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('設定')),
       body: ListView(
         children: [
+          // Pro購入・広告は Web 未対応（in_app_purchase / google_mobile_ads とも
+          // Webプラットフォームを持たない）。
+          if (!kIsWeb) ...[
+            if (settings.isPro)
+              const ListTile(
+                leading: Icon(Icons.workspace_premium),
+                title: Text('GarageNote Pro'),
+                subtitle: Text('ご購入ありがとうございます。広告は表示されません。'),
+              )
+            else
+              ListTile(
+                leading: const Icon(Icons.workspace_premium_outlined),
+                title: const Text('Proにアップグレード'),
+                subtitle: const Text('広告非表示・車両登録台数の無制限化'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showProUpgradeSheet(context),
+              ),
+            ListTile(
+              leading: const Icon(Icons.restore),
+              title: const Text('購入を復元'),
+              onTap: () =>
+                  ref.read(proPurchaseControllerProvider.notifier).restore(),
+            ),
+          ],
+
           _header(context, '車両'),
           ListTile(
             leading: const Icon(Icons.garage_outlined),

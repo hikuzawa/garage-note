@@ -5,7 +5,16 @@
 #
 # 使う前に Codemagic の管理画面で以下を登録すること：
 #   1. App Store Connect の API キー（統合名: garage-note-asc）
-#   2. 環境変数グループ `garage-note`（AMAZON_ASSOCIATE_TAG など）
+#   2. 環境変数グループ `garage-note`
+#      - AMAZON_ASSOCIATE_TAG（Amazonアソシエイトのタグ。未承認なら空でよい）
+#      - ADMOB_BANNER_UNIT_ID（AdMobのバナー広告ユニットID。
+#        未設定だとGoogleのテスト広告になる。実際の広告を出すには必須）
+#
+# なお AdMob の「アプリID」（GADApplicationIdentifier / APPLICATION_ID）は
+# ビルド時の変数ではなく ios/Runner/Info.plist と
+# android/app/src/main/AndroidManifest.xml に直接書いてある
+# （ネイティブ側の起動時に必要なため、Dartの変数注入が間に合わない）。
+# 本番配信の前に、実際のAdMobアプリIDにその2箇所を書き換えること。
 
 definitions:
   # Flutter のバージョンは開発機と揃える。
@@ -83,6 +92,7 @@ workflows:
             --release \
             --build-number=$BUILD_NUMBER \
             --dart-define=AMAZON_ASSOCIATE_TAG="$AMAZON_ASSOCIATE_TAG" \
+            --dart-define=ADMOB_BANNER_UNIT_ID="$ADMOB_BANNER_UNIT_ID" \
             --export-options-plist=/Users/builder/export_options.plist
 
     artifacts:
@@ -128,7 +138,8 @@ workflows:
           # 全部入れた 80MB 超の APK になる。実機に必要なのは1つだけ。
           # 最近の端末は arm64-v8a なので、その APK を入れればよい。
           flutter build apk --release --split-per-abi \
-            --dart-define=AMAZON_ASSOCIATE_TAG="$AMAZON_ASSOCIATE_TAG"
+            --dart-define=AMAZON_ASSOCIATE_TAG="$AMAZON_ASSOCIATE_TAG" \
+            --dart-define=ADMOB_BANNER_UNIT_ID="$ADMOB_BANNER_UNIT_ID"
 
     artifacts:
       - build/app/outputs/flutter-apk/*-release.apk

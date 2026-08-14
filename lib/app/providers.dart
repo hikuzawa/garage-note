@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 
 import '../data/database/database.dart';
 import '../data/repositories/cost_repository.dart';
@@ -12,7 +15,11 @@ import '../data/repositories/settings_repository.dart';
 import '../data/repositories/vehicle_repository.dart';
 import '../domain/models/vehicle_catalog.dart';
 import '../domain/services/fuel_economy_calculator.dart';
+import '../services/purchases/pro_purchase_service.dart';
 import '../services/review_prompt_service.dart';
+
+/// 無料版で登録できる車両の上限。Proで解放される。
+const freeVehicleLimit = 2;
 
 /// DB 本体。`main()` で生成して override する。
 ///
@@ -109,6 +116,11 @@ class SettingsController extends Notifier<AppSettingsState> {
   Future<void> suppressAffiliateDialog() async {
     await _repo.setAffiliateDialogSuppressed(suppressed: true);
     state = state.copyWith(affiliateDialogSuppressed: true);
+  }
+
+  Future<void> setIsPro({required bool isPro}) async {
+    await _repo.setIsPro(isPro: isPro);
+    state = state.copyWith(isPro: isPro);
   }
 }
 
@@ -260,3 +272,74 @@ class CostPeriodController extends Notifier<CostPeriod> {
 
   void set(CostPeriod period) => state = period;
 }
+
+// --- Pro購入（買い切り） -----------------------------------------------------
+
+final proPurchaseServiceProvider = Provider((ref) => ProPurchaseService());
+
+/// ストアに問い合わせた商品情報（価格表示に使う）。
+final proProductProvider = FutureProvider<ProductDetails?>(
+  (ref) => ref.watch(proPurchaseServiceProvider).queryProduct(),
+);
+
+enum ProPurchaseStatus { idle, purchasing, error }
+
+/// 購入フローの進行状況。購入・復元が成功すると settingsProvider.isPro を更新する。
+class ProPurchaseController extends Notifier<ProPurchaseStatus> {
+  StreamSubscription<List<PurchaseDetails>>? _sub;
+
+  @override
+  ProPurchaseStatus build() {
+    final service = ref.watch(proPurchaseServiceProvider);
+    _sub = service.purchaseStream.listen(_onPurchaseUpdate);
+    ref.onDispose(() => _sub?.cancel());
+    return ProPurchaseStatus.idle;
+  }
+
+  Future<void> buy(ProductDetails product) async {
+    state = ProPurchaseStatus.purchasing;
+    try {
+      await ref.read(proPurchaseServiceProvider).buy(product);
+    } on Object {
+      state = ProPurchaseStatus.error;
+    }
+  }
+
+  /// Apple の審査要件：購入導線には必ず「復元」も置く。
+  Future<void> restore() async {
+    state = ProPurchaseStatus.purchasing;
+    try {
+      await ref.read(proPurchaseServiceProvider).restorePurchases();
+    } on Object {
+      state = ProPurchaseStatus.error;
+    }
+  }
+
+  Future<void> _onPurchaseUpdate(List<PurchaseDetails> purchases) async {
+    final service = ref.read(proPurchaseServiceProvider);
+    for (final purchase in purchases) {
+      if (purchase.productID == proProductId) {
+        switch (purchase.status) {
+          case PurchaseStatus.pending:
+            state = ProPurchaseStatus.purchasing;
+          case PurchaseStatus.purchased:
+          case PurchaseStatus.restored:
+            await ref.read(settingsProvider.notifier).setIsPro(isPro: true);
+            state = ProPurchaseStatus.idle;
+          case PurchaseStatus.error:
+            state = ProPurchaseStatus.error;
+          case PurchaseStatus.canceled:
+            state = ProPurchaseStatus.idle;
+        }
+      }
+      if (purchase.pendingCompletePurchase) {
+        await service.completePurchase(purchase);
+      }
+    }
+  }
+}
+
+final proPurchaseControllerProvider =
+    NotifierProvider<ProPurchaseController, ProPurchaseStatus>(
+      ProPurchaseController.new,
+    );

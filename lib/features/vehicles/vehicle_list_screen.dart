@@ -21,7 +21,7 @@ class VehicleListScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('車両')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push(Routes.vehicleNew),
+        onPressed: () => addVehicleOrShowPaywall(context, ref),
         icon: const Icon(Icons.add),
         label: const Text('車両を追加'),
       ),
