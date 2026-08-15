@@ -6,11 +6,9 @@
 	<string>車検証の二次元コードを読み取って、車両情報を自動で入力するために使用します。撮影した画像の保存や送信は行いません。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>車両やレシートの写真を記録に添付するために使用します。</string>
-	<!-- AdMob のアプリID。下記はGoogleのテスト用ID。
-	     本番配信の前に、AdMobコンソールで作成した実際のアプリIDに
-	     差し替えること（差し替え忘れるとテスト広告しか出ない）。 -->
+	<!-- AdMob のアプリID（GarageNote用、AdMobコンソールで作成済み）。 -->
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<string>ca-app-pub-2605108020912009~1641604863</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>広告の表示回数を数えるために使用します。個人を特定する情報は取得しません。</string>
 	<key>SKAdNetworkItems</key>

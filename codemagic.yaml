@@ -7,14 +7,14 @@
 #   1. App Store Connect の API キー（統合名: garage-note-asc）
 #   2. 環境変数グループ `garage-note`
 #      - AMAZON_ASSOCIATE_TAG（Amazonアソシエイトのタグ。未承認なら空でよい）
-#      - ADMOB_BANNER_UNIT_ID（AdMobのバナー広告ユニットID。
-#        未設定だとGoogleのテスト広告になる。実際の広告を出すには必須）
+#      - ADMOB_BANNER_UNIT_ID（AdMobのバナー広告ユニットID。登録済み）
 #
-# なお AdMob の「アプリID」（GADApplicationIdentifier / APPLICATION_ID）は
+# なお AdMob の「アプリID」（GADApplicationIdentifier）は
 # ビルド時の変数ではなく ios/Runner/Info.plist と
 # android/app/src/main/AndroidManifest.xml に直接書いてある
 # （ネイティブ側の起動時に必要なため、Dartの変数注入が間に合わない）。
-# 本番配信の前に、実際のAdMobアプリIDにその2箇所を書き換えること。
+# iOS側は登録済み。Android側はまだGoogleのテスト用IDのままなので、
+# Android版を配信する前にAdMobコンソールでiOS用アプリを作って書き換えること。
 
 definitions:
   # Flutter のバージョンは開発機と揃える。
