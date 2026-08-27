@@ -58,7 +58,8 @@ dependencies:
   in_app_review: ^2.0.10
   google_mobile_ads: ^9.1.0
   in_app_purchase: ^3.2.3
-
+  share_plus: ^13.3.0
+  universal_ble: ^2.1.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

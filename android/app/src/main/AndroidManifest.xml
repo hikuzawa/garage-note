@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- 車両の写真撮影に使う。撮影した画像は端末内にのみ保存し、送信はしない。 -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <!-- カメラが無い端末にもインストールできるようにする。
@@ -8,6 +9,23 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Google Play の課金（Pro版の買い切り購入）に必要。 -->
     <uses-permission android:name="com.android.vending.BILLING"/>
+
+    <!-- OBD2アダプタ（ELM327）との Bluetooth 通信。
+         Android 12 (API 31) で権限体系が変わったため、新旧の両方を宣言する。
+         新しい端末では BLUETOOTH_SCAN / BLUETOOTH_CONNECT が使われ、
+         maxSdkVersion を付けた古い権限は無視される。 -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
+    <!-- Android 11 以前は BLE スキャンに位置情報の権限が要る（端末の位置が
+         推定できてしまうため）。実際に位置情報を使うわけではない。 -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <!-- Bluetooth が無い端末にもインストールできるようにする。
+         OBD2機能は使えないが、記録の手入力で全機能が使えるため。 -->
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
 
     <application
         android:label="garage_note"

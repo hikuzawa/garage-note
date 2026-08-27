@@ -6,6 +6,9 @@
 	<string>車検証の二次元コードを読み取って、車両情報を自動で入力するために使用します。撮影した画像の保存や送信は行いません。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>車両やレシートの写真を記録に添付するために使用します。</string>
+	<!-- OBD2アダプタ（ELM327）との通信に使う。文言が無いと審査で弾かれる。 -->
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>OBD2アダプタと接続して、走行距離やエンジンの状態、故障コードを読み取るために使用します。</string>
 	<!-- AdMob のアプリID（GarageNote用、AdMobコンソールで作成済み）。 -->
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-2605108020912009~1641604863</string>

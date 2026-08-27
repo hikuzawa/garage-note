@@ -8,6 +8,7 @@ import 'daos/expense_dao.dart';
 import 'daos/fuel_dao.dart';
 import 'daos/legal_event_dao.dart';
 import 'daos/maintenance_dao.dart';
+import 'daos/obd_dao.dart';
 import 'daos/odometer_dao.dart';
 import 'daos/part_preset_dao.dart';
 import 'daos/settings_dao.dart';
@@ -30,6 +31,8 @@ part 'database.g.dart';
     PartPresets,
     LegalEvents,
     Expenses,
+    ObdReadings,
+    ObdTroubleCodes,
     AppSettings,
   ],
   daos: [
@@ -40,6 +43,7 @@ part 'database.g.dart';
     PartPresetDao,
     LegalEventDao,
     ExpenseDao,
+    ObdDao,
     SettingsDao,
   ],
 )
@@ -50,11 +54,19 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
+    // v1 は App Store で公開済み。既存ユーザーの端末には v1 の DB が
+    // あるので、**テーブルを作り直さず追加だけする**。
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(obdReadings);
+        await m.createTable(obdTroubleCodes);
+      }
+    },
     beforeOpen: (details) async {
       // 外部キー制約は接続ごとに明示的に有効化する必要がある。
       // これを忘れると onDelete: cascade が効かない。

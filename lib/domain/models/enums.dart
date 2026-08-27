@@ -145,7 +145,10 @@ enum CostCategory {
 }
 
 /// オドメーター記録の出所。元レコードが消えたら連動して消すために持つ。
-enum OdometerSource { manual, fuel, maintenance }
+///
+/// `obd` だけは元レコードを持たない（車から直接読んだ値なので
+/// `sourceRecordId` は null になる）。
+enum OdometerSource { manual, fuel, maintenance, obd }
 
 /// 消耗品の交換ステータス。並び順はこの宣言順（緊急度の高い順）。
 enum MaintenanceStatus {

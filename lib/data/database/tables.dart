@@ -304,6 +304,50 @@ class Expenses extends Table with SyncableTable {
   TextColumn get note => text().nullable()();
 }
 
+/// OBD2 アダプタから読んだ計測値。
+///
+/// 走行中は毎秒のように値が届くが、**それを全部保存はしない**。
+/// リアルタイム表示は画面上のストリームで流し、ここに残すのは
+/// 「記録する」と決めた時点のスナップショットだけにする
+/// （毎秒保存すると1時間の走行で数千行になり、DB が実用に耐えない）。
+@DataClassName('ObdReading')
+class ObdReadings extends Table with SyncableTable {
+  TextColumn get vehicleId =>
+      text().references(Vehicles, #id, onDelete: KeyAction.cascade)();
+
+  DateTimeColumn get recordedAt => dateTime()();
+
+  /// OBD2 の PID（例: `010C`）。車種ごとの対応可否を後から追う手がかり。
+  TextColumn get pid => text()();
+
+  /// 表示名（例: `エンジン回転数`）。CSV に出したときに読めるよう文字列で持つ。
+  TextColumn get pidLabel => text()();
+
+  RealColumn get value => real()();
+  TextColumn get unit => text()();
+}
+
+/// 故障コード（DTC）の検出履歴。
+///
+/// 消去してもここには残す。「いつ何が出て、いつ消したか」が
+/// 後から整備記録と突き合わせられるようにするため。
+@DataClassName('ObdTroubleCode')
+class ObdTroubleCodes extends Table with SyncableTable {
+  TextColumn get vehicleId =>
+      text().references(Vehicles, #id, onDelete: KeyAction.cascade)();
+
+  /// 例: `P0301`。
+  TextColumn get code => text()();
+
+  /// 日本語の説明。辞書に無いコードは null（コードだけ表示する）。
+  TextColumn get description => text().nullable()();
+
+  DateTimeColumn get detectedAt => dateTime()();
+
+  /// アプリから消去した日時。車側で自然に消えた場合は null のまま。
+  DateTimeColumn get clearedAt => dateTime().nullable()();
+}
+
 /// アプリ設定。値は JSON 文字列。
 ///
 /// `shared_preferences` ではなく DB に置くのは、

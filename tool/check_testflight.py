@@ -20,7 +20,7 @@ except ImportError:
 
 KEY_PATH = os.environ.get(
     "ASC_KEY_PATH",
-    r"G:\マイドライブ\仕事\事業\dev\document\appledeveloper\AuthKey_RQCLN4L44P.p8",
+    r"G:\マイドライブ\01_仕事・事業\事業\dev\document\appledeveloper\AuthKey_RQCLN4L44P.p8",
 )
 KEY_ID = os.environ.get("ASC_KEY_ID", "RQCLN4L44P")
 ISSUER_ID = os.environ.get("ASC_ISSUER_ID", "0d412083-c458-42d8-b76d-44cf17f8c9a0")
