@@ -17,6 +17,14 @@ STATUS.md から読む。
   Riverpod 3.x（手書きNotifier/Provider、codegenなし）、go_router
 - 仕様書はこのリポジトリではなく Google ドライブ側（`G:\マイドライブ\仕事\事業\dev\車管理\docs`）にある
 
+## 依存パッケージで気をつけること
+
+- **BLE（Bluetooth）は `universal_ble`（BSD 3-Clause）を使う。**
+  デファクトの `flutter_blue_plus` は v2 から**商用利用に有料ライセンスが必要**
+  （ライセンス条文に "commercial use by individuals" と明記）。このアプリは
+  広告と買い切り課金で収益を得ているので該当する。**「みんな使っているから」で
+  差し替えないこと。**
+
 ## 収益化
 
 - Pro版（買い切りIAP）: プロダクトID `com.hikuzawa.garagenote.pro`、非消耗型、¥600
