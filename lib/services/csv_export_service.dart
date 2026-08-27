@@ -24,6 +24,17 @@ class CsvExportService {
 
   static const _bom = '﻿';
 
+  /// 日時列を読める文字列に直す SQL 式を組み立てる。
+  ///
+  /// `customSelect` は生の行を返すため、Drift の型変換が効かず日時が
+  /// Unix 秒（`1785547800` のような整数）のまま出てくる。**表計算で開いた
+  /// ときに日付として読めなくなる**ので、SQL の側で文字列にしておく。
+  ///
+  /// Drift は日時を UTC の Unix 秒で保存するので、`localtime` で端末の
+  /// タイムゾーンに戻してから整形する。
+  static String _date(String column) =>
+      "strftime('%Y/%m/%d %H:%M', $column, 'unixepoch', 'localtime')";
+
   /// 書き出す記録の種類。
   static const kinds = <CsvExportKind>[
     CsvExportKind.fuel,
@@ -56,8 +67,8 @@ class CsvExportService {
           'メモ',
         ],
         '''
-        SELECT v.name AS vehicle, f.filled_at, f.odometer_km, f.volume,
-               f.unit_price, f.total_cost,
+        SELECT v.name AS vehicle, ${_date('f.filled_at')} AS filled_at,
+               f.odometer_km, f.volume, f.unit_price, f.total_cost,
                CASE WHEN f.is_full_tank = 1 THEN '〇' ELSE '' END AS is_full_tank,
                CASE WHEN f.missed_previous = 1 THEN '〇' ELSE '' END AS missed_previous,
                f.station_name, f.note
@@ -70,8 +81,8 @@ class CsvExportService {
       CsvExportKind.maintenance => (
         ['車両', '実施日', '走行距離(km)', '内容', '詳細', '費用(円)', '店舗', 'DIY', 'メモ'],
         '''
-        SELECT v.name AS vehicle, m.performed_at, m.odometer_km, m.title,
-               m.detail, m.cost, m.shop_name,
+        SELECT v.name AS vehicle, ${_date('m.performed_at')} AS performed_at,
+               m.odometer_km, m.title, m.detail, m.cost, m.shop_name,
                CASE WHEN m.is_diy = 1 THEN '〇' ELSE '' END AS is_diy,
                m.note
         FROM maintenance_records m
@@ -83,8 +94,8 @@ class CsvExportService {
       CsvExportKind.expense => (
         ['車両', '支出日', '区分', '項目', '金額(円)', 'メモ'],
         '''
-        SELECT v.name AS vehicle, e.spent_at, e.category, e.title,
-               e.amount, e.note
+        SELECT v.name AS vehicle, ${_date('e.spent_at')} AS spent_at,
+               e.category, e.title, e.amount, e.note
         FROM expenses e
         JOIN vehicles v ON v.id = e.vehicle_id
         WHERE e.deleted_at IS NULL AND v.deleted_at IS NULL $where
@@ -94,7 +105,8 @@ class CsvExportService {
       CsvExportKind.odometer => (
         ['車両', '記録日時', '走行距離(km)', '出所'],
         '''
-        SELECT v.name AS vehicle, o.recorded_at, o.odometer_km, o.source
+        SELECT v.name AS vehicle, ${_date('o.recorded_at')} AS recorded_at,
+               o.odometer_km, o.source
         FROM odometer_readings o
         JOIN vehicles v ON v.id = o.vehicle_id
         WHERE o.deleted_at IS NULL AND v.deleted_at IS NULL $where
@@ -104,7 +116,8 @@ class CsvExportService {
       CsvExportKind.obd => (
         ['車両', '記録日時', '項目', '値', '単位'],
         '''
-        SELECT v.name AS vehicle, r.recorded_at, r.pid_label, r.value, r.unit
+        SELECT v.name AS vehicle, ${_date('r.recorded_at')} AS recorded_at,
+               r.pid_label, r.value, r.unit
         FROM obd_readings r
         JOIN vehicles v ON v.id = r.vehicle_id
         WHERE r.deleted_at IS NULL AND v.deleted_at IS NULL $where

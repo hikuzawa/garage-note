@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../services/backup_service.dart';
+import '../../services/csv_export_service.dart';
 import '../shared/widgets.dart';
 
 final backupServiceProvider = Provider(
   (ref) => BackupService(ref.watch(databaseProvider)),
+);
+
+final csvExportServiceProvider = Provider(
+  (ref) => CsvExportService(ref.watch(databaseProvider)),
 );
 
 /// バックアップと復元。
@@ -26,6 +32,44 @@ class DataSettingsScreen extends ConsumerStatefulWidget {
 
 class _DataSettingsScreenState extends ConsumerState<DataSettingsScreen> {
   bool _busy = false;
+
+  /// CSV に出す種類。既定は記録として意味のある3つ。
+  /// 走行距離の履歴と OBD2 は件数が多く用途が限られるので既定では外す。
+  final _csvKinds = <CsvExportKind>{
+    CsvExportKind.fuel,
+    CsvExportKind.maintenance,
+    CsvExportKind.expense,
+  };
+
+  Future<void> _exportCsv() async {
+    if (_csvKinds.isEmpty) {
+      _snack('書き出す記録を選んでください');
+      return;
+    }
+
+    setState(() => _busy = true);
+    try {
+      final service = ref.read(csvExportServiceProvider);
+      final paths = await service.writeFiles(_csvKinds.toList());
+      if (!mounted) return;
+
+      if (paths.isEmpty) {
+        _snack('書き出せる記録がまだありません');
+        return;
+      }
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: paths.map(XFile.new).toList(),
+          subject: 'GarageNote の記録',
+        ),
+      );
+    } on Object catch (e) {
+      if (mounted) _snack('書き出しに失敗しました（$e）');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _export() async {
     setState(() => _busy = true);
@@ -130,6 +174,47 @@ class _DataSettingsScreenState extends ConsumerState<DataSettingsScreen> {
                 onPressed: _busy ? null : _export,
                 icon: const Icon(Icons.copy_all),
                 label: const Text('クリップボードにコピー'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        SectionCard(
+          title: '書き出し（CSV）',
+          icon: Icons.table_chart_outlined,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'ExcelやGoogleスプレッドシートで開ける形式で書き出します。'
+                '集計や確定申告に使えます。',
+                style: context.texts.bodySmall?.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 4),
+              for (final kind in CsvExportService.kinds)
+                CheckboxListTile(
+                  value: _csvKinds.contains(kind),
+                  onChanged: _busy
+                      ? null
+                      : (checked) => setState(() {
+                          if (checked ?? false) {
+                            _csvKinds.add(kind);
+                          } else {
+                            _csvKinds.remove(kind);
+                          }
+                        }),
+                  title: Text(kind.label),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: _busy ? null : _exportCsv,
+                icon: const Icon(Icons.ios_share),
+                label: const Text('CSVを書き出す'),
               ),
             ],
           ),
