@@ -93,11 +93,15 @@ class VehicleRepository {
   Future<void> reorder(List<String> orderedIds) =>
       _db.vehicleDao.reorder(orderedIds);
 
-  /// 走行距離を手入力で更新する。
+  /// 走行距離を更新する。
+  ///
+  /// [source] は既定で手入力。OBD2 から読んだ値を入れるときだけ
+  /// [OdometerSource.obd] を渡す（履歴でどちらか区別できるようにするため）。
   Future<void> recordOdometer(
     String vehicleId,
     double odometerKm, {
     DateTime? at,
+    OdometerSource source = OdometerSource.manual,
   }) async {
     final recordedAt = at ?? DateTime.now();
     await _db.transaction(() async {
@@ -106,7 +110,7 @@ class VehicleRepository {
           vehicleId: vehicleId,
           recordedAt: recordedAt,
           odometerKm: odometerKm,
-          source: OdometerSource.manual,
+          source: source,
         ),
       );
       await _db.vehicleDao.bumpCurrentOdometer(vehicleId, odometerKm);

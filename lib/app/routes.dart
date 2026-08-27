@@ -30,6 +30,7 @@ abstract final class Routes {
   static String expenseEdit(String id) => '/costs/expenses/$id';
 
   static const parts = '/parts';
+  static const obd = '/obd';
   static const notificationSettings = '/settings/notifications';
   static const dataSettings = '/settings/data';
   static const about = '/settings/about';

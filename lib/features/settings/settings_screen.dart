@@ -149,6 +149,18 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
 
+          // OBD2 は Bluetooth を使うため Web では動かない。
+          if (!kIsWeb) ...[
+            _header(context, '車両との接続'),
+            ListTile(
+              leading: const Icon(Icons.settings_input_component_outlined),
+              title: const Text('OBD2アダプタ'),
+              subtitle: const Text('走行距離・エンジンの状態・故障コードを読み取る'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(Routes.obd),
+            ),
+          ],
+
           _header(context, 'データ'),
           ListTile(
             leading: const Icon(Icons.upload_file_outlined),

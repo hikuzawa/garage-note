@@ -11,6 +11,7 @@ import '../features/fuel/fuel_list_screen.dart';
 import '../features/maintenance/maintenance_items_screen.dart';
 import '../features/maintenance/maintenance_record_form_screen.dart';
 import '../features/maintenance/maintenance_screen.dart';
+import '../features/obd/obd_screen.dart';
 import '../features/reminders/reminders_screen.dart';
 import '../features/settings/data_settings_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -188,6 +189,12 @@ GoRouter createRouter() => GoRouter(
     GoRoute(
       path: Routes.dataSettings,
       builder: (context, state) => const DataSettingsScreen(),
+    ),
+    GoRoute(
+      path: Routes.obd,
+      builder: (context, state) => _WithCurrentVehicle(
+        builder: (id) => ObdScreen(vehicleId: id),
+      ),
     ),
   ],
 );
