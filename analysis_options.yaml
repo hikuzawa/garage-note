@@ -9,6 +9,15 @@
 # packages, and plugins designed to encourage good coding practices.
 include: package:flutter_lints/flutter.yaml
 
+analyzer:
+  exclude:
+    # ビルド成果物。iOS の Swift Package Manager が
+    # build/ios/SourcePackages に依存パッケージのソースを展開するため、
+    # 除外しないと **他人のパッケージのテストコード** まで解析対象になり、
+    # `flutter analyze` が自分では直せないエラーで落ちる。
+    # Windows の手元では iOS ビルドをしないので再現せず、CI でだけ出る。
+    - build/**
+
 linter:
   # The lint rules applied to this project can be customized in the
   # section below to disable rules from the `package:flutter_lints/flutter.yaml`
