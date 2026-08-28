@@ -1,6 +1,6 @@
 # GarageNote — 現在の状況とここまでの作業ログ
 
-**最終更新: 2026-08-25（v1.0公開済み。v1.1としてOBD2とCSVエクスポートを実装中）**
+**最終更新: 2026-08-28（v1.1.0 ビルド103をTestFlightに配信。実機確認の途中）**
 
 コンテキストがリセットされた後にこのプロジェクトを再開するときは、まずこのファイルを読むこと。
 恒久的な技術知見（Flutter/Windows/App Store Connectの落とし穴など）は
@@ -10,7 +10,19 @@
 
 ## 次のリリース（v1.1）で作っているもの
 
-**2026-08-25時点: コードは実装済み・テストは通っている。実車での確認とストア提出がまだ。**
+**2026-08-28時点: TestFlightにビルド103を配信済み（バージョン1.1.0）。**
+
+実機での確認状況:
+
+| 項目 | 状態 |
+|:---|:---|
+| v1→v2のDB移行（既存データが残るか） | ✅ 実機で確認済み。記録は消えていない |
+| CSVエクスポート（文字化けしないか） | ✅ 実機で確認済み。日本語も正常 |
+| **OBD2（実車＋アダプタ）** | ⏳ **未確認。2026-08-29に実施予定** |
+
+**ビルドは GitHub Actions で行う（Codemagicから移行済み）。**
+`gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main` で起動できる。
+Secretsは登録済み（ASC_PRIVATE_KEY / IOS_DIST_CERT_P12 / IOS_DIST_CERT_PASSWORD）。
 
 ### OBD2アダプタ対応
 
@@ -50,23 +62,37 @@ Bluetooth（BLE）のELM327アダプタに接続して、車から直接デー�
 `share_plus` でメールやファイルアプリに渡す（`services/csv_export_service.dart`）。
 
 既存のJSONバックアップとは目的が違う（あちらは復元用、こちらは表計算で読む用）。
-ExcelのためBOM付きUTF-8で出す。
+ExcelのためBOM付きUTF-8で出す。**実機で文字化けしないことを確認済み（2026-08-28）。**
 
 ### DBスキーマ v2
 
 `obd_readings` と `obd_trouble_codes` を追加した。**v1はApp Store公開済みなので、
 `onUpgrade` でテーブル追加だけを行い、既存データを触らない。**
 `test/data/migration_v1_to_v2_test.dart` で、v1のDBを開いても記録が消えないことを確認済み。
+**実機でも1.0.0からの上書きインストールで記録が残ることを確認済み（2026-08-28）。**
 
 ### v1.1をリリースする前にやること
 
-1. **実車でOBD2の動作確認**（上記の切り分け手順を参照）
-2. Codemagicで新ビルドを作る
-3. App Store Connectでバージョン1.1を作成し、スクリーンショット等を更新
-4. **Bluetooth権限の審査説明**: iOS版は `NSBluetoothAlwaysUsageDescription` を
+1. **実車でOBD2の動作確認**（上記の切り分け手順を参照）← いまここ
+2. App Store Connectでバージョン1.1を作成し、説明文（新機能の紹介）を更新
+   - スクリーンショットは既存のままでも出せるが、OBD2画面を足すなら
+     `store_assets/` の作り方を参照
+3. **Bluetooth権限の審査説明**: iOS版は `NSBluetoothAlwaysUsageDescription` を
    追加済み。審査で用途を聞かれる可能性があるので、OBD2アダプタとの通信である旨を
-   App Reviewのメモに書いておくとよい
-5. Android版を出すなら、AdMobのAndroidアプリ作成とテストIDの差し替えが別途必要
+   App Reviewのメモに書いておくとよい。**アダプタが無いと審査担当が機能を試せない**ため、
+   「OBD2アダプタが必要な機能である」と明記しておく方が安全
+4. Android版を出すなら、AdMobのAndroidアプリ作成とテストIDの差し替えが別途必要
+
+### 将来の宿題: iOS 15.0 への引き上げ
+
+TestFlightへのアップロード時にAppleから警告が出ている:
+
+> MinimumOSVersion too low. This app has a MinimumOSVersion of 13.1.
+> Starting in Spring 2027, all iOS apps must have a MinimumOSVersion of 15.0 or later.
+
+**2027年春以降はiOS 15.0未満のアプリをアップロードできなくなる。** それまでに
+`ios/Flutter/AppFrameworkInfo.plist` と `ios/Runner.xcodeproj/project.pbxproj` の
+`IPHONEOS_DEPLOYMENT_TARGET` を 15.0 に上げる（今回13.0→13.1に上げたのと同じ箇所）。
 
 ## 今の状態（要約）
 
@@ -74,8 +100,8 @@ ExcelのためBOM付きUTF-8で出す。
   - 確認方法: `python tool/check_review_status.py`（APIキーが要る。下記「確認用スクリプト」参照）
   - 2回却下された後、3回目の提出でIAPとアプリバージョンを正しく束ねて再提出し、承認された
     （詳細は下の「審査却下の経緯」）
-- 使用ビルド: **8**（Codemagicの `ios-testflight` ワークフロー、コミット `c2e0393` 以降）
-- 公開内容: iOSアプリ バージョン1.0 (ビルド8) + アプリ内購入 `Pro（買い切り）`
+- 公開中のビルド: **8**（バージョン1.0）+ アプリ内購入 `Pro（買い切り）`
+  - このビルドだけ Codemagic で作った。以降は GitHub Actions（ビルド番号は101〜）
 - **配信国設定を2026-08-24に修正した**（下記「配信国が未設定でApp Storeに並ばなかった件」）。
   175か国すべてで配信可能に設定済み。Apple側の反映に最大24時間かかるので、
   **App Storeで実際に検索して表示されるか確認すること。**
@@ -108,7 +134,7 @@ ExcelのためBOM付きUTF-8で出す。
 | Bundle ID | `com.hikuzawa.garagenote` |
 | App Store Connect Apple ID | `6801451120` |
 | リポジトリ | `C:\dev\garage-note`（GitHub: `hikuzawa/garage-note`, ブランチ `main`） |
-| Codemagic app | `garage-note`（ワークフロー: `ios-testflight`, `android-apk`） |
+| ビルド | GitHub Actions `.github/workflows/ios-testflight.yml`（手動実行） |
 | IAP 商品ID | `com.hikuzawa.garagenote.pro`（非消耗型、¥600） |
 
 他の詳細（AdMob ID、公開ページURLなど）は [`AGENTS.md`](AGENTS.md) を参照。
@@ -148,7 +174,7 @@ Windows/Git BashのコンソールがUTF-8でないと、スクリプトの日�
 
 対応:
 - `ios/Runner/Info.plist` から `NSUserTrackingUsageDescription` を削除（コミット `c2e0393`）
-- Codemagicで新ビルド（**8**）を作成・TestFlightにアップロード
+- 新ビルド（**8**）を作成・TestFlightにアップロード（当時はCodemagic）
 - アプリのバージョンで使用ビルドを 7→8 に切り替え
 - App Store Connectの「アプリのプライバシー」で、デバイスID・広告データの
   「トラッキング目的に使用」を「いいえ」に修正して公開

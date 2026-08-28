@@ -46,17 +46,31 @@ STATUS.md から読む。
 - サポートページ: `https://hikuzawa.github.io/garagenote-support.html`
 - どちらも `style.css` を共有する既存テンプレート（`timehack.html` が元ネタ）に倣って作った。
 
-## Codemagic / TestFlight
+## ビルド / TestFlight（GitHub Actions）
 
-- ワークフロー: `ios-testflight`（TestFlightのみ、App Store提出はしない）、
-  `android-apk`（動作確認用、ストア連携なし）
-- App Store Connect API統合名: `garage-note-asc`
-- ビルド確認用スクリプト: `tool/check_testflight.py`
-  （鍵ファイルパス・Key ID・Issuer IDはスクリプト内にデフォルト値がある。
-  `G:\マイドライブ\仕事\事業\dev\document\appledeveloper\AuthKey_RQCLN4L44P.p8`）
-- 同じ鍵を使ってApp Store Connect APIで審査状況なども直接確認できる
-  （`GET /v1/apps/{id}/appStoreVersions` の `appVersionState` を見る。
-  ブラウザでログインし直す必要がなく、確認だけなら断然速い）。
+**2026-08-28にCodemagicからGitHub Actionsへ移行した。`codemagic.yaml` は削除済み。**
+
+```bash
+gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main
+gh run list --repo hikuzawa/garage-note --limit 3          # 実行状況
+gh run watch <run-id> --repo hikuzawa/garage-note          # 完了まで見る
+gh run view <run-id> --repo hikuzawa/garage-note --log-failed  # 失敗の原因
+```
+
+- ワークフロー: `.github/workflows/ios-testflight.yml`（手動実行のみ）
+- Secretsは登録済み（ASC_PRIVATE_KEY / IOS_DIST_CERT_P12 / IOS_DIST_CERT_PASSWORD）
+- 署名の設定は `ios/Flutter/Release.xcconfig`（プロファイル名 `garage-note app store`）
+- ビルド番号は `github.run_number + 100`。Codemagicで8まで使ったので追い越している
+- 広告は既定でGoogleのテスト広告。本番IDを使うときは実行時のチェックボックスをオンにし、
+  `ADMOB_BANNER_UNIT_ID` をSecretsに登録する（未登録ならテスト広告のまま）
+- 詳しい注意点（署名をxcconfigに書く理由、.p12のMAC問題など）は `C:\dev\AGENTS.md` を参照
+
+確認用スクリプト（ブラウザ不要）:
+- `tool/check_testflight.py` … TestFlightに届いたビルド一覧
+- `tool/check_review_status.py` … 審査ステータス
+- 鍵は `G:\マイドライブ\01_仕事・事業\事業\dev\document\appledeveloper\AuthKey_RQCLN4L44P.p8`
+  （**Googleドライブのフォルダ構成が変わるとパスが壊れる。実際に一度詰まった。**
+  見つからないときは `find "/g/マイドライブ" -iname "AuthKey_*"` で探し直す）
 
 ## 審査提出時に実際に埋まっていなかった項目（1回目の提出で発覚）
 
