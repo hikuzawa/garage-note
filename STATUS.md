@@ -19,7 +19,7 @@ flutter test                                      # テスト（現在176件）
 dart run build_runner build                       # Drift のコード生成（テーブルを変えたら必須）
 python tool/check_testflight.py                   # TestFlightに届いたビルド一覧
 python tool/check_review_status.py                # App Storeの審査ステータス
-python tool/check_analytics.py                    # リリース後の数字とレビュー
+python ~/.claude/skills/app-store-analytics/scripts/fetch_metrics.py --app 6801451120  # 公開後の数字
 gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main   # ビルド＆TestFlight配信
 ```
 
@@ -280,11 +280,10 @@ Windows/Git BashのコンソールがUTF-8でないと、スクリプトの日�
 ## 未着手・保留中の項目
 
 - **OBD2の実車確認**（最優先。2026-08-29予定）
-- **分析**（[`ANALYTICS.md`](ANALYTICS.md) 参照）: 数字の取得は `python tool/check_analytics.py`
-  で動くようになった（初回実測: 14日で新規インストール10件）。次に確かめること:
-  - **公開日（8/24）より前のインストールが5件ある**のは何か（TestFlightぶん？）
-  - **中国からの流入が最多（4件）**。日本語のみ・日本の車検制度前提のアプリなので、
-    使えずに消されている可能性。維持率を画面で確認する
+- **分析**（[`ANALYTICS.md`](ANALYTICS.md) 参照）: 数字は Claude のスキル
+  `app-store-analytics` で取得できる。**初回実測では GarageNote の新規インストールは0件**
+  （最初に10件と記録したのは、売上レポートを全アプリ合計してしまった誤り。実際は TimeHack のぶん）。
+  - 数字が0なのは出来の問題ではなく**見つけられていない**問題。ASO見直しが先
   - アプリ内の行動分析は「入れる方向で検討」中。**プライバシーポリシーの書き換えと
     ストア申告の修正が前提**なので、着手前に `ANALYTICS.md` の該当節を読むこと
 - **Android版**: AdMobのAndroidアプリが未作成（`AndroidManifest.xml` はまだGoogleのテスト用ID）。
