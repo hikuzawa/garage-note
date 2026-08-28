@@ -30,14 +30,16 @@ try:
 except ImportError:
     sys.exit("PyJWT が要ります: pip install pyjwt cryptography")
 
+# 売上レポートを読むには Finance/Sales の役割を持つキーが要る。
+# ビルド用の RQCLN4L44P では 403 になるため、こちらを既定にしている。
 KEY_PATH = os.environ.get(
     "ASC_KEY_PATH",
-    r"G:\マイドライブ\01_仕事・事業\事業\dev\document\appledeveloper\AuthKey_RQCLN4L44P.p8",
+    r"G:\マイドライブ\99_システム・バックアップ\APIKEY\Apple Connect\AuthKey_B45992L675.p8",
 )
-KEY_ID = os.environ.get("ASC_KEY_ID", "RQCLN4L44P")
+KEY_ID = os.environ.get("ASC_KEY_ID", "B45992L675")
 ISSUER_ID = os.environ.get("ASC_ISSUER_ID", "0d412083-c458-42d8-b76d-44cf17f8c9a0")
 APP_ID = os.environ.get("APP_STORE_APPLE_ID", "6801451120")
-VENDOR = os.environ.get("ASC_VENDOR_NUMBER")
+VENDOR = os.environ.get("ASC_VENDOR_NUMBER", "93946014")
 
 
 def token() -> str:
@@ -149,6 +151,8 @@ def show_sales(days: int = 14) -> None:
         return
 
     totals = defaultdict(int)
+    by_day = {}
+    countries = defaultdict(int)
     got_any = False
     denied = False
 
@@ -163,15 +167,21 @@ def show_sales(days: int = 14) -> None:
             # 404 はその日のレポートがまだ無いだけ。珍しくない。
             continue
         got_any = True
+        day_installs = 0
         for line in body.splitlines()[1:]:
             cols = line.split("\t")
-            if len(cols) < 8:
+            if len(cols) < 13:
                 continue
-            product_type, units = cols[6], cols[7]
+            product_type, units, country = cols[6], cols[7], cols[12]
             try:
-                totals[product_type] += int(units)
+                n = int(units)
             except ValueError:
                 continue
+            totals[product_type] += n
+            if product_type == "1F":
+                day_installs += n
+                countries[country] += n
+        by_day[day] = day_installs
 
     if denied:
         print("  権限が足りません（HTTP 403）。")
@@ -182,10 +192,22 @@ def show_sales(days: int = 14) -> None:
         print("  レポートがまだありません（公開直後は数日かかります）。")
         return
 
-    # 1F = 初回ダウンロード、7F = アップデート、1T/1E など課金系
+    # 1F = 初回ダウンロード、7F = アップデート、IA1 = アプリ内課金
     labels = {"1F": "新規インストール", "7F": "アップデート", "IA1": "アプリ内課金"}
     for code, count in sorted(totals.items()):
         print(f"  {labels.get(code, code)}: {count}")
+
+    if by_day:
+        print("\n  日別（新規インストール）:")
+        for day in sorted(by_day):
+            n = by_day[day]
+            # 数が少ないうちは棒グラフの方が増減を掴みやすい
+            print(f"    {day}  {'■' * n}{'' if n else '—'} {n}")
+
+    if countries:
+        print("\n  国・地域別:")
+        for country, n in sorted(countries.items(), key=lambda x: -x[1]):
+            print(f"    {country}: {n}")
 
 
 def main() -> None:
