@@ -1,0 +1,255 @@
+name: iOS TestFlight
+
+# iOSのビルドには macOS が要るので、GitHub の macOS ランナーで行う。
+# 手元がWindowsでも、これで TestFlight まで届けられる。
+#
+# 以前は Codemagic を使っていたが、姉妹アプリ（yuimaru）と同じく
+# GitHub Actions に寄せた。リポジトリと同じ場所で管理できる。
+#
+# 事前に必要なもの（Settings → Secrets and variables → Actions）:
+#   ASC_PRIVATE_KEY          … App Store Connect APIキー（.p8 の中身をそのまま）
+#   IOS_DIST_CERT_P12        … 配布用証明書（.p12 を base64 にしたもの）
+#   IOS_DIST_CERT_PASSWORD   … その .p12 のパスワード（無ければ空）
+#   ADMOB_BANNER_UNIT_ID（任意）… 未設定ならGoogleのテスト広告が出る
+#   AMAZON_ASSOCIATE_TAG（任意）… 未設定ならアフィリエイトタグなしのリンクになる
+
+on:
+  workflow_dispatch:
+    inputs:
+      use_production_ads:
+        description: '本番の広告ユニットIDを使う（TestFlightでの確認では通常オフ）'
+        required: false
+        type: boolean
+        default: false
+
+env:
+  # 秘密ではない識別子なので、ここに置いて構わない
+  ASC_KEY_ID: RQCLN4L44P
+  ASC_ISSUER_ID: 0d412083-c458-42d8-b76d-44cf17f8c9a0
+  BUNDLE_ID: com.hikuzawa.garagenote
+  TEAM_ID: 6GL9NKHVDK
+  FLUTTER_VERSION: 3.44.9
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+
+    steps:
+      # 15分ビルドしてから「鍵が無い」で落ちるのを防ぐ。最初に確かめる。
+      - name: Secrets がそろっているか確認
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
+        run: |
+          missing=""
+          [ -z "${ASC_PRIVATE_KEY:-}" ] && missing="$missing ASC_PRIVATE_KEY"
+          [ -z "${CERT_P12:-}" ] && missing="$missing IOS_DIST_CERT_P12"
+          if [ -n "$missing" ]; then
+            echo "::error::次のSecretsが未登録です:$missing"
+            exit 1
+          fi
+          echo "Secrets は登録されています。"
+
+      - uses: actions/checkout@v4
+
+      # Apple は「iOS 26 SDK（Xcode 26以降）でビルドしたもの」しか受け付けない。
+      # イメージに複数の Xcode が入っているので、いちばん新しいものを選ぶ。
+      - name: Xcode を選ぶ
+        run: |
+          set -euo pipefail
+          ls -d /Applications/Xcode*.app
+          NEWEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "${NEWEST:-}" ]; then sudo xcode-select -s "$NEWEST/Contents/Developer"; fi
+          xcodebuild -version
+          echo "iOS SDK: $(xcodebuild -showsdks | grep -i "iphoneos" | tail -1)"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: 依存パッケージを取得
+        run: flutter pub get
+
+      - name: 解析とテスト
+        run: |
+          flutter analyze
+          flutter test
+
+      # --- ここから署名の準備 -------------------------------------------------
+      - name: 証明書をキーチェーンに入れる
+        env:
+          CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/build.keychain"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+
+          # ビルド専用のキーチェーンを作る（ランナーは使い捨てだが、
+          # 既定のキーチェーンを触らないほうが事故が少ない）
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+
+          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+
+          # macOS の security import は PKCS#12 の MAC が SHA-1 のものしか
+          # 受け付けない。OpenSSL 3 で書き出した .p12 は既定で MAC が SHA-256 に
+          # なるため、パスワードが正しくても「MAC verification failed」になる。
+          # そこで、いったん解いてから SHA-1 MAC で作り直す。
+          OPENSSL=/opt/homebrew/opt/openssl@3/bin/openssl
+          [ -x "$OPENSSL" ] || OPENSSL=$(command -v openssl)
+          echo "使う openssl: $OPENSSL ($($OPENSSL version))"
+
+          "$OPENSSL" pkcs12 -in "$RUNNER_TEMP/cert.p12" \
+            -passin env:CERT_PASSWORD -nodes -out "$RUNNER_TEMP/cert.pem"
+
+          "$OPENSSL" pkcs12 -export -in "$RUNNER_TEMP/cert.pem" \
+            -out "$RUNNER_TEMP/cert_sha1.p12" -passout env:CERT_PASSWORD \
+            -macalg sha1 -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -legacy
+
+          security import "$RUNNER_TEMP/cert_sha1.p12" -k "$KEYCHAIN" \
+            -P "$CERT_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+
+          # 平文の鍵をランナー上に残さない
+          rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/cert.pem" "$RUNNER_TEMP/cert_sha1.p12"
+
+          # codesign がパスワードを聞かずに鍵を使えるようにする
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+
+          # 検索対象に加える（login.keychain も残す）
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain
+          security default-keychain -s "$KEYCHAIN"
+
+          echo "入っている署名IDです:"
+          security find-identity -v -p codesigning "$KEYCHAIN"
+          if ! security find-identity -v -p codesigning "$KEYCHAIN" | grep -q "Apple Distribution"; then
+            echo "::error::配布用の署名IDがキーチェーンに入りませんでした"
+            exit 1
+          fi
+
+      - name: プロビジョニングプロファイルを取得
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt cryptography
+          "$RUNNER_TEMP/venv/bin/python" tool/fetch_profile.py
+
+      - name: 書き出しの設定を作る
+        run: |
+          set -euo pipefail
+          cat > ios/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>export</string>
+            <key>teamID</key>
+            <string>${TEAM_ID}</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>${BUNDLE_ID}</key>
+              <string>${PROFILE_NAME}</string>
+            </dict>
+            <key>uploadSymbols</key>
+            <true/>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+          </dict>
+          </plist>
+          PLIST
+          cat ios/ExportOptions.plist
+
+      # --- ビルドとアップロード -----------------------------------------------
+      - name: Flutter をビルド（署名はこの次で行う）
+        env:
+          ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
+          AMAZON_ASSOCIATE_TAG: ${{ secrets.AMAZON_ASSOCIATE_TAG }}
+          USE_PRODUCTION_ADS: ${{ inputs.use_production_ads }}
+        run: |
+          set -euo pipefail
+          DEFINES=""
+
+          # 本番の広告ユニットIDは、明示的に指定したときだけ使う。
+          # TestFlight での動作確認で本番の広告を出すと、自分のクリックで
+          # 無効なトラフィックとみなされる恐れがあるため、既定はテスト広告。
+          if [ "${USE_PRODUCTION_ADS:-false}" = "true" ] && [ -n "${ADMOB_BANNER_UNIT_ID:-}" ]; then
+            DEFINES="$DEFINES --dart-define=ADMOB_BANNER_UNIT_ID=$ADMOB_BANNER_UNIT_ID"
+            echo "広告: 本番のユニットIDを使います"
+          else
+            echo "広告: Googleのテスト広告を使います"
+          fi
+
+          if [ -n "${AMAZON_ASSOCIATE_TAG:-}" ]; then
+            DEFINES="$DEFINES --dart-define=AMAZON_ASSOCIATE_TAG=$AMAZON_ASSOCIATE_TAG"
+          fi
+
+          # ビルド番号は GitHub の実行回数。必ず増えるので重複しない。
+          #
+          # ただし Codemagic から移行したため、Codemagic 側で作った番号
+          # （8まで使用済み）と衝突しうる。オフセットを足して追い越しておく。
+          BUILD_NUMBER=$(( ${{ github.run_number }} + 100 ))
+          echo "ビルド番号: $BUILD_NUMBER"
+
+          flutter build ios --release --no-codesign \
+            --build-number=$BUILD_NUMBER $DEFINES
+
+      # 署名は xcodebuild に明示的に指示する。
+      # Xcodeプロジェクトの既定は「自動署名」で、CIにはApple IDでのログインが
+      # 無いため失敗する。署名の設定は ios/Flutter/Release.xcconfig に書いてある。
+      # コマンドラインで渡すと Swift Package にも適用されてしまい、
+      # 「does not support provisioning profiles」で落ちる。
+      - name: アーカイブを作る
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release -archivePath "$RUNNER_TEMP/Runner.xcarchive" archive
+
+      - name: IPA を書き出す
+        run: |
+          set -euo pipefail
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist ios/ExportOptions.plist \
+            -exportPath build/ios/ipa
+          ls -la build/ios/ipa
+
+      - name: TestFlight へアップロード
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/private_keys
+          echo "$ASC_PRIVATE_KEY" > ~/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          chmod 600 ~/private_keys/AuthKey_${ASC_KEY_ID}.p8
+
+          IPA="$(ls build/ios/ipa/*.ipa | head -1)"
+          echo "アップロード: $IPA"
+          xcrun altool --upload-app --type ios --file "$IPA" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: 後片づけ
+        if: always()
+        run: |
+          rm -rf ~/private_keys
+          security delete-keychain "$RUNNER_TEMP/build.keychain" || true
+
+      - name: IPA を保存（手元で確認したいとき用）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: garage-note-ios-${{ github.run_number }}
+          path: build/ios/ipa/*.ipa
+          if-no-files-found: ignore
+          retention-days: 14
