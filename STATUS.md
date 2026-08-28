@@ -19,8 +19,11 @@ flutter test                                      # テスト（現在176件）
 dart run build_runner build                       # Drift のコード生成（テーブルを変えたら必須）
 python tool/check_testflight.py                   # TestFlightに届いたビルド一覧
 python tool/check_review_status.py                # App Storeの審査ステータス
+python tool/check_analytics.py                    # リリース後の数字とレビュー
 gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main   # ビルド＆TestFlight配信
 ```
+
+リリース後の改善サイクル（何を見て何を判断するか）は [`ANALYTICS.md`](ANALYTICS.md) にある。
 
 **`flutter test` を強制終了すると `sqlite3.dll` がロックされて次のビルドが必ず失敗する。**
 「Flutter failed to delete file」が出たら `taskkill //F //IM flutter_tester.exe` で解消する
@@ -277,6 +280,11 @@ Windows/Git BashのコンソールがUTF-8でないと、スクリプトの日�
 ## 未着手・保留中の項目
 
 - **OBD2の実車確認**（最優先。2026-08-29予定）
+- **分析の準備**（[`ANALYTICS.md`](ANALYTICS.md) 参照）:
+  - vendor number を環境変数に設定（App Store Connect の「支払いと財務レポート」）
+  - 売上レポート用に Finance/Sales 権限のAPIキーを作る（今のキーは403）
+  - アプリ内の行動分析は「入れる方向で検討」中。**プライバシーポリシーの書き換えと
+    ストア申告の修正が前提**なので、着手前に `ANALYTICS.md` の該当節を読むこと
 - **Android版**: AdMobのAndroidアプリが未作成（`AndroidManifest.xml` はまだGoogleのテスト用ID）。
   Google Play Console用のIAP商品も未作成。Android版を配信する予定になったら着手。
 - **TimeHackのマーケティングURL**: 保留中（低優先度、ユーザー了承済み）。対応する場合は
