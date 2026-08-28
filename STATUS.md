@@ -8,6 +8,24 @@
 （全プロジェクト共通）にまとめてある。**このファイルは「今どこまで進んだか」の記録、
 あちらは「同じ罠に何度も落ちないための一般知識」という役割分担。**
 
+> **いま何をすべきか**は末尾の「[次のセッションで最初にやること](#次のセッションで最初にやること)」を見ること。
+> 一行でいうと: **v1.1.0（ビルド103）をTestFlightに配信済み。OBD2の実車確認の結果待ち。**
+
+## 開発の基本コマンド
+
+```bash
+flutter analyze                                   # 解析（CIでも同じものが走る）
+flutter test                                      # テスト（現在176件）
+dart run build_runner build                       # Drift のコード生成（テーブルを変えたら必須）
+python tool/check_testflight.py                   # TestFlightに届いたビルド一覧
+python tool/check_review_status.py                # App Storeの審査ステータス
+gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main   # ビルド＆TestFlight配信
+```
+
+**`flutter test` を強制終了すると `sqlite3.dll` がロックされて次のビルドが必ず失敗する。**
+「Flutter failed to delete file」が出たら `taskkill //F //IM flutter_tester.exe` で解消する
+（詳細は `C:\dev\AGENTS.md`）。
+
 ## 次のリリース（v1.1）で作っているもの
 
 **2026-08-28時点: TestFlightにビルド103を配信済み（バージョン1.1.0）。**
@@ -208,7 +226,36 @@ Windows/Git BashのコンソールがUTF-8でないと、スクリプトの日�
 必ずこの3回目の手順（提出をキャンセル→既存の下書きを選んで審査用に追加）を使うこと。**
 詳細は [`AGENTS.md`](AGENTS.md) と [`C:\dev\AGENTS.md`](../AGENTS.md) にも一般化して書いてある。
 
-## このセッションで完了した主な作業（時系列）
+## 作業ログ（新しい順）
+
+### 2026-08-28: v1.1（OBD2・CSVエクスポート）の実装とTestFlight配信
+
+1. **CSVエクスポートを実装**（`services/csv_export_service.dart`）。
+   テストで2件のバグを検出して修正した:
+   - 日時がUnix秒（`1785547800`）のまま出ていた。`customSelect` は生の行を返すため
+     Driftの型変換が効かない。SQL側で `strftime` を使って直した
+   - bool列が 0/1 で出ていたので、SQL側で `CASE WHEN ... THEN '〇'` に変えた
+2. **OBD2を実装**（`services/obd/`, `features/obd/`）。
+   通信手段を知らない解釈ロジック（`obd_protocol.dart`）を切り出し、18件のテストで固めた。
+   ここでもテストがバグを検出した:
+   - Mode 03（故障コード読み取り）の応答で、先頭の「コード数」バイトを読み飛ばしておらず、
+     件数とコードの前半をくっつけた値を1つのコードとして誤読していた
+3. **BLEライブラリの選定でライセンス問題を回避**。最初に入れた `flutter_blue_plus` が
+   v2から商用利用に有料ライセンスが必要と判明（条文に "commercial use by individuals"）。
+   広告と課金のある本アプリは該当するため、`universal_ble`（BSD 3-Clause）に差し替えた
+4. **DBスキーマをv2に上げた**。v1が公開済みのため `onUpgrade` で追加だけ行い、
+   実際にv1のDBファイルを作って開き直すテストを書いた
+5. **ビルドをCodemagicからGitHub Actionsへ移行**（姉妹アプリ yuimaru と同じ構成に揃えた）。
+   `codemagic.yaml` は削除。CIで3回失敗してから通った:
+   - 1回目: `flutter analyze` が `build/ios/SourcePackages` に展開された依存パッケージの
+     テストコードまで解析していた → `analysis_options.yaml` で `build/**` を除外
+   - 2回目: `universal_ble` がiOS 13.1以上を要求 → 最低バージョンを13.0→13.1に引き上げ
+   - 3回目: 成功。ビルド103をTestFlightへ配信
+   - **どちらの失敗も、手元がWindowsでiOSビルドをしないため事前に検出できない種類のもの**
+6. **実機で確認**: DB移行（既存データが残る）とCSVエクスポート（文字化けなし）はOK。
+   OBD2は2026-08-29に実車で確認予定
+
+### 2026-08-14〜24: v1.0のApp Store申請と公開
 
 1. App Store Connectの必須項目のうち埋まっていなかったもの（価格$0.00、iPad 13インチの
    スクリーンショット、コンテンツ配信権、カテゴリ、アプリのプライバシー全体）を発見して埋めた
@@ -229,21 +276,33 @@ Windows/Git BashのコンソールがUTF-8でないと、スクリプトの日�
 
 ## 未着手・保留中の項目
 
+- **OBD2の実車確認**（最優先。2026-08-29予定）
 - **Android版**: AdMobのAndroidアプリが未作成（`AndroidManifest.xml` はまだGoogleのテスト用ID）。
   Google Play Console用のIAP商品も未作成。Android版を配信する予定になったら着手。
 - **TimeHackのマーケティングURL**: 保留中（低優先度、ユーザー了承済み）。対応する場合は
   新しいアプリバージョンを作る必要がある（`C:\dev\AGENTS.md` 参照）。
-- **審査結果を受けての対応**: 却下された場合はメールの内容を確認し、このファイルと
-  `AGENTS.md` の該当節を見てから対応する。承認された場合はリリース設定
-  （自動/手動）を確認する。
+- **iOS 15.0への引き上げ**: 2027年春まで（上記「将来の宿題」参照）。
 
 ## 次のセッションで最初にやること
 
-1. `python tool/check_review_status.py` でステータスを確認
-2. `READY_FOR_DISTRIBUTION` / `READY_FOR_SALE` なら審査は通っている。
-   **App Storeで「GarageNote」を実際に検索して表示されるか確認する**
-   （配信国設定の反映に最大24時間かかるため、直後は出ないことがある）
-3. まだApp Storeに出ていない場合、「価格および配信状況」ページで
-   「配信状況（NNN個の国または地域）」と国数が出ているか確認する（上記「配信国が未設定で〜」参照）
-4. `REJECTED` なら却下メールの内容を確認し、このファイルの「審査却下の経緯」に**新しい却下として
-   追記**してから対応する
+**いまの状況: v1.1.0（ビルド103）をTestFlightに配信済み。OBD2の実車確認待ち。**
+
+ユーザーからOBD2のテスト結果が来たら、症状に応じて動く:
+
+| ユーザーの報告 | やること |
+|:---|:---|
+| 「動いた」 | v1.1のストア提出へ進む（上記「v1.1をリリースする前にやること」） |
+| 「アダプタが見つからない」 | Bluetoothのオン・アダプタの電源を確認してもらう。それでも駄目なら `ObdConnection.scan()` のフィルタ（今は名前のあるデバイスを全部出している）を疑う |
+| 「接続はできるが値が来ない」 | エンジンをかけてもらう。それでも駄目なら `ObdConnection._start()` の初期化コマンド（`elmInitCommands`）と、応答の終端判定（`>` を待っている）を疑う |
+| 「値がおかしい」 | `obd_protocol.dart` の解釈。ただし18件のテストで固めてあるので、まず通信側（応答の切れ方、複数行の連結）を疑う方が早い |
+| 「総走行距離が取れない」 | **正常な可能性が高い。** 標準PID（01A6）非対応の車種が多い。手入力に誘導する作りになっているので、そのままでよい |
+
+修正したら:
+```bash
+git push origin main
+gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main
+```
+でTestFlightに再配信できる（ビルド番号は自動で増える）。
+
+**ストア提出まで進む場合は、審査で2回却下された経緯（下記）を必ず読んでから。**
+特にIAPの提出手順を間違えると同じ却下を繰り返す。
