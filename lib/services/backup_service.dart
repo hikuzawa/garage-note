@@ -16,7 +16,7 @@ class BackupService {
   final AppDatabase _db;
 
   static const formatVersion = 1;
-  static const appVersion = '1.0.0';
+  static const appVersion = '1.1.0';
 
   Future<String> exportJson() async {
     final tables = <String, List<Map<String, Object?>>>{};

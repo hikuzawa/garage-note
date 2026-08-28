@@ -173,7 +173,7 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('バージョン'),
-            subtitle: const Text('1.0.0'),
+            subtitle: const Text('1.1.0'),
           ),
           if (!kIsWeb)
             ListTile(
@@ -191,7 +191,7 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => showLicensePage(
               context: context,
               applicationName: 'GarageNote',
-              applicationVersion: '1.0.0',
+              applicationVersion: '1.1.0',
             ),
           ),
           if (resolver.isAffiliate)
