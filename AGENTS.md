@@ -95,25 +95,50 @@ STATUS.md から読む。
 
 ## OBD2 の自動接続（できること・できないこと）
 
-**ここは誤解しやすいので線引きを明記する。**
+**一度誤った結論を書いたので、根拠つきで残す。**
+最初「アプリ終了状態からの自動接続はiOSでは不可能」と判断したが、**これは誤り**。
+バックグラウンドのスキャンにサービスUUIDが要るのは事実だが、
+**そもそもスキャンが要らない**。一度つないだ機器は
+`retrievePeripherals(withIdentifiers:)` で ID から直接引けるため、
+「保存したIDへ接続予約を入れておく」方式が使える。
+ライブラリの実装を読まずにプラットフォームの一般論で判断したのが原因。
+
+### 仕組み
+
+車のハンズフリー接続（Bluetooth Classic、OSが管理）とは別物だが、
+**利用者から見た挙動は同じにできる**。使っているのは3つ:
+
+| 仕掛け | 役割 |
+|:---|:---|
+| `retrievePeripherals(withIdentifiers:)` | 保存したIDから機器を引く。スキャン不要 |
+| `CBConnectPeripheralOptionEnableAutoReconnect` | 接続要求を保留し、機器が現れたら成立させる |
+| `CBConnectPeripheralOptionNotifyOnConnectionKey` | 成立時にアプリをバックグラウンドで起こす |
+
+`universal_ble` はこれらに対応済み（状態復元 `willRestoreState` も実装済み。
+`UIBackgroundModes` に `bluetooth-central` があるときだけ有効になる）。
+Dart 側では `UniversalBle.connect(id, autoConnect: true, platformConfig: ...)`。
+
+**予約なので待ってはいけない。** 成立は数時間後かもしれない。
+`ObdConnection.armAutoConnect` は投げっぱなしにし、成立は
+`connectionEvents`（`connectionStream`）で受ける。
+アプリ起動時に `lib/app/app.dart` の `initState` から予約を入れ直している。
+**OBD2画面を開かなくても効かせるため**、ここに置くのが要点。
+
+予約が成立したときは iOS が接続を済ませているので、`ObdConnection.attach` で
+ELM327 の初期化だけ行う。`connectById` を呼ぶと二重に接続要求を出すことになる。
+
+### それでも残る制約
 
 | 状況 | 動くか |
 |:---|:---|
-| 画面を開いたとき、前回のアダプタへ自動接続 | できる |
-| 接続済みのままバックグラウンドへ回っても記録を継続 | できる（`bluetooth-central` が要る） |
-| 走行中に一瞬切れたときの自動再接続 | できる（5秒間隔で3回まで） |
-| **アプリを終了した状態から自動起動して接続** | **できない** |
+| 車の電源が入ったら自動接続・記録開始 | できる（iOS 17以降） |
+| バックグラウンドのまま記録継続 | できる |
+| アプリ再起動後も予約が生きる | できる（状態復元） |
+| **iOS 16以前** | **予約が効かない**（`EnableAutoReconnect` が iOS 17+） |
+| **ユーザーが上スワイプでアプリを終了した場合** | **起動されない**（Appleの仕様。回避不可） |
 
-最後の1つがiOSの制約。バックグラウンドでのスキャンは**サービスUUIDでの
-絞り込みが必須**だが、ELM327はアダプタごとにUUIDが違うため絞り込めない。
-`getSystemDevices` も接続中の機器しか返さないので代わりにならない。
-
-そのため自動接続は「保存したIDで一度スキャンして見つけ直す」方式。
-`ObdConnection.findKnownDevice` がそれ。10秒で諦めるのは、車から離れている
-ときに探し続けて電池を使わないため。
-
-**`UIBackgroundModes` は審査で用途を問われやすい。** 指摘されたら
-「運転中に画面を消しても車両データの記録を継続するため」と答える。
+最後の2つは実装で解決できない。特に上スワイプ終了はAppleが意図的に
+封じているので、「アプリを終了させないでください」と案内するしかない。
 
 ## Bluetooth 機器一覧の並び
 

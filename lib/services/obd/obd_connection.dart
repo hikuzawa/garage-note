@@ -111,42 +111,6 @@ class ObdConnection {
     }
   }
 
-  /// 以前つないだアダプタを黙って探す。見つからなければ null。
-  ///
-  /// 自動接続のための入口。**iOS では保存した ID から直接つなぐことができない**
-  /// （`getSystemDevices` は既に接続中の機器しか返さず、しかもサービス UUID が
-  /// 要る）。そのため一度スキャンして同じ ID を見つけ直す必要がある。
-  ///
-  /// [timeout] を過ぎたら諦める。車から離れているときに延々と探し続けると
-  /// 電池を無駄に使うため。
-  static Future<BleDevice?> findKnownDevice(
-    String deviceId, {
-    Duration timeout = const Duration(seconds: 10),
-  }) async {
-    if (!await isBluetoothReady()) return null;
-
-    final completer = Completer<BleDevice?>();
-    UniversalBle.onScanResult = (device) {
-      if (device.deviceId == deviceId && !completer.isCompleted) {
-        completer.complete(device);
-      }
-    };
-
-    try {
-      await UniversalBle.startScan();
-    } on Object {
-      UniversalBle.onScanResult = null;
-      return null;
-    }
-
-    try {
-      return await completer.future.timeout(timeout, onTimeout: () => null);
-    } finally {
-      UniversalBle.onScanResult = null;
-      await stopScan();
-    }
-  }
-
   /// Bluetooth が使える状態か。オフのまま検索しても何も見つからないため、
   /// 事前に確かめて案内を出す。
   static Future<bool> isBluetoothReady() async {
@@ -158,22 +122,85 @@ class ObdConnection {
     }
   }
 
+  /// アプリが眠っていても接続イベントで起こしてもらうための指定。
+  ///
+  /// `notifyOnConnection` を付けると、**アプリが終了していても
+  /// アダプタにつながった時点で iOS がバックグラウンドで起動し直す**。
+  /// 車のエンジンをかけたら勝手に記録が始まる、という動作はこれで成り立つ。
+  static final _wakeOnConnection = ConnectionPlatformConfig(
+    apple: AppleConnectionOptions(
+      notifyOnConnection: true,
+      notifyOnDisconnection: true,
+    ),
+  );
+
   /// 接続して ELM327 を初期化する。失敗したら [ObdException] を投げる。
-  static Future<ObdConnection> connect(BleDevice device) async {
+  static Future<ObdConnection> connect(BleDevice device) =>
+      connectById(device.deviceId);
+
+  /// 保存しておいた ID から直接つなぐ。**探し直す必要はない。**
+  ///
+  /// iOS は一度つないだ機器を `retrievePeripherals` で ID から引けるので、
+  /// スキャンを挟まずにいきなり接続できる（ライブラリが内部でやっている）。
+  static Future<ObdConnection> connectById(String deviceId) async {
     try {
       await UniversalBle.connect(
-        device.deviceId,
+        deviceId,
         timeout: const Duration(seconds: 15),
+        platformConfig: _wakeOnConnection,
       );
     } on Object catch (e) {
       throw ObdException('アダプタに接続できませんでした（$e）');
     }
+    return attach(deviceId);
+  }
 
+  /// 「アダプタの電源が入ったらつなぐ」という予約を入れる。
+  ///
+  /// **これが車のBluetoothと同じ挙動を作る部分。** iOS の
+  /// `CBConnectPeripheralOptionEnableAutoReconnect` に相当し、接続要求は
+  /// 保留されたまま残る。アダプタは車の電源と連動して起動するので、
+  /// 乗り込んでエンジンをかけた時点で接続が成立する。
+  ///
+  /// **待ってはいけない。** 数時間後に成立することもあるので、
+  /// 呼び出しはすぐ返し、成立は [connectionEvents] で受け取る。
+  ///
+  /// 制約:
+  /// - 自動再接続そのものは **iOS 17 以降**。それ以前は予約が効かない
+  /// - **ユーザーがアプリを上スワイプで終了した場合は起動されない**（Appleの仕様）
+  static void armAutoConnect(String deviceId) {
+    unawaited(
+      UniversalBle.connect(
+        deviceId,
+        // 予約なので成立を待たない。ここでの時間切れは失敗ではない。
+        timeout: const Duration(seconds: 5),
+        autoConnect: true,
+        platformConfig: _wakeOnConnection,
+      ).catchError((Object _) {}),
+    );
+  }
+
+  /// 予約を取り消す。切断すると保留中の接続要求も消える。
+  static Future<void> cancelAutoConnect(String deviceId) =>
+      _safeDisconnect(deviceId);
+
+  /// 指定した機器の接続状態の変化。予約が成立したことを知るために使う。
+  ///
+  /// インスタンス側の `onConnectionChange` とは別系統なので、
+  /// 互いを上書きせずに購読できる。
+  static Stream<bool> connectionEvents(String deviceId) =>
+      UniversalBle.connectionStream(deviceId);
+
+  /// 既に接続済みの機器に対して ELM327 の初期化を行う。
+  ///
+  /// 予約が成立してつながった場合、接続そのものは iOS 側が済ませているので、
+  /// ここから初期化だけを行う。
+  static Future<ObdConnection> attach(String deviceId) async {
     List<BleService> services;
     try {
-      services = await UniversalBle.discoverServices(device.deviceId);
+      services = await UniversalBle.discoverServices(deviceId);
     } on Object catch (e) {
-      await _safeDisconnect(device.deviceId);
+      await _safeDisconnect(deviceId);
       throw ObdException('アダプタの機能を読み取れませんでした（$e）');
     }
 
@@ -206,13 +233,13 @@ class ObdConnection {
     }
 
     if (serviceId == null || writeId == null || notifyId == null) {
-      await _safeDisconnect(device.deviceId);
+      await _safeDisconnect(deviceId);
       throw const ObdException(
         'このデバイスは OBD2 アダプタとして使えないようです。別の機器を選んでください。',
       );
     }
 
-    final conn = ObdConnection._(device.deviceId, serviceId, writeId, notifyId);
+    final conn = ObdConnection._(deviceId, serviceId, writeId, notifyId);
     try {
       await conn._start();
     } on Object {

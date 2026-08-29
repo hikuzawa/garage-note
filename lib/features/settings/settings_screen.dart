@@ -164,8 +164,8 @@ class SettingsScreen extends ConsumerWidget {
               title: const Text('自動で接続する'),
               subtitle: Text(
                 settings.obdLastDeviceName == null
-                    ? '一度つなぐと、次からは画面を開くだけでつながります'
-                    : '${settings.obdLastDeviceName} に自動でつなぎます',
+                    ? '一度つなぐと、次からは車に乗るだけで自動でつながります'
+                    : '${settings.obdLastDeviceName} · 車の電源が入ると自動でつながります',
               ),
               value: settings.obdAutoConnect,
               onChanged: (v) => controller.setObdAutoConnect(enabled: v),

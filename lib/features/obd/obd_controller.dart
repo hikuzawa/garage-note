@@ -108,6 +108,9 @@ class ObdController extends Notifier<ObdState> {
   int _reconnectAttempts = 0;
   Timer? _reconnectTimer;
 
+  /// 自動接続の予約が成立するのを待つ購読。
+  StreamSubscription<bool>? _armedSub;
+
   @override
   ObdState build() {
     ref.onDispose(_teardown);
@@ -116,6 +119,7 @@ class ObdController extends Notifier<ObdState> {
 
   void _teardown() {
     _reconnectTimer?.cancel();
+    _armedSub?.cancel();
     _scanSub?.cancel();
     _conn?.disconnect();
     _conn = null;
@@ -151,6 +155,8 @@ class ObdController extends Notifier<ObdState> {
 
   /// 覚えているアダプタへ自動でつなぐ。画面を開いたときに呼ぶ。
   ///
+  /// 一度つないだ機器は ID から直接つなげるので、**探し直す必要はない。**
+  ///
   /// **失敗しても何も言わない。** 車から離れているときは繋がらないのが普通で、
   /// そのたびにエラーを出すと画面を開くたび邪魔になる。
   Future<void> autoConnect() async {
@@ -159,36 +165,68 @@ class ObdController extends Notifier<ObdState> {
     final settings = ref.read(settingsProvider);
     final deviceId = settings.obdLastDeviceId;
     if (!settings.obdAutoConnect || deviceId == null) return;
+    if (!await ObdConnection.isBluetoothReady()) return;
 
-    final name = settings.obdLastDeviceName ?? '前回のアダプタ';
-    state = ObdConnecting(name, isAutomatic: true);
+    await _establish(
+      deviceId,
+      settings.obdLastDeviceName ?? '前回のアダプタ',
+      isAutomatic: true,
+    );
+  }
 
-    final device = await ObdConnection.findKnownDevice(deviceId);
-    if (device == null) {
-      // 見つからないのは異常ではない。静かに待機状態へ戻す。
-      if (state case ObdConnecting(isAutomatic: true)) {
-        state = const ObdDisconnected();
-      }
-      return;
-    }
+  /// 「アダプタの電源が入ったらつなぐ」予約を入れる。アプリ起動時に呼ぶ。
+  ///
+  /// **これが「車に乗ったら勝手につながる」動作の本体。**
+  /// 画面を開いていなくても、アダプタが起動した時点で接続が成立し、
+  /// iOS がアプリをバックグラウンドで起こして記録を再開させる。
+  Future<void> armAutoConnect() async {
+    final settings = ref.read(settingsProvider);
+    final deviceId = settings.obdLastDeviceId;
+    if (!settings.obdAutoConnect || deviceId == null) return;
 
-    await _establish(device, isAutomatic: true);
+    _armedSub?.cancel();
+    _armedSub = ObdConnection.connectionEvents(deviceId).listen((connected) {
+      // 予約が成立した瞬間。まだ ELM327 の初期化は済んでいない。
+      if (!connected || _conn != null) return;
+      unawaited(
+        _establish(
+          deviceId,
+          settings.obdLastDeviceName ?? 'アダプタ',
+          isAutomatic: true,
+          alreadyConnected: true,
+        ),
+      );
+    });
+
+    ObdConnection.armAutoConnect(deviceId);
   }
 
   Future<void> connect(BleDevice device) async {
     await _scanSub?.cancel();
     _scanSub = null;
     await ObdConnection.stopScan();
-    await _establish(device, isAutomatic: false);
+    await _establish(
+      device.deviceId,
+      device.name ?? '不明なデバイス',
+      isAutomatic: false,
+    );
   }
 
-  Future<void> _establish(BleDevice device, {required bool isAutomatic}) async {
+  Future<void> _establish(
+    String deviceId,
+    String name, {
+    required bool isAutomatic,
+    bool alreadyConnected = false,
+  }) async {
     _disconnectedByUser = false;
-    final name = device.name ?? '不明なデバイス';
     state = ObdConnecting(name, isAutomatic: isAutomatic);
 
     try {
-      final conn = await ObdConnection.connect(device);
+      // 予約が成立してつながった場合、接続は iOS が済ませているので
+      // 初期化だけ行う。二重に接続要求を出すと弾かれることがある。
+      final conn = alreadyConnected
+          ? await ObdConnection.attach(deviceId)
+          : await ObdConnection.connectById(deviceId);
       conn.onDisconnected = _handleDropped;
       _conn = conn;
       _reconnectAttempts = 0;
@@ -197,7 +235,7 @@ class ObdController extends Notifier<ObdState> {
       // 次からは探さずに繋げるよう覚えておく。
       await ref
           .read(settingsProvider.notifier)
-          .rememberObdDevice(id: device.deviceId, name: name);
+          .rememberObdDevice(id: deviceId, name: name);
 
       unawaited(_purgeOldReadings());
       await _detectSupported(conn);
@@ -236,8 +274,10 @@ class ObdController extends Notifier<ObdState> {
     }
 
     final settings = ref.read(settingsProvider);
+    final deviceId = settings.obdLastDeviceId;
+
     // エンジン始動時など、一瞬切れて戻ることがある。数回は黙って粘る。
-    if (settings.obdAutoConnect && _reconnectAttempts < 3) {
+    if (settings.obdAutoConnect && deviceId != null && _reconnectAttempts < 3) {
       _reconnectAttempts++;
       state = ObdConnecting(
         settings.obdLastDeviceName ?? 'アダプタ',
@@ -245,22 +285,22 @@ class ObdController extends Notifier<ObdState> {
       );
       _reconnectTimer?.cancel();
       _reconnectTimer = Timer(const Duration(seconds: 5), () async {
-        final deviceId = settings.obdLastDeviceId;
-        if (deviceId == null) {
-          state = const ObdDisconnected('アダプタとの接続が切れました');
-          return;
-        }
-        final device = await ObdConnection.findKnownDevice(deviceId);
-        if (device == null) {
-          state = const ObdDisconnected('アダプタとの接続が切れました');
-          return;
-        }
-        await _establish(device, isAutomatic: true);
+        await _establish(
+          deviceId,
+          settings.obdLastDeviceName ?? 'アダプタ',
+          isAutomatic: true,
+        );
       });
       return;
     }
 
     state = const ObdDisconnected('アダプタとの接続が切れました');
+
+    // 粘っても戻らないなら、車を降りたと考えるのが自然。
+    // ここで予約を入れ直しておくと、次に乗ったときは自動でつながる。
+    if (settings.obdAutoConnect && deviceId != null) {
+      unawaited(armAutoConnect());
+    }
   }
 
   /// 計器表示のために定期的に読む。
@@ -305,7 +345,9 @@ class ObdController extends Notifier<ObdState> {
   /// **計器の更新ごとに書かない。** 数百ms ごとに保存するとDBが一気に太り、
   /// 後から見返すときも細かすぎて役に立たない。
   Future<void> _maybeLog(ObdConnection conn) async {
-    final vehicleId = _vehicleId;
+    // 背後で起こされたときは画面が開いていないので、選択中の車に記録する。
+    // ここを画面任せにすると、自動接続で得たデータが行き場を失う。
+    final vehicleId = _vehicleId ?? ref.read(settingsProvider).selectedVehicleId;
     if (vehicleId == null) return;
 
     final settings = ref.read(settingsProvider);
@@ -476,10 +518,19 @@ class ObdController extends Notifier<ObdState> {
     if (current is ObdConnected) state = current.copyWith(clearNotice: true);
   }
 
+  /// ユーザーが自分で切る。**予約も解除する。**
+  ///
+  /// 切ったつもりなのに数秒後に勝手に繋がると、操作を無視されたと感じる。
   Future<void> disconnect() async {
     _disconnectedByUser = true;
     _reconnectTimer?.cancel();
     _reconnectAttempts = 0;
+    await _armedSub?.cancel();
+    _armedSub = null;
+
+    final deviceId = ref.read(settingsProvider).obdLastDeviceId;
+    if (deviceId != null) await ObdConnection.cancelAutoConnect(deviceId);
+
     final conn = _conn;
     _conn = null;
     await conn?.disconnect();
