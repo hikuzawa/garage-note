@@ -159,6 +159,62 @@ class SettingsScreen extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push(Routes.obd),
             ),
+            SwitchListTile(
+              secondary: const Icon(Icons.bluetooth_audio_outlined),
+              title: const Text('自動で接続する'),
+              subtitle: Text(
+                settings.obdLastDeviceName == null
+                    ? '一度つなぐと、次からは画面を開くだけでつながります'
+                    : '${settings.obdLastDeviceName} に自動でつなぎます',
+              ),
+              value: settings.obdAutoConnect,
+              onChanged: (v) => controller.setObdAutoConnect(enabled: v),
+            ),
+            if (settings.obdLastDeviceId != null)
+              ListTile(
+                leading: const Icon(Icons.link_off),
+                title: const Text('覚えたアダプタを忘れる'),
+                subtitle: const Text('別のアダプタに替えたときに使います'),
+                onTap: controller.forgetObdDevice,
+              ),
+            SwitchListTile(
+              secondary: const Icon(Icons.save_outlined),
+              title: const Text('計測値を自動で記録する'),
+              subtitle: const Text('つないでいる間、一定間隔で端末内に保存します'),
+              value: settings.obdAutoLog,
+              onChanged: (v) => controller.setObdAutoLog(enabled: v),
+            ),
+            ListTile(
+              leading: const Icon(Icons.timer_outlined),
+              title: const Text('記録の間隔'),
+              subtitle: Text('${settings.obdLogIntervalSeconds}秒ごと'),
+              enabled: settings.obdAutoLog,
+              onTap: () => _pick<int>(
+                context,
+                title: '記録の間隔',
+                current: settings.obdLogIntervalSeconds,
+                options: const [10, 30, 60, 300],
+                labelOf: (v) => v < 60 ? '$v秒ごと' : '${v ~/ 60}分ごと',
+                onSelected: controller.setObdLogIntervalSeconds,
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.auto_delete_outlined),
+              title: const Text('記録を残す期間'),
+              subtitle: Text(
+                settings.obdRetentionDays <= 0
+                    ? '消さない'
+                    : '${settings.obdRetentionDays}日ぶん',
+              ),
+              onTap: () => _pick<int>(
+                context,
+                title: '記録を残す期間',
+                current: settings.obdRetentionDays,
+                options: const [30, 90, 180, 365, 0],
+                labelOf: (v) => v <= 0 ? '消さない' : '$v日ぶん',
+                onSelected: controller.setObdRetentionDays,
+              ),
+            ),
           ],
 
           _header(context, 'データ'),

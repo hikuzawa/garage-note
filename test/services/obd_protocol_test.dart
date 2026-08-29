@@ -133,4 +133,97 @@ void main() {
       expect(obdTroubleCodeDescriptions['P1234'], isNull);
     });
   });
+
+  group('対応 PID の判定', () {
+    // 0100 の応答は 4 バイトのビットマスク。最上位ビットが PID 0x01。
+    // BE1FA813 = 1011_1110 0001_1111 1010_1000 0001_0011
+    test('ビットマスクから対応 PID を取り出す', () {
+      final supported = ObdResponseParser.parseSupportedPids(
+        '4100BE1FA813',
+        queryPid: 0x00,
+      );
+
+      // 0xBE の立っているビットは 1,3,4,5,6,7（2 は落ちている）。
+      expect(supported.contains(0x01), isTrue);
+      expect(supported.contains(0x02), isFalse);
+      expect(supported.contains(0x03), isTrue);
+      expect(supported.contains(0x07), isTrue);
+      expect(supported.contains(0x08), isFalse);
+    });
+
+    test('問い合わせた範囲のぶんだけ番号がずれる', () {
+      // 0120 の応答なら最上位ビットは PID 0x21。
+      final supported = ObdResponseParser.parseSupportedPids(
+        '412080000000',
+        queryPid: 0x20,
+      );
+      expect(supported, {0x21});
+    });
+
+    test('最下位ビットは次の範囲があることを示す', () {
+      // 0100 の 32 ビット目が立っていれば PID 0x20（=次の範囲の印）。
+      final supported = ObdResponseParser.parseSupportedPids(
+        '410000000001',
+        queryPid: 0x00,
+      );
+      expect(supported, {0x20});
+    });
+
+    test('NO DATA のときは空を返す', () {
+      expect(
+        ObdResponseParser.parseSupportedPids('NO DATA', queryPid: 0x00),
+        isEmpty,
+      );
+    });
+
+    test('バイト数が足りない応答は空を返す', () {
+      expect(
+        ObdResponseParser.parseSupportedPids('4100BE1F', queryPid: 0x00),
+        isEmpty,
+      );
+    });
+
+    test('PID 番号から項目を引ける', () {
+      expect(ObdPid.byNumber(0x0C), ObdPid.rpm);
+      expect(ObdPid.byNumber(0xA6), ObdPid.odometer);
+      // 定義していない番号は null。対応表に出てきても無視される。
+      expect(ObdPid.byNumber(0x02), isNull);
+    });
+  });
+
+  group('追加した項目の換算', () {
+    test('燃料補正は 128 を中心にプラスマイナスで出る', () {
+      // 128 = 補正なし
+      expect(ObdPid.shortFuelTrim1.decode([128]), 0);
+      // 上下に振れることを確かめる。式は (A-128)*100/128。
+      expect(ObdPid.shortFuelTrim1.decode([192]), 50);
+      expect(ObdPid.longFuelTrim1.decode([64]), -50);
+    });
+
+    test('制御モジュール電圧はミリボルトで来る', () {
+      // 0x3200 = 12800 → 12.8V
+      expect(ObdPid.moduleVoltage.decode([0x32, 0x00]), closeTo(12.8, 0.001));
+    });
+
+    test('点火時期は 64 を引いて進角・遅角を表す', () {
+      expect(ObdPid.timingAdvance.decode([128]), 0);
+      expect(ObdPid.timingAdvance.decode([148]), 10);
+    });
+
+    test('外気温と油温は -40℃ を 0 として送られる', () {
+      expect(ObdPid.ambientTemp.decode([40]), 0);
+      expect(ObdPid.oilTemp.decode([130]), 90);
+    });
+
+    test('燃料消費率は 20 で割る', () {
+      expect(ObdPid.fuelRate.decode([0x00, 0x64]), closeTo(5.0, 0.001));
+    });
+
+    test('自動記録の対象は計器の項目をすべて含む', () {
+      // 記録だけ項目が抜けていると、後から見返したときに穴になる。
+      for (final pid in ObdPid.liveGauges) {
+        expect(ObdPid.logged, contains(pid));
+      }
+    });
+  });
 }

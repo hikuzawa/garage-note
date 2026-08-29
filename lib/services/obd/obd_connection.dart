@@ -34,13 +34,19 @@ class ObdConnection {
   /// 接続が切れたときに呼ばれる。UI 側で表示を戻すために使う。
   void Function()? onDisconnected;
 
-  /// 周囲の Bluetooth 機器を探す。
+  /// 周囲の Bluetooth 機器を探す。**電波の強い順**に並べて返す。
   ///
   /// ELM327 は名前に `OBD`／`ELM` を含むことが多いが、含まないものもある。
   /// 名前で絞ると繋がらないアダプタが出るので、**絞らず全部返して
-  /// ユーザーに選んでもらう**。
+  /// ユーザーに選んでもらう**。代わりに近いものが上に来るようにする。
+  ///
+  /// 並べ替えには「その時点の電波強度」ではなく**それまでの最大値**を使う。
+  /// 電波強度は同じ場所でも常に上下するので、都度並べ替えると
+  /// **タップしようとした瞬間に行が入れ替わって誤タップを招く**。
+  /// 最大値は下がらないため、順番がすぐ落ち着く。
   static Stream<List<BleDevice>> scan() {
     final found = <String, BleDevice>{};
+    final peakRssi = <String, int>{};
     late final StreamController<List<BleDevice>> controller;
 
     controller = StreamController<List<BleDevice>>(
@@ -49,8 +55,17 @@ class ObdConnection {
           // 名前の無いデバイスは選びようがないので出さない。
           final name = device.name;
           if (name == null || name.trim().isEmpty) return;
+
           found[device.deviceId] = device;
-          if (!controller.isClosed) controller.add(found.values.toList());
+          final rssi = device.rssi;
+          if (rssi != null) {
+            final peak = peakRssi[device.deviceId];
+            if (peak == null || rssi > peak) peakRssi[device.deviceId] = rssi;
+          }
+
+          if (!controller.isClosed) {
+            controller.add(sortBySignal(found.values.toList(), peakRssi));
+          }
         };
         try {
           await UniversalBle.startScan();
@@ -66,11 +81,69 @@ class ObdConnection {
     return controller.stream;
   }
 
+  /// 電波の強い順に並べる。強度が分からないものは末尾。
+  ///
+  /// 純粋な関数としてテストできるよう、スキャン処理から切り出している。
+  static List<BleDevice> sortBySignal(
+    List<BleDevice> devices,
+    Map<String, int> peakRssi,
+  ) {
+    final sorted = [...devices];
+    sorted.sort((a, b) {
+      final ra = peakRssi[a.deviceId];
+      final rb = peakRssi[b.deviceId];
+      if (ra == null && rb == null) {
+        return (a.name ?? '').compareTo(b.name ?? '');
+      }
+      // 強度不明は一番下。選べないわけではないので消しはしない。
+      if (ra == null) return 1;
+      if (rb == null) return -1;
+      return rb.compareTo(ra);
+    });
+    return sorted;
+  }
+
   static Future<void> stopScan() async {
     try {
       await UniversalBle.stopScan();
     } on Object {
       // 既に止まっている場合は何もしなくてよい。
+    }
+  }
+
+  /// 以前つないだアダプタを黙って探す。見つからなければ null。
+  ///
+  /// 自動接続のための入口。**iOS では保存した ID から直接つなぐことができない**
+  /// （`getSystemDevices` は既に接続中の機器しか返さず、しかもサービス UUID が
+  /// 要る）。そのため一度スキャンして同じ ID を見つけ直す必要がある。
+  ///
+  /// [timeout] を過ぎたら諦める。車から離れているときに延々と探し続けると
+  /// 電池を無駄に使うため。
+  static Future<BleDevice?> findKnownDevice(
+    String deviceId, {
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    if (!await isBluetoothReady()) return null;
+
+    final completer = Completer<BleDevice?>();
+    UniversalBle.onScanResult = (device) {
+      if (device.deviceId == deviceId && !completer.isCompleted) {
+        completer.complete(device);
+      }
+    };
+
+    try {
+      await UniversalBle.startScan();
+    } on Object {
+      UniversalBle.onScanResult = null;
+      return null;
+    }
+
+    try {
+      return await completer.future.timeout(timeout, onTimeout: () => null);
+    } finally {
+      UniversalBle.onScanResult = null;
+      await stopScan();
     }
   }
 
@@ -238,6 +311,30 @@ class ObdConnection {
       if (value != null) samples.add((pid: pid, value: value));
     }
     return samples;
+  }
+
+  /// この車が対応している項目を調べる。
+  ///
+  /// **対応 PID は車種ごとに違う**ので、固定の一覧を見せても意味がない。
+  /// 車に問い合わせて実際に取れるものだけを返す。
+  ///
+  /// 未対応の PID を毎回読みに行くと、そのたびに応答待ちで時間を捨てる。
+  /// 接続直後に1度だけこれを呼び、以降の巡回を対応項目だけに絞ると
+  /// **計器の更新が目に見えて速くなる**。
+  Future<Set<ObdPid>> supportedPids() async {
+    final numbers = <int>{};
+    for (final query in supportedPidQueries) {
+      if (_closed) break;
+      final raw = await _send(query);
+      if (raw.isEmpty) continue;
+      final queryPid = int.parse(query.substring(2), radix: 16);
+      final found = ObdResponseParser.parseSupportedPids(raw, queryPid: queryPid);
+      // 空が返ったら、その先の範囲も持っていないことがほとんど。
+      if (found.isEmpty) break;
+      numbers.addAll(found);
+    }
+
+    return {for (final number in numbers) ?ObdPid.byNumber(number)};
   }
 
   /// 保存されている故障コードを読む。

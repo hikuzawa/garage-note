@@ -122,6 +122,41 @@ class SettingsController extends Notifier<AppSettingsState> {
     await _repo.setIsPro(isPro: isPro);
     state = state.copyWith(isPro: isPro);
   }
+
+  /// つないだアダプタを覚える。次に画面を開いたとき自動でつなぐために使う。
+  Future<void> rememberObdDevice({
+    required String id,
+    required String name,
+  }) async {
+    await _repo.setObdLastDevice(id: id, name: name);
+    state = state.copyWith(obdLastDeviceId: id, obdLastDeviceName: name);
+  }
+
+  /// 覚えたアダプタを忘れる。別のアダプタに替えたときに使う。
+  Future<void> forgetObdDevice() async {
+    await _repo.setObdLastDevice();
+    state = state.copyWith(clearObdLastDevice: true);
+  }
+
+  Future<void> setObdAutoConnect({required bool enabled}) async {
+    await _repo.setObdAutoConnect(enabled: enabled);
+    state = state.copyWith(obdAutoConnect: enabled);
+  }
+
+  Future<void> setObdAutoLog({required bool enabled}) async {
+    await _repo.setObdAutoLog(enabled: enabled);
+    state = state.copyWith(obdAutoLog: enabled);
+  }
+
+  Future<void> setObdLogIntervalSeconds(int seconds) async {
+    await _repo.setObdLogIntervalSeconds(seconds);
+    state = state.copyWith(obdLogIntervalSeconds: seconds);
+  }
+
+  Future<void> setObdRetentionDays(int days) async {
+    await _repo.setObdRetentionDays(days);
+    state = state.copyWith(obdRetentionDays: days);
+  }
 }
 
 final settingsProvider =

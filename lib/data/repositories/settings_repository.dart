@@ -22,7 +22,25 @@ class AppSettingsState {
     this.paceWindowDays = 180,
     this.affiliateDialogSuppressed = false,
     this.isPro = false,
+    this.obdLastDeviceId,
+    this.obdLastDeviceName,
+    this.obdAutoConnect = true,
+    this.obdAutoLog = true,
+    this.obdLogIntervalSeconds = defaultObdLogIntervalSeconds,
+    this.obdRetentionDays = defaultObdRetentionDays,
   });
+
+  /// 自動記録の既定間隔。
+  ///
+  /// 計器の更新（数百ms）ごとに書くとDBが一気に太るので、記録はもっと粗くする。
+  /// 30秒なら1時間の走行で120行程度に収まり、変化を追うには十分。
+  static const defaultObdLogIntervalSeconds = 30;
+
+  /// 計測値を残す期間の既定値。
+  ///
+  /// 無期限に貯めるとDBが際限なく太るうえ、古い生データはほとんど見返さない。
+  /// 消えて困るならCSVに書き出す導線がある。
+  static const defaultObdRetentionDays = 180;
 
   /// 既定の通知タイミング。
   static const defaultNotificationDaysBefore = [60, 30, 14, 7, 1];
@@ -39,6 +57,15 @@ class AppSettingsState {
   final int paceWindowDays;
   final bool affiliateDialogSuppressed;
   final bool isPro;
+
+  /// 前回つないだアダプタ。自動接続の宛先。
+  final String? obdLastDeviceId;
+  final String? obdLastDeviceName;
+
+  final bool obdAutoConnect;
+  final bool obdAutoLog;
+  final int obdLogIntervalSeconds;
+  final int obdRetentionDays;
 
   TimeOfDay get notificationTime =>
       TimeOfDay(hour: notificationHour, minute: notificationMinute);
@@ -57,6 +84,13 @@ class AppSettingsState {
     int? paceWindowDays,
     bool? affiliateDialogSuppressed,
     bool? isPro,
+    String? obdLastDeviceId,
+    String? obdLastDeviceName,
+    bool clearObdLastDevice = false,
+    bool? obdAutoConnect,
+    bool? obdAutoLog,
+    int? obdLogIntervalSeconds,
+    int? obdRetentionDays,
   }) => AppSettingsState(
     selectedVehicleId: clearSelectedVehicle
         ? null
@@ -74,6 +108,17 @@ class AppSettingsState {
     affiliateDialogSuppressed:
         affiliateDialogSuppressed ?? this.affiliateDialogSuppressed,
     isPro: isPro ?? this.isPro,
+    obdLastDeviceId: clearObdLastDevice
+        ? null
+        : (obdLastDeviceId ?? this.obdLastDeviceId),
+    obdLastDeviceName: clearObdLastDevice
+        ? null
+        : (obdLastDeviceName ?? this.obdLastDeviceName),
+    obdAutoConnect: obdAutoConnect ?? this.obdAutoConnect,
+    obdAutoLog: obdAutoLog ?? this.obdAutoLog,
+    obdLogIntervalSeconds:
+        obdLogIntervalSeconds ?? this.obdLogIntervalSeconds,
+    obdRetentionDays: obdRetentionDays ?? this.obdRetentionDays,
   );
 }
 
@@ -119,6 +164,16 @@ class SettingsRepository {
       affiliateDialogSuppressed:
           raw[SettingKeys.affiliateDialogSuppressed] as bool? ?? false,
       isPro: raw[SettingKeys.isPro] as bool? ?? false,
+      obdLastDeviceId: raw[SettingKeys.obdLastDeviceId] as String?,
+      obdLastDeviceName: raw[SettingKeys.obdLastDeviceName] as String?,
+      obdAutoConnect: raw[SettingKeys.obdAutoConnect] as bool? ?? true,
+      obdAutoLog: raw[SettingKeys.obdAutoLog] as bool? ?? true,
+      obdLogIntervalSeconds:
+          raw[SettingKeys.obdLogIntervalSeconds] as int? ??
+          AppSettingsState.defaultObdLogIntervalSeconds,
+      obdRetentionDays:
+          raw[SettingKeys.obdRetentionDays] as int? ??
+          AppSettingsState.defaultObdRetentionDays,
     );
   }
 
@@ -156,6 +211,24 @@ class SettingsRepository {
 
   Future<void> setIsPro({required bool isPro}) =>
       _dao.write(SettingKeys.isPro, isPro);
+
+  /// つないだアダプタを覚える。次回はこれを目印に自動でつなぐ。
+  Future<void> setObdLastDevice({String? id, String? name}) async {
+    await _dao.write(SettingKeys.obdLastDeviceId, id);
+    await _dao.write(SettingKeys.obdLastDeviceName, name);
+  }
+
+  Future<void> setObdAutoConnect({required bool enabled}) =>
+      _dao.write(SettingKeys.obdAutoConnect, enabled);
+
+  Future<void> setObdAutoLog({required bool enabled}) =>
+      _dao.write(SettingKeys.obdAutoLog, enabled);
+
+  Future<void> setObdLogIntervalSeconds(int seconds) =>
+      _dao.write(SettingKeys.obdLogIntervalSeconds, seconds);
+
+  Future<void> setObdRetentionDays(int days) =>
+      _dao.write(SettingKeys.obdRetentionDays, days);
 
   /// 「パーツを探す」のタップ数。端末内にのみ保持し、外部には送らない。
   Future<void> incrementPartsLinkTap(MaintenanceCategory category) async {

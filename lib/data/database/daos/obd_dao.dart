@@ -23,6 +23,50 @@ class ObdDao extends DatabaseAccessor<AppDatabase> with _$ObdDaoMixin {
   Future<void> insertReadings(List<ObdReadingsCompanion> entries) =>
       batch((b) => b.insertAll(obdReadings, entries));
 
+  /// 記録されている件数。設定画面で「どれくらい溜まっているか」を見せるため。
+  Future<int> countReadings(String vehicleId) async {
+    final count = obdReadings.id.count();
+    final row =
+        await (selectOnly(obdReadings)
+              ..addColumns([count])
+              ..where(
+                obdReadings.vehicleId.equals(vehicleId) &
+                    obdReadings.deletedAt.isNull(),
+              ))
+            .getSingle();
+    return row.read(count) ?? 0;
+  }
+
+  /// 最後に記録した日時。自動記録が動いているかの確認に使う。
+  Future<DateTime?> lastRecordedAt(String vehicleId) async {
+    final row =
+        await (select(obdReadings)
+              ..where(
+                (t) => t.vehicleId.equals(vehicleId) & t.deletedAt.isNull(),
+              )
+              ..orderBy([
+                (t) => OrderingTerm(
+                  expression: t.recordedAt,
+                  mode: OrderingMode.desc,
+                ),
+              ])
+              ..limit(1))
+            .getSingleOrNull();
+    return row?.recordedAt;
+  }
+
+  /// 保存期間を過ぎた計測値を消す。消した件数を返す。
+  ///
+  /// 自動記録は放っておくと際限なく増える。**論理削除ではなく実際に消す**のは、
+  /// 生の計測値は同期や復元の対象として意味が薄く、行が残り続けると
+  /// DBが太る一方だから。故障コードの履歴は別扱いで消さない。
+  Future<int> purgeReadingsOlderThan(Duration retention) {
+    final cutoff = DateTime.now().subtract(retention);
+    return (delete(obdReadings)
+          ..where((t) => t.recordedAt.isSmallerThanValue(cutoff)))
+        .go();
+  }
+
   /// 未消去の故障コード。警告灯が点いている状態に相当する。
   Stream<List<ObdTroubleCode>> watchActiveCodes(String vehicleId) =>
       (select(obdTroubleCodes)

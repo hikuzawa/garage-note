@@ -34,6 +34,22 @@ abstract final class SettingKeys {
 
   /// Pro版（買い切り）を購入済みか。ストアへの問い合わせ結果をキャッシュする。
   static const isPro = 'is_pro';
+
+  /// 前回つないだ OBD2 アダプタ。次回から探し直さず自動でつなぐために覚える。
+  static const obdLastDeviceId = 'obd_last_device_id';
+  static const obdLastDeviceName = 'obd_last_device_name';
+
+  /// 画面を開いたときに自動でアダプタへつなぐか。
+  static const obdAutoConnect = 'obd_auto_connect';
+
+  /// つないでいる間、計測値を自動で記録するか。
+  static const obdAutoLog = 'obd_auto_log';
+
+  /// 自動記録の間隔（秒）。短くするほど細かく残るがDBが太る。
+  static const obdLogIntervalSeconds = 'obd_log_interval_seconds';
+
+  /// 計測値を何日ぶん残すか。古いものは自動で消す。
+  static const obdRetentionDays = 'obd_retention_days';
 }
 
 @DriftAccessor(tables: [AppSettings])

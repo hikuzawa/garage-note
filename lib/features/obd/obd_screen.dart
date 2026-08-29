@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:universal_ble/universal_ble.dart';
 
+import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../data/database/database.dart';
 import '../../services/obd/obd_protocol.dart';
@@ -20,6 +21,19 @@ class ObdScreen extends ConsumerStatefulWidget {
 }
 
 class _ObdScreenState extends ConsumerState<ObdScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // 画面を開いた時点で、記録先の車と自動接続を仕込む。
+    // build の中でやると再描画のたびに走ってしまう。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final controller = ref.read(obdControllerProvider.notifier);
+      controller.attachVehicle(widget.vehicleId);
+      controller.autoConnect();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(obdControllerProvider);
@@ -170,7 +184,7 @@ class _DeviceList extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                '検索中… 接続するアダプタを選んでください',
+                '検索中… 電波の強い順に並んでいます',
                 style: context.texts.bodyMedium,
               ),
             ),
@@ -198,9 +212,6 @@ class _DeviceList extends ConsumerWidget {
                   return ListTile(
                     leading: const Icon(Icons.bluetooth),
                     title: Text(device.name ?? '不明なデバイス'),
-                    subtitle: device.rssi == null
-                        ? null
-                        : Text('電波強度 ${device.rssi} dBm'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () =>
                         ref.read(obdControllerProvider.notifier).connect(device),
@@ -295,14 +306,19 @@ class _Dashboard extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
+                    _AutoLogStatus(state: state),
+                    const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: () => controller.saveSnapshot(vehicleId),
                       icon: const Icon(Icons.save_alt),
-                      label: const Text('今の値を記録する'),
+                      label: const Text('今すぐ記録する'),
                     ),
                   ],
                 ),
         ),
+        const SizedBox(height: 16),
+
+        _SupportedPids(state: state),
         const SizedBox(height: 16),
 
         SectionCard(
@@ -313,7 +329,10 @@ class _Dashboard extends ConsumerWidget {
             children: [
               Text(
                 '車から総走行距離を読み取って記録します。'
-                '車種によっては対応していないことがあります。',
+                'ただし多くの車は対応していません。'
+                '総走行距離は標準の規格にほぼ含まれておらず、'
+                'メーカー独自の通信が必要なためです。'
+                '取れない場合は手入力してください。',
                 style: context.texts.bodySmall?.copyWith(
                   color: context.colors.onSurfaceVariant,
                 ),
@@ -404,6 +423,179 @@ class _Dashboard extends ConsumerWidget {
           '整備の前に消すと、原因の特定が難しくなることがあります。',
     );
     if (ok) await controller.clearTroubleCodes(vehicleId);
+  }
+}
+
+/// 自動記録が動いていることを示す一行。
+///
+/// 保存は数十秒に1回なので、**何も出さないと「記録されていない」と見える**。
+/// 件数と最終時刻を出して、動いているかどうかを判断できるようにする。
+class _AutoLogStatus extends ConsumerWidget {
+  const _AutoLogStatus({required this.state});
+
+  final ObdConnected state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(settingsProvider.select((s) => s.obdAutoLog));
+    final interval = ref.watch(
+      settingsProvider.select((s) => s.obdLogIntervalSeconds),
+    );
+
+    if (!enabled) {
+      return Row(
+        children: [
+          Icon(
+            Icons.pause_circle_outline,
+            size: 16,
+            color: context.colors.onSurfaceVariant,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              '自動記録はオフです（設定から変えられます）',
+              style: context.texts.bodySmall?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final last = state.lastLoggedAt;
+    final detail = last == null
+        ? '$interval秒ごとに記録します'
+        : '${DateFormat('H:mm:ss').format(last)} に記録（この接続で${state.loggedCount}回）';
+
+    return Row(
+      children: [
+        Icon(
+          Icons.fiber_manual_record,
+          size: 12,
+          color: context.statusColors.ok,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            '自動記録中 · $detail',
+            style: context.texts.bodySmall?.copyWith(
+              color: context.colors.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// この車で取れる項目の一覧。
+///
+/// **何が取れるかは車種ごとに違う**ので、車に問い合わせた結果を出す。
+/// 一覧を出さないと「取れないのは不具合なのか仕様なのか」が分からない。
+class _SupportedPids extends StatelessWidget {
+  const _SupportedPids({required this.state});
+
+  final ObdConnected state;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.isCheckingSupport) {
+      return SectionCard(
+        title: 'この車で取れる項目',
+        icon: Icons.checklist,
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            const SizedBox(width: 12),
+            Text('車に問い合わせています…', style: context.texts.bodySmall),
+          ],
+        ),
+      );
+    }
+
+    if (state.supported.isEmpty) {
+      return SectionCard(
+        title: 'この車で取れる項目',
+        icon: Icons.checklist,
+        child: Text(
+          '対応項目を判定できませんでした。'
+          'この場合でも値そのものは取得できることがあります。',
+          style: context.texts.bodySmall?.copyWith(
+            color: context.colors.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
+
+    final available = ObdPid.values
+        .where(state.supported.contains)
+        .toList();
+    final unavailable = ObdPid.values
+        .where((p) => !state.supported.contains(p))
+        .toList();
+
+    return SectionCard(
+      title: 'この車で取れる項目',
+      icon: Icons.checklist,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${available.length}項目に対応しています。'
+            '取れる項目は車種ごとに違い、規格にあっても未対応の車があります。',
+            style: context.texts.bodySmall?.copyWith(
+              color: context.colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final pid in available)
+                Chip(
+                  label: Text(pid.label, style: context.texts.bodySmall),
+                  avatar: Icon(
+                    Icons.check,
+                    size: 16,
+                    color: context.statusColors.ok,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+            ],
+          ),
+          if (unavailable.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              title: Text(
+                '取れない項目（${unavailable.length}）',
+                style: context.texts.bodySmall?.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
+              ),
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    unavailable.map((p) => p.label).join('、'),
+                    style: context.texts.bodySmall?.copyWith(
+                      color: context.colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }
 
