@@ -319,34 +319,59 @@ final proProductProvider = FutureProvider<ProductDetails?>(
 
 enum ProPurchaseStatus { idle, purchasing, error }
 
+/// 購入フローの状態と、失敗したときのストア側の理由。
+///
+/// 理由を捨てると原因の切り分けができない。実際、Sandbox アカウント未設定で
+/// 購入が進まないことがあったが、画面には「エラーが発生しました」としか
+/// 出ずに原因が分からなかった。
+@immutable
+class ProPurchaseState {
+  const ProPurchaseState({this.status = ProPurchaseStatus.idle, this.message});
+
+  final ProPurchaseStatus status;
+
+  /// ストアが返した説明。開発者向けの英語のこともあるが、
+  /// 何も出ないよりは切り分けの助けになる。
+  final String? message;
+
+  bool get isPurchasing => status == ProPurchaseStatus.purchasing;
+  bool get hasError => status == ProPurchaseStatus.error;
+}
+
 /// 購入フローの進行状況。購入・復元が成功すると settingsProvider.isPro を更新する。
-class ProPurchaseController extends Notifier<ProPurchaseStatus> {
+class ProPurchaseController extends Notifier<ProPurchaseState> {
   StreamSubscription<List<PurchaseDetails>>? _sub;
 
   @override
-  ProPurchaseStatus build() {
+  ProPurchaseState build() {
     final service = ref.watch(proPurchaseServiceProvider);
     _sub = service.purchaseStream.listen(_onPurchaseUpdate);
     ref.onDispose(() => _sub?.cancel());
-    return ProPurchaseStatus.idle;
+    return const ProPurchaseState();
   }
 
   Future<void> buy(ProductDetails product) async {
-    state = ProPurchaseStatus.purchasing;
+    state = const ProPurchaseState(status: ProPurchaseStatus.purchasing);
     try {
       await ref.read(proPurchaseServiceProvider).buy(product);
-    } on Object {
-      state = ProPurchaseStatus.error;
+    } on Object catch (e) {
+      state = ProPurchaseState(
+        status: ProPurchaseStatus.error,
+        message: e.toString(),
+      );
     }
   }
 
   /// Apple の審査要件：購入導線には必ず「復元」も置く。
   Future<void> restore() async {
-    state = ProPurchaseStatus.purchasing;
+    state = const ProPurchaseState(status: ProPurchaseStatus.purchasing);
     try {
       await ref.read(proPurchaseServiceProvider).restorePurchases();
-    } on Object {
-      state = ProPurchaseStatus.error;
+    } on Object catch (e) {
+      state = ProPurchaseState(
+        status: ProPurchaseStatus.error,
+        message: e.toString(),
+      );
     }
   }
 
@@ -356,15 +381,21 @@ class ProPurchaseController extends Notifier<ProPurchaseStatus> {
       if (purchase.productID == proProductId) {
         switch (purchase.status) {
           case PurchaseStatus.pending:
-            state = ProPurchaseStatus.purchasing;
+            state = const ProPurchaseState(
+              status: ProPurchaseStatus.purchasing,
+            );
           case PurchaseStatus.purchased:
           case PurchaseStatus.restored:
             await ref.read(settingsProvider.notifier).setIsPro(isPro: true);
-            state = ProPurchaseStatus.idle;
+            state = const ProPurchaseState();
           case PurchaseStatus.error:
-            state = ProPurchaseStatus.error;
+            state = ProPurchaseState(
+              status: ProPurchaseStatus.error,
+              message: purchase.error?.message,
+            );
           case PurchaseStatus.canceled:
-            state = ProPurchaseStatus.idle;
+            // 自分でやめたのだからエラー扱いしない。
+            state = const ProPurchaseState();
         }
       }
       if (purchase.pendingCompletePurchase) {
@@ -375,6 +406,6 @@ class ProPurchaseController extends Notifier<ProPurchaseStatus> {
 }
 
 final proPurchaseControllerProvider =
-    NotifierProvider<ProPurchaseController, ProPurchaseStatus>(
+    NotifierProvider<ProPurchaseController, ProPurchaseState>(
       ProPurchaseController.new,
     );

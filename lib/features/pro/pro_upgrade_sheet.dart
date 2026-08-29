@@ -23,7 +23,7 @@ class _ProUpgradeSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isPro = ref.watch(settingsProvider.select((s) => s.isPro));
-    final status = ref.watch(proPurchaseControllerProvider);
+    final purchase = ref.watch(proPurchaseControllerProvider);
     final productAsync = ref.watch(proProductProvider);
 
     // 購入・復元が成立したら自動で閉じる。
@@ -72,7 +72,7 @@ class _ProUpgradeSheet extends ConsumerWidget {
                 if (product == null) {
                   return const Text('ストアから商品情報を取得できませんでした。時間を置いて再度お試しください。');
                 }
-                final purchasing = status == ProPurchaseStatus.purchasing;
+                final purchasing = purchase.isPurchasing;
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -106,12 +106,23 @@ class _ProUpgradeSheet extends ConsumerWidget {
                   const Center(child: CircularProgressIndicator()),
               error: (_, _) => const Text('ストアに接続できませんでした。'),
             ),
-            if (status == ProPurchaseStatus.error) ...[
+            if (purchase.hasError) ...[
               const SizedBox(height: 8),
               Text(
                 '購入処理でエラーが発生しました。もう一度お試しください。',
                 style: TextStyle(color: context.colors.error),
               ),
+              // ストアが返した理由も出す。英語のことがあるが、
+              // 「何も分からない」よりは問い合わせのときに役に立つ。
+              if (purchase.message case final message?) ...[
+                const SizedBox(height: 4),
+                Text(
+                  message,
+                  style: context.texts.bodySmall?.copyWith(
+                    color: context.colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ],
           ],
         ],
