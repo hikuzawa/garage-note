@@ -236,6 +236,72 @@ gh run view <run-id> --repo hikuzawa/garage-note --log-failed  # 失敗の原因
   （**Googleドライブのフォルダ構成が変わるとパスが壊れる。実際に一度詰まった。**
   見つからないときは `find "/g/マイドライブ" -iname "AuthKey_*"` で探し直す）
 
+## クラウド（Claude Code on the web）での開発
+
+ブラウザやスマホから、この端末を使わずに開発できる。**ただし手元と同じではない。**
+2026-08-30に実際に動かして確かめた結果を書く。
+
+### 何もしないと Flutter が入っていない
+
+クラウドのコンテナは Linux で、Flutter も Dart も入っていない。しかも**コンテナは
+使い捨て**なので、セッションが終わると消える。毎回入れ直す必要がある。
+
+そのため `.claude/hooks/session-start.sh`（SessionStart フック）を置いてある。
+セッション開始時に自動で走り、SDKの取得と `flutter pub get` まで済ませる。
+**バージョンは `.github/workflows/ios-testflight.yml` の `FLUTTER_VERSION` から読む。**
+フック側に数字を書くとCIだけ上げたときに黙ってズレるので、そうしていない。
+
+取得から `pub get` まで1分半ほどかかる（1.5GB）。フックは同期実行なので、その間セッションは始まらない。
+待ちが気になるなら `{"async": true}` に変えられるが、**テストを打とうとした時点で
+まだ入っていない、という事故が起きうる**ので既定は同期にしてある。
+
+導入後は手元と同じに動く。`flutter analyze` は `No issues found!`、
+`flutter test` は195件すべて通ることを確認済み（12秒）。
+
+### できないこと
+
+- **実機・シミュレータでの確認**。Linuxコンテナなので iOS シミュレータは動かない。
+  **OBD2のBLE通信、課金（IAP）、画面の見え方は、ここでは確かめられない。**
+  TestFlight経由で手元の実機を使うしかない
+- **iOSのビルド**。Xcode が無い。ビルドはGitHub Actions の macOS ランナーに任せる
+  （このワークフローはクラウドのセッションからも起動できる）
+- **`gh` コマンド**。入っていない。GitHub の操作（Actions の起動、実行ログ、PR）は
+  MCPのツール経由で行う。できることは同じ
+
+### App Store Connect の鍵は 1Password から読めない
+
+`tool/asc_key.py` は 1Password から読む作りだが、**クラウドのコンテナからは
+1Passwordのドメインにそもそも到達できない**。ネットワークポリシーで許可された
+宛先しか出られず、`cache.agilebits.com`（`op` の配布元）も `my.1password.com` も
+ゲートウェイが403を返す。`op` を入れることすらできない。
+
+**環境変数で渡すのが正解。** `asc_key.py` は環境変数を最優先で見るので、
+クラウド環境の設定（claude.ai/code の環境設定）に次の3つを登録すれば、
+`tool/check_review_status.py` などがそのまま動く:
+
+| 変数 | 値 |
+|:---|:---|
+| `ASC_PRIVATE_KEY` | `.p8` の中身をそのまま（`-----BEGIN PRIVATE KEY-----` から） |
+| `ASC_KEY_ID` | `RQCLN4L44P` |
+| `ASC_ISSUER_ID` | `0d412083-c458-42d8-b76d-44cf17f8c9a0` |
+
+1Passwordに入れておく意味は消えない。**値の置き場所は1Passwordのままで、
+そこからコピーして環境変数に登録する**という運用になる。
+
+### PyJWT が panic する（クラウド固有）
+
+コンテナに最初から入っている Debian 版の `cryptography` は壊れていて、
+`import jwt` すると `pyo3_runtime.PanicException: Python API call failed` で落ちる。
+`import cryptography` だけなら通るので、原因が分かりにくい。
+
+PyPI から入れ直せば直る。フックでこれも行っている:
+
+```bash
+pip install --break-system-packages --ignore-installed "pyjwt>=2.8" "cryptography>=42"
+```
+
+`--ignore-installed` が要る。付けないと「Debianが入れたので消せない」と言って失敗する。
+
 ## 審査提出時に実際に埋まっていなかった項目（1回目の提出で発覚）
 
 `C:\dev\AGENTS.md` のチェックリストと重複するが、GarageNoteの実例として記録:
