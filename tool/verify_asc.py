@@ -19,24 +19,19 @@ import time
 import urllib.error
 import urllib.request
 
+import asc_key
+
 try:
     import jwt
 except ImportError:
     sys.exit("PyJWT が要ります: pip install pyjwt cryptography")
 
 # 秘密鍵はリポジトリに置かない。環境変数で場所を差し替えられるようにしておく。
-KEY_PATH = os.environ.get(
-    "ASC_KEY_PATH",
-    r"G:\マイドライブ\仕事\事業\dev\document\appledeveloper\AuthKey_RQCLN4L44P.p8",
-)
-KEY_ID = os.environ.get("ASC_KEY_ID", "RQCLN4L44P")
-ISSUER_ID = os.environ.get("ASC_ISSUER_ID", "0d412083-c458-42d8-b76d-44cf17f8c9a0")
-
-
+# 鍵は 1Password から読む（tool/asc_key.py）。
+# 以前はGoogleドライブの絶対パスを直接持っていたが、フォルダを
+# 整理するたびにパスが壊れて動かなくなっていた。
+PRIVATE_KEY, KEY_ID, ISSUER_ID = asc_key.load()
 def make_token():
-    with open(KEY_PATH, "r", encoding="utf-8") as f:
-        private_key = f.read()
-
     now = int(time.time())
     return jwt.encode(
         {
@@ -45,7 +40,7 @@ def make_token():
             "exp": now + 20 * 60,  # App Store Connect の上限は20分
             "aud": "appstoreconnect-v1",
         },
-        private_key,
+        PRIVATE_KEY,
         algorithm="ES256",
         headers={"kid": KEY_ID, "typ": "JWT"},
     )
@@ -61,9 +56,6 @@ def call(token, path):
 
 
 def main():
-    if not os.path.exists(KEY_PATH):
-        sys.exit(f"秘密鍵が見つかりません: {KEY_PATH}")
-
     try:
         apps = call(make_token(), "/v1/apps?limit=200")
     except urllib.error.HTTPError as e:
