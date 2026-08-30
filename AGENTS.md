@@ -232,9 +232,13 @@ gh run view <run-id> --repo hikuzawa/garage-note --log-failed  # 失敗の原因
 確認用スクリプト（ブラウザ不要）:
 - `tool/check_testflight.py` … TestFlightに届いたビルド一覧
 - `tool/check_review_status.py` … 審査ステータス
-- 鍵は `G:\マイドライブ\01_仕事・事業\事業\dev\document\appledeveloper\AuthKey_RQCLN4L44P.p8`
-  （**Googleドライブのフォルダ構成が変わるとパスが壊れる。実際に一度詰まった。**
-  見つからないときは `find "/g/マイドライブ" -iname "AuthKey_*"` で探し直す）
+- 鍵は `RQCLN4L44P`。**1Password の `release-secrets` Vault にある**
+  （`op://release-secrets/app-store-connect-api-key`。`tool/asc_key.py` が読む）。
+  以前はGoogleドライブの絶対パスを直接持っていたが、フォルダ構成が変わるたびに
+  壊れて実際に詰まった
+- **売上・インストール数を取るときは鍵が違う**（Finance権限の `B45992L675`）。
+  取り違えても `/v1/apps` などは200を返すので気づきにくい。
+  [`ANALYTICS.md`](ANALYTICS.md) の「APIキーの使い分け」を参照
 
 ## クラウド（Claude Code on the web）での開発
 
@@ -286,7 +290,13 @@ gh run view <run-id> --repo hikuzawa/garage-note --log-failed  # 失敗の原因
 | `ASC_ISSUER_ID` | `0d412083-c458-42d8-b76d-44cf17f8c9a0` |
 
 1Passwordに入れておく意味は消えない。**値の置き場所は1Passwordのままで、
-そこからコピーして環境変数に登録する**という運用になる。
+そこからコピーして環境変数に登録する**という運用になる（`release-secrets` Vault）。
+
+**この3つはビルド・配信・審査状況用の鍵（`RQCLN4L44P`）である。**
+売上・インストール数を取るには Finance 権限の別の鍵（`B45992L675`）が要り、
+**2本は交換できない**。しかも `/v1/apps` などはどちらの鍵でも200を返すので、
+取り違えても本番のエンドポイントを叩くまで気づけない。詳しくは
+[`ANALYTICS.md`](ANALYTICS.md) の「APIキーの使い分け」を見ること。
 
 ### PyJWT が panic する（クラウド固有）
 

@@ -84,14 +84,22 @@ python ~/.claude/skills/app-store-analytics/scripts/fetch_metrics.py --app 68014
 
 | 用途 | キー | 置き場所 |
 |:---|:---|:---|
-| ビルド・TestFlight配信・審査状況 | `RQCLN4L44P` | `G:\マイドライブ\01_仕事・事業\事業\dev\document\appledeveloper\` |
-| **売上・インストール数**（Finance権限） | `B45992L675` | `G:\マイドライブ\99_システム・バックアップ\APIKEY\Apple Connect\` |
+| ビルド・TestFlight配信・審査状況 | `RQCLN4L44P` | 1Password `release-secrets` Vault |
+| **売上・インストール数**（Finance権限） | `B45992L675` | 1Password `release-secrets` Vault |
+
+**2本は交換できない。** `RQCLN4L44P` で売上レポートを叩くと403が返る（検証済み）。
+
+**厄介なのは、間違えてもすぐには分からないこと。** `/v1/apps` や `/v1/users` は
+**どちらの鍵でも200を返す**ので、疎通確認だけでは通ってしまう。本番のエンドポイント
+（売上レポート）を叩いて初めて403で気づく。「認証は通っているのに403」を見たら、
+鍵の権限ではなく**鍵そのものを取り違えていないか**を先に疑うこと。
 
 vendor number は `93946014`。スキルのスクリプトに既定値として入れてあるので、
 通常は環境変数を指定せずそのまま実行できる。
 
-Googleドライブのフォルダ構成が変わるとパスが壊れる（実際に2度詰まった）。
-見つからないときは `find "/g/マイドライブ" -iname "AuthKey_*"` で探し直す。
+**鍵の保管は1Passwordに移行済み**（以前はGoogleドライブに置いていたが、フォルダ構成が
+変わるたびにパスが壊れて2度詰まった）。ビルド用の鍵は
+`op://release-secrets/app-store-connect-api-key` にあり、`tool/asc_key.py` が読む。
 
 ## まだ取れないもの
 

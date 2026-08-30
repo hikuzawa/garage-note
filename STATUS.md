@@ -172,10 +172,16 @@ python tool/check_review_status.py
 python tool/check_testflight.py
 ```
 
-どちらも `G:\マイドライブ\01_仕事・事業\事業\dev\document\appledeveloper\AuthKey_RQCLN4L44P.p8`
-を鍵として使う（パスがコード内にデフォルト値として入っている。**Googleドライブのフォルダが
-また再編成されたら `find "/g/マイドライブ" -iname "AuthKey_*"` で探し直してパスを更新すること**、
-実際に一度このパスが変わって詰まった）。
+どちらも `RQCLN4L44P` の鍵を使う。**保管は1Passwordに移行済み**
+（`op://release-secrets/app-store-connect-api-key`。`tool/asc_key.py` が読む）。
+以前はGoogleドライブの絶対パスを直接持っていたが、フォルダが再編成されるたびに
+壊れて実際に詰まったため、そうしなくなった。
+
+**売上・インストール数を取るときは鍵が違う**（Finance権限の `B45992L675`）。
+取り違えても `/v1/apps` などは200を返すので気づきにくい。[`ANALYTICS.md`](ANALYTICS.md) を参照。
+
+クラウド（Claude Code on the web）では1Passwordに到達できないので、環境変数で渡す。
+[`AGENTS.md`](AGENTS.md) の「クラウドでの開発」を参照。
 
 Windows/Git BashのコンソールがUTF-8でないと、スクリプトの日本語出力が文字化けすることがある
 （実害はない。文字化けしていても中身のステータス文字列 `WAITING_FOR_REVIEW` 等は英語なので読める）。
