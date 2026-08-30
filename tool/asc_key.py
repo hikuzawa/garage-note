@@ -11,17 +11,30 @@
   3. 環境変数 ASC_KEY_PATH で指定されたファイル
   4. 既知の場所にある .p8（最後の手段。いずれ消す）
 
+クラウド環境（Codespaces など）で 2 を使うには、`op` を入れたうえで
+環境変数 OP_SERVICE_ACCOUNT_TOKEN を渡す。渡せないなら 1 を使う。
+
 鍵の中身は返すだけで、表示・保存はしない。
 """
 import os
+import shutil
 import subprocess
 
 OP_REF = "op://release-secrets/app-store-connect-api-key"
 
-# 1Password CLI と、認証ダイアログを出さないためのトークン。
+# 1Password CLI の場所。
+#
+# **PATH から探すのを先にする。** WinGet の絶対パスを決め打ちにしていると、
+# Linux のクラウド環境（Codespaces など）で必ず見つからず、黙って
+# 「1Passwordが使えない」扱いになる。op はサービスアカウントトークンさえ
+# あればどこでも動くので、場所の決め打ちだけが障害だった。
+_OP = shutil.which("op") or os.path.join(
+    os.environ.get("LOCALAPPDATA", ""), "Microsoft", "WinGet", "Links", "op.exe"
+)
+
+# 認証ダイアログを出さないためのトークン置き場（この端末用）。
+# クラウドでは環境変数 OP_SERVICE_ACCOUNT_TOKEN を直接渡す。
 # 詳しくは C:\Users\81801\.config\op\README.md
-_OP = os.path.join(os.environ.get("LOCALAPPDATA", ""),
-                   "Microsoft", "WinGet", "Links", "op.exe")
 _TOKEN_FILE = os.path.join(os.path.expanduser("~"), ".config", "op", "local-dev-token")
 
 # 移行前に使っていた場所。まだ残っている環境のための保険。
