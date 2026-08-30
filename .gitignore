@@ -51,3 +51,6 @@ app.*.map.json
 
 # 生成コード（*.g.dart）は意図的にコミットする。
 # CI でのビルド時間を短縮でき、スキーマ変更の差分がレビューできるため。
+
+# 個人の Claude Code 設定（プラグインなど）。共有するのは settings.json のみ。
+.claude/settings.local.json
