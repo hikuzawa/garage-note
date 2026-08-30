@@ -29,9 +29,17 @@ ARCHIVE="flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
 URL="https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/${ARCHIVE}"
 
 # 何度走っても壊れないように、既に同じバージョンが入っていれば取得しない。
+#
+# **判定には自前の目印を使う。** SDKの中の `version` ファイルを見ていたことが
+# あるが、**最近のFlutterにはこのファイルが無い**（`bin/cache/flutter.version.json`
+# に移った）。そのため判定が毎回外れ、導入済みでも1.5GBを取り直していた。
+# しかも「速く終わるはず」と思い込むと気づけない（実測して初めて分かった）。
+# 自前の目印なら、SDK側の都合が変わっても壊れない。
+MARKER="$FLUTTER_ROOT/.installed-flutter-version"
+
 if [ -x "$FLUTTER_ROOT/bin/flutter" ] && \
-   grep -qx "$FLUTTER_VERSION" "$FLUTTER_ROOT/version" 2>/dev/null; then
-  echo "Flutter $FLUTTER_VERSION は導入済み"
+   [ "$(cat "$MARKER" 2>/dev/null)" = "$FLUTTER_VERSION" ]; then
+  echo "Flutter $FLUTTER_VERSION は導入済み（取得しない）"
 else
   echo "Flutter $FLUTTER_VERSION を取得している（1.5GBほど。1分ほどかかる）"
   rm -rf "$FLUTTER_ROOT"
@@ -41,6 +49,9 @@ else
   tar -xJf "$tmp/$ARCHIVE" -C "$tmp"
   mv "$tmp/flutter" "$FLUTTER_ROOT"
   rm -rf "$tmp"
+  # **取得しきってから目印を書く。** 途中で落ちた場合に「導入済み」と
+  # 誤認すると、壊れたSDKを使い続けることになる。
+  echo "$FLUTTER_VERSION" > "$MARKER"
 fi
 
 # **safe.directory を通しておく。** コンテナでは root で動くため、これが無いと

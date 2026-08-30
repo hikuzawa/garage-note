@@ -1,0 +1,53 @@
+name: App Store 状況の確認
+
+# 審査ステータスとTestFlightのビルド一覧を、GitHub Actions の上から確認する。
+#
+# **クラウド（Claude Code on the web / iOSアプリ）のコンテナからは
+# api.appstoreconnect.apple.com に到達できない**（ネットワークポリシーで
+# 403が返る。1Passwordと同じ理由）。手元のWindows機が使えない状態では
+# tool/check_review_status.py を直接叩けないので、ここで代わりに走らせる。
+#
+# 鍵は Secrets の ASC_PRIVATE_KEY（ビルド・配信・審査状況用の RQCLN4L44P）。
+# **売上・インストール数は権限が違う別の鍵が要る**ので、ここでは扱わない。
+
+on:
+  workflow_dispatch:
+
+env:
+  # 秘密ではない識別子。ios-testflight.yml と同じ値を使う。
+  ASC_KEY_ID: RQCLN4L44P
+  ASC_ISSUER_ID: 0d412083-c458-42d8-b76d-44cf17f8c9a0
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install "pyjwt>=2.8" "cryptography>=42"
+
+      - name: 鍵が登録されているか確かめる
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          if [ -z "${ASC_PRIVATE_KEY:-}" ]; then
+            echo "Secrets に ASC_PRIVATE_KEY が無い。" >&2
+            echo "Settings → Secrets and variables → Actions で登録する。" >&2
+            exit 1
+          fi
+
+      - name: 審査ステータス
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: python tool/check_review_status.py
+
+      - name: TestFlightに届いたビルド
+        # 前の段が落ちても、こちらは見る価値がある
+        if: always()
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: python tool/check_testflight.py

@@ -1,0 +1,55 @@
+name: CI
+
+# push のたびに解析とテストを走らせる。
+#
+# **クラウド（Claude Code on the web）から開発するために要る。** 手元の実機も
+# Windows機も使えない状態で作業するので、push した結果が正しいかを確かめる
+# 手段がこれしかない。
+#
+# iOSのビルド（ios-testflight.yml）とは別にしてある。あちらは macOS ランナーで
+# 10倍のぶんを消費するうえ手動実行のみなので、毎pushで回すものではない。
+# **あちらの挙動は一切変えていない。**
+
+on:
+  push:
+    # ドキュメントだけの変更で回しても得るものが無い（このリポジトリは
+    # STATUS.md の更新が多い）。
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+# 同じブランチに続けて push したとき、古い実行は打ち切る。
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # **バージョンは ios-testflight.yml から読む。** ここに数字を書くと
+      # 「CIは通ったのに配信ビルドで落ちる」というズレ方をする。
+      - name: Flutter のバージョンを決める
+        id: ver
+        run: |
+          v="$(sed -n 's/^ *FLUTTER_VERSION: *//p' .github/workflows/ios-testflight.yml | head -1)"
+          if [ -z "$v" ]; then
+            echo "ios-testflight.yml から FLUTTER_VERSION を読めなかった" >&2
+            exit 1
+          fi
+          echo "value=$v" >> "$GITHUB_OUTPUT"
+          echo "Flutter $v を使う"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.ver.outputs.value }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - run: flutter analyze
+
+      - run: flutter test

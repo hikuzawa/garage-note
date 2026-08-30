@@ -1,18 +1,23 @@
 # -*- coding: utf-8 -*-
 """App Store Connect の APIキーを取り出す。
 
-**1Password から読むのが本筋。** 以前はGoogleドライブ上の `.p8` を
-絶対パスで直接読んでいたが、フォルダを整理するたびにパスが壊れて
-`FileNotFoundError` になった（しかもエラーの日本語が文字化けして原因が分かりにくい）。
+**ビルド・配信・審査状況を見るための鍵**（`RQCLN4L44P`）を扱う。
+売上・インストール数は Finance 権限の別の鍵が要り、**この2本は交換できない**
+（取り違えても /v1/apps などは200を返すので気づきにくい。ANALYTICS.md 参照）。
 
 探す順番:
-  1. 環境変数 ASC_PRIVATE_KEY（CIはこれを使う）
-  2. 1Password の op://release-secrets/app-store-connect-api-key
+  1. 環境変数 ASC_PRIVATE_KEY（**クラウドとCIはこれ**）
+  2. 1Password の op://release-secrets/app-store-connect-api-key（**手元だけ**）
   3. 環境変数 ASC_KEY_PATH で指定されたファイル
-  4. 既知の場所にある .p8（最後の手段。いずれ消す）
 
-クラウド環境（Codespaces など）で 2 を使うには、`op` を入れたうえで
-環境変数 OP_SERVICE_ACCOUNT_TOKEN を渡す。渡せないなら 1 を使う。
+**環境変数を最優先にしてある。** クラウド（Claude Code on the web）からは
+1Passwordのドメインに到達できず、`op` を入れることすらできないため、
+2は必ず空振りする。1で渡すのが唯一の方法になる。
+
+**既知の場所にある .p8 を探す処理は持たない。** 以前はGoogleドライブ上の
+絶対パスを決め打ちしていたが、フォルダを整理するたびに壊れて
+`FileNotFoundError` になった（しかもエラーの日本語が文字化けして原因が分かりにくい）。
+ファイルから読みたいときは ASC_KEY_PATH で明示する。
 
 鍵の中身は返すだけで、表示・保存はしない。
 """
@@ -37,12 +42,6 @@ _OP = shutil.which("op") or os.path.join(
 # 詳しくは C:\Users\81801\.config\op\README.md
 _TOKEN_FILE = os.path.join(os.path.expanduser("~"), ".config", "op", "local-dev-token")
 
-# 移行前に使っていた場所。まだ残っている環境のための保険。
-_LEGACY_PATHS = [
-    r"G:\マイドライブ\01_仕事・事業\事業\dev\document\appledeveloper\AuthKey_RQCLN4L44P.p8",
-    os.path.join(os.path.expanduser("~"), ".appstoreconnect", "AuthKey_RQCLN4L44P.p8"),
-]
-
 
 def _op_read(field):
     """1Password から1項目読む。読めなければ None。"""
@@ -66,6 +65,29 @@ def _op_read(field):
     return value or None
 
 
+def _missing_message(missing):
+    """何をどこに設定すればよいかを具体的に出す。"""
+    return (
+        "App Store Connect のAPIキーを取り出せませんでした。\n"
+        f"  足りないもの: {', '.join(missing)}\n"
+        "\n"
+        "  【クラウド（Claude Code on the web）の場合】\n"
+        "  1Passwordには到達できないので、環境変数で渡すしかない。\n"
+        "  claude.ai/code の環境設定に次を登録する:\n"
+        "    ASC_PRIVATE_KEY … .p8 の中身をそのまま（-----BEGIN PRIVATE KEY----- から）\n"
+        "    ASC_KEY_ID      … ビルド・配信・審査状況用のキーID\n"
+        "    ASC_ISSUER_ID   … Issuer ID\n"
+        "  値は 1Password の release-secrets Vault からコピーする。\n"
+        "\n"
+        "  【手元（Windows）の場合】\n"
+        f"  1Password の {OP_REF} が読めるか確認する。\n"
+        f"    op read {OP_REF}/private_key\n"
+        "  認証が要るなら .config/op/README.md を見る。\n"
+        "\n"
+        "  ファイルから読ませたいときは ASC_KEY_PATH に .p8 のパスを指定する。"
+    )
+
+
 def load():
     """(private_key, key_id, issuer_id) を返す。見つからなければ例外。"""
     key_id = os.environ.get("ASC_KEY_ID") or _op_read("key_id")
@@ -79,31 +101,24 @@ def load():
         source = "1Password"
 
     if not private_key:
-        candidates = []
-        if os.environ.get("ASC_KEY_PATH"):
-            candidates.append(os.environ["ASC_KEY_PATH"])
-        candidates += _LEGACY_PATHS
-        for path in candidates:
-            if path and os.path.isfile(path):
-                with open(path, encoding="utf-8") as f:
-                    private_key = f.read()
-                source = path
-                break
+        path = os.environ.get("ASC_KEY_PATH")
+        if path and os.path.isfile(path):
+            with open(path, encoding="utf-8") as f:
+                private_key = f.read()
+            source = path
 
+    missing = []
     if not private_key:
-        raise SystemExit(
-            "App Store Connect のAPIキーを取り出せませんでした。\n"
-            f"  1Password: {OP_REF}/private_key が読めるか確認する\n"
-            "  （op read で試す。認証が要るなら .config/op/README.md を見る）\n"
-            "  または環境変数 ASC_PRIVATE_KEY / ASC_KEY_PATH を指定する。"
-        )
+        missing.append("ASC_PRIVATE_KEY")
+    if not key_id:
+        missing.append("ASC_KEY_ID")
+    if not issuer_id:
+        missing.append("ASC_ISSUER_ID")
 
-    if not key_id or not issuer_id:
-        raise SystemExit(
-            "Key ID / Issuer ID を取り出せませんでした。\n"
-            f"  1Password: {OP_REF} の key_id / issuer_id を確認する\n"
-            "  または環境変数 ASC_KEY_ID / ASC_ISSUER_ID を指定する。"
-        )
+    # **空のまま先に進まない。** 空文字で通すと、ずっと後になって
+    # 「401が返る」「署名できない」という分かりにくい形で失敗する。
+    if missing:
+        raise SystemExit(_missing_message(missing))
 
     # どこから読んだかだけ出す（鍵そのものは出さない）
     print(f"[APIキー: {source} から読み込み / Key ID {key_id}]")

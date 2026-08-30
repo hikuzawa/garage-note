@@ -26,6 +26,13 @@ gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main   # ビ�
 
 リリース後の改善サイクル（何を見て何を判断するか）は [`ANALYTICS.md`](ANALYTICS.md) にある。
 
+**push すると CI（`.github/workflows/ci.yml`）が `flutter analyze` と `flutter test` を回す。**
+手元の機械が使えないクラウドからの作業では、これが唯一の確認手段になる。
+
+**クラウド（Claude Code on the web / iOSアプリ）から作業するときは、上のコマンドのうち
+`gh` が使えない**（GitHubの操作はMCPのツール経由）。鍵の渡し方を含め、
+[`AGENTS.md`](AGENTS.md) の「クラウドでの開発」を先に読むこと。
+
 **`flutter test` を強制終了すると `sqlite3.dll` がロックされて次のビルドが必ず失敗する。**
 「Flutter failed to delete file」が出たら `taskkill //F //IM flutter_tester.exe` で解消する
 （詳細は `C:\dev\AGENTS.md`）。
@@ -195,6 +202,11 @@ python tool/check_review_status.py
 # TestFlightに届いているビルド一覧
 python tool/check_testflight.py
 ```
+
+**クラウド（Claude Code on the web）からはこの2つを直接叩けない。**
+`api.appstoreconnect.apple.com` がネットワークポリシーで塞がれているため。
+代わりに GitHub Actions の「App Store 状況の確認」ワークフロー
+（`.github/workflows/asc-status.yml`）を手動実行すると、同じ出力が実行ログで読める。
 
 どちらも `RQCLN4L44P` の鍵を使う。**保管は1Passwordに移行済み**
 （`op://release-secrets/app-store-connect-api-key`。`tool/asc_key.py` が読む）。

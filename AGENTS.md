@@ -255,12 +255,33 @@ gh run view <run-id> --repo hikuzawa/garage-note --log-failed  # 失敗の原因
 **バージョンは `.github/workflows/ios-testflight.yml` の `FLUTTER_VERSION` から読む。**
 フック側に数字を書くとCIだけ上げたときに黙ってズレるので、そうしていない。
 
-取得から `pub get` まで1分半ほどかかる（1.5GB）。フックは同期実行なので、その間セッションは始まらない。
-待ちが気になるなら `{"async": true}` に変えられるが、**テストを打とうとした時点で
-まだ入っていない、という事故が起きうる**ので既定は同期にしてある。
+取得から `pub get` まで75秒ほどかかる（1.5GB、実測）。フックは同期実行なので、
+その間セッションは始まらない。待ちが気になるなら `{"async": true}` に変えられるが、
+**テストを打とうとした時点でまだ入っていない、という事故が起きうる**ので既定は同期。
+
+**「導入済みなら取得しない」の判定は自前の目印ファイルで行っている**
+（`$FLUTTER_ROOT/.installed-flutter-version`）。最初はSDK内の `version` ファイルを
+見ていたが、**最近のFlutterにはこのファイルが無く**（`bin/cache/flutter.version.json`
+に移った）、判定が毎回外れて1.5GBを取り直していた。**速く終わっているつもりで
+実際には毎回ダウンロードしていた**、という壊れ方をする。時間を実測して初めて気づいた。
 
 導入後は手元と同じに動く。`flutter analyze` は `No issues found!`、
 `flutter test` は195件すべて通ることを確認済み（12秒）。
+
+### できること（実測値つき）
+
+| できること | 実測 |
+|:---|:---|
+| `flutter analyze` | 通る（16秒） |
+| `flutter test` | 通る（195件・12秒） |
+| `dart run build_runner build`（Driftのコード生成） | 動く |
+| コードの実装・リファクタ | 手元と同じ |
+| `flutter build web` | 通る（1分） |
+| CI（GitHub Actions）の起動と実行ログの確認 | MCPのツール経由でできる |
+
+**`flutter build web` が通ることと、アプリがWebで動くことは別。**
+BLE・課金・広告のプラグインはiOS向けなので、Webでビルドできても
+それらの画面は動かない。**コンパイルが通るかの確認以上の意味は無い。**
 
 ### できないこと
 
@@ -271,6 +292,19 @@ gh run view <run-id> --repo hikuzawa/garage-note --log-failed  # 失敗の原因
   （このワークフローはクラウドのセッションからも起動できる）
 - **`gh` コマンド**。入っていない。GitHub の操作（Actions の起動、実行ログ、PR）は
   MCPのツール経由で行う。できることは同じ
+
+### push すると CI が回る
+
+`.github/workflows/ci.yml` が push のたびに `flutter analyze` と `flutter test` を
+走らせる（ubuntuランナー）。**手元の機械が使えない状態で、push したものが
+壊れていないかを確かめる唯一の手段**なので消さないこと。
+
+- `.md` だけの変更では回らない（このリポジトリはSTATUS.mdの更新が多い）
+- 同じブランチに続けて push すると古い実行は打ち切る
+- Flutterのバージョンは `ios-testflight.yml` の `FLUTTER_VERSION` から読む。
+  ここでも数字を二重に持たない
+- **iOSビルド（`ios-testflight.yml`）は今までどおり手動実行のみ。** あちらは
+  macOSランナーで10倍のぶんを消費するので、毎pushで回すものではない
 
 ### App Store Connect の鍵は 1Password から読めない
 
@@ -297,6 +331,26 @@ gh run view <run-id> --repo hikuzawa/garage-note --log-failed  # 失敗の原因
 **2本は交換できない**。しかも `/v1/apps` などはどちらの鍵でも200を返すので、
 取り違えても本番のエンドポイントを叩くまで気づけない。詳しくは
 [`ANALYTICS.md`](ANALYTICS.md) の「APIキーの使い分け」を見ること。
+
+**しかも、環境変数を登録しても審査ステータスはクラウドから引けない。**
+`api.appstoreconnect.apple.com` 自体がネットワークポリシーで塞がれている
+（1Passwordと同じく403）。**鍵の問題ではないので、鍵を直しても解決しない。**
+
+代わりに `.github/workflows/asc-status.yml` を手動実行する。GitHub Actions の
+ランナーからは到達でき、鍵も Secrets に登録済みなので、`check_review_status.py` と
+`check_testflight.py` の出力をそのまま実行ログで読める。クラウドのセッションからも
+携帯からも起動できる。
+
+環境変数の登録が無駄になるわけではない。**将来 `api.appstoreconnect.apple.com` を
+許可リストに足せば**、スクリプトをそのまま直接叩けるようになる。
+
+`asc_key.py` の探す順番は **環境変数 → 1Password → `ASC_KEY_PATH`** の3つだけ。
+**「よくある場所の .p8 を勝手に探す」処理は持たせていない。** 以前は
+Googleドライブ上の絶対パスを決め打ちしていたが、フォルダを整理するたびに壊れた。
+ファイルから読ませたいときは `ASC_KEY_PATH` で明示する。
+
+見つからないときは**空のまま進まずにその場で止まり**、クラウド用・手元用それぞれの
+設定方法を出す。空文字で通すと、ずっと後で「401が返る」という分かりにくい形で失敗する。
 
 ### PyJWT が panic する（クラウド固有）
 
