@@ -202,7 +202,8 @@ class _DeviceList extends ConsumerWidget {
                 icon: Icons.bluetooth_searching,
                 title: 'まだ見つかりません',
                 message: 'アダプタの電源が入っているか確認してください。'
-                    '車のキーをONにすると起動するタイプもあります。',
+                    '車のキーをONにすると起動するタイプもあります。'
+                    '一度つないだアダプタは、見つからなくても一覧の先頭から選べます。',
               )
             : ListView.separated(
                 itemCount: devices.length,

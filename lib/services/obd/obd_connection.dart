@@ -181,8 +181,22 @@ class ObdConnection {
   }
 
   /// 予約を取り消す。切断すると保留中の接続要求も消える。
+  ///
+  /// **手動で探す前には必ず呼ぶこと。** 予約が成立して iOS がアダプタを
+  /// 掴んだままだと、**アダプタは広告を止めるのでスキャンに出てこない。**
+  /// 実際、これで「接続しているのに見つかりません」になった。
   static Future<void> cancelAutoConnect(String deviceId) =>
       _safeDisconnect(deviceId);
+
+  /// すでに接続済みか。予約が成立している場合を見分けるために使う。
+  static Future<bool> isConnected(String deviceId) async {
+    try {
+      return await UniversalBle.getConnectionState(deviceId) ==
+          BleConnectionState.connected;
+    } on Object {
+      return false;
+    }
+  }
 
   /// 指定した機器の接続状態の変化。予約が成立したことを知るために使う。
   ///

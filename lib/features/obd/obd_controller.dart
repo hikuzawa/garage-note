@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:universal_ble/universal_ble.dart';
 
@@ -134,16 +135,66 @@ class ObdController extends Notifier<ObdState> {
       return;
     }
 
-    state = const ObdScanning([]);
+    final settings = ref.read(settingsProvider);
+    final knownId = settings.obdLastDeviceId;
+
+    // 覚えているアダプタに既につながっているなら、探す必要はない。
+    if (knownId != null && await ObdConnection.isConnected(knownId)) {
+      await _establish(
+        knownId,
+        settings.obdLastDeviceName ?? '前回のアダプタ',
+        isAutomatic: false,
+        alreadyConnected: true,
+      );
+      return;
+    }
+
+    // **予約を解除してから探す。** 予約が成立して iOS がアダプタを掴んだままだと、
+    // アダプタは広告を止めるのでスキャンに出てこない。実際にこれで
+    // 「接続しているのに見つかりません」になった。
+    await _releaseArm();
+
+    // 覚えているアダプタは、広告が出ていなくても一覧の先頭に置く。
+    // ID から直接つなげるので、見つからなくても選べば繋がる。
+    final known = <BleDevice>[
+      if (knownId != null)
+        BleDevice(
+          deviceId: knownId,
+          name: settings.obdLastDeviceName ?? '前回のアダプタ',
+        ),
+    ];
+
+    state = ObdScanning(known);
     await _scanSub?.cancel();
     _scanSub = ObdConnection.scan().listen(
       (devices) {
-        if (state is ObdScanning) state = ObdScanning(devices);
+        if (state is! ObdScanning) return;
+        state = ObdScanning(mergeKnown(known, devices));
       },
       onError: (Object e) {
         state = ObdDisconnected(e is ObdException ? e.message : '$e');
       },
     );
+  }
+
+  /// 覚えているアダプタを先頭に、見つかった機器を続ける。
+  ///
+  /// 同じ機器が広告を出していれば重複するので、ID で取り除く。
+  @visibleForTesting
+  static List<BleDevice> mergeKnown(
+    List<BleDevice> known,
+    List<BleDevice> found,
+  ) {
+    final knownIds = known.map((d) => d.deviceId).toSet();
+    return [...known, ...found.where((d) => !knownIds.contains(d.deviceId))];
+  }
+
+  /// 自動接続の予約を解除する。
+  Future<void> _releaseArm() async {
+    await _armedSub?.cancel();
+    _armedSub = null;
+    final deviceId = ref.read(settingsProvider).obdLastDeviceId;
+    if (deviceId != null) await ObdConnection.cancelAutoConnect(deviceId);
   }
 
   Future<void> stopScan() async {
@@ -167,10 +218,14 @@ class ObdController extends Notifier<ObdState> {
     if (!settings.obdAutoConnect || deviceId == null) return;
     if (!await ObdConnection.isBluetoothReady()) return;
 
+    // 予約が既に成立していることがある。その場合に接続要求を出し直すと
+    // 二重になるので、初期化だけ行う。
+    final connected = await ObdConnection.isConnected(deviceId);
     await _establish(
       deviceId,
       settings.obdLastDeviceName ?? '前回のアダプタ',
       isAutomatic: true,
+      alreadyConnected: connected,
     );
   }
 
@@ -525,11 +580,7 @@ class ObdController extends Notifier<ObdState> {
     _disconnectedByUser = true;
     _reconnectTimer?.cancel();
     _reconnectAttempts = 0;
-    await _armedSub?.cancel();
-    _armedSub = null;
-
-    final deviceId = ref.read(settingsProvider).obdLastDeviceId;
-    if (deviceId != null) await ObdConnection.cancelAutoConnect(deviceId);
+    await _releaseArm();
 
     final conn = _conn;
     _conn = null;

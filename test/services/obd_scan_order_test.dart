@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:garage_note/features/obd/obd_controller.dart';
 import 'package:garage_note/services/obd/obd_connection.dart';
 import 'package:universal_ble/universal_ble.dart';
 
@@ -42,6 +43,36 @@ void main() {
       ObdConnection.sortBySignal(devices, {'far': -90, 'near': -40});
 
       expect(devices.map((d) => d.deviceId), ['far', 'near']);
+    });
+  });
+
+  group('覚えているアダプタの扱い', () {
+    // 一度つないだアダプタに iOS が接続したままだと、そのアダプタは
+    // 広告を止めるのでスキャンに出てこない。実際にこれで
+    // 「接続しているのに見つかりません」になったので、常に選べるようにする。
+    test('広告が出ていなくても一覧の先頭に残る', () {
+      final known = [_device('saved', 'MY OBD')];
+      final found = [_device('other', 'OTHER')];
+
+      final merged = ObdController.mergeKnown(known, found);
+
+      expect(merged.first.deviceId, 'saved');
+      expect(merged.map((d) => d.deviceId), ['saved', 'other']);
+    });
+
+    test('同じアダプタが広告を出していても二重に並べない', () {
+      final known = [_device('saved', 'MY OBD')];
+      final found = [_device('saved', 'MY OBD'), _device('other', 'OTHER')];
+
+      final merged = ObdController.mergeKnown(known, found);
+
+      expect(merged.length, 2);
+      expect(merged.where((d) => d.deviceId == 'saved').length, 1);
+    });
+
+    test('覚えているアダプタが無ければ見つかったものだけ', () {
+      final merged = ObdController.mergeKnown(const [], [_device('a', 'A')]);
+      expect(merged.map((d) => d.deviceId), ['a']);
     });
   });
 }
