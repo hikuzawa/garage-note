@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:rxdart/rxdart.dart';
 
 import '../data/database/database.dart';
 import '../data/repositories/cost_repository.dart';
@@ -13,10 +14,13 @@ import '../data/repositories/legal_event_repository.dart';
 import '../data/repositories/maintenance_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/vehicle_repository.dart';
+import '../domain/models/kuruma_karte_catalog.dart';
 import '../domain/models/vehicle_catalog.dart';
 import '../domain/services/fuel_economy_calculator.dart';
+import '../domain/services/pace_estimator.dart';
 import '../services/purchases/pro_purchase_service.dart';
 import '../services/review_prompt_service.dart';
+import '../services/vehicle_icon_service.dart';
 
 /// 無料版で登録できる車両の上限。Proで解放される。
 const freeVehicleLimit = 2;
@@ -184,6 +188,65 @@ final vehicleCatalogProvider = FutureProvider<VehicleCatalog>((ref) async {
   );
   return VehicleCatalog.parse(source);
 });
+
+/// 姉妹Web「クルマ点検カルテ（kuruma-karte.pages.dev）」の50型式データ。
+final kurumaKarteCatalogProvider = FutureProvider<KurumaKarteCatalog>((
+  ref,
+) async {
+  final source = await rootBundle.loadString(
+    'assets/catalog/kuruma_karte_50.json',
+  );
+  return KurumaKarteCatalog.parse(source);
+});
+
+/// 車両ごとの走行ペース（月間 km 算出用）。
+final vehiclePaceProvider = StreamProvider.family<PaceEstimate, String>((
+  ref,
+  vehicleId,
+) {
+  final db = ref.watch(databaseProvider);
+  return Rx.combineLatest2(
+    db.vehicleDao.watchById(vehicleId),
+    db.odometerDao.watchByVehicle(vehicleId),
+    (Vehicle? vehicle, List<OdometerReading> readings) {
+      if (vehicle == null) {
+        return const PaceEstimate(
+          kmPerDay: PaceEstimator.defaultKmPerYear / 365.25,
+          source: PaceSource.fallbackDefault,
+        );
+      }
+      return PaceEstimator.estimate(
+        readings: readings
+            .map(
+              (r) => OdometerPoint(
+                recordedAt: r.recordedAt,
+                odometerKm: r.odometerKm,
+              ),
+            )
+            .toList(),
+        now: DateTime.now(),
+        purchaseDate: vehicle.purchaseDate,
+        purchaseOdometerKm: vehicle.purchaseOdometerKm,
+        currentOdometerKm: vehicle.currentOdometerKm,
+      );
+    },
+  );
+});
+
+/// 点検カルテの重点確認ポイントのチェック状態。
+final kurumaKarteCheckedProvider = StreamProvider.family<Set<String>, String>(
+  (ref, vehicleId) =>
+      ref.watch(settingsRepositoryProvider).watchKurumaKarteChecked(vehicleId),
+);
+
+/// 愛車アイコンの表示形状（未設定時は角丸スクエア）。
+final vehicleIconShapeProvider =
+    StreamProvider.family<VehicleIconShape, String>(
+      (ref, vehicleId) => ref
+          .watch(settingsRepositoryProvider)
+          .watchVehicleIconShape(vehicleId)
+          .map(VehicleIconShape.fromName),
+    );
 
 // --- 車両 -------------------------------------------------------------------
 

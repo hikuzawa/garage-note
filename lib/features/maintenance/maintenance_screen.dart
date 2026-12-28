@@ -7,57 +7,87 @@ import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
+import '../../data/repositories/legal_event_repository.dart';
 import '../../data/repositories/maintenance_repository.dart';
+import '../../domain/services/maintenance_predictor.dart';
 import '../parts/parts_link_action.dart';
 import '../shared/widgets.dart';
 import 'part_presets_screen.dart';
 
-class MaintenanceScreen extends ConsumerWidget {
+enum _MaintenanceTab { itemsAndLegal, records }
+
+class MaintenanceScreen extends ConsumerStatefulWidget {
   const MaintenanceScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MaintenanceScreen> createState() => _MaintenanceScreenState();
+}
+
+class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen> {
+  _MaintenanceTab _tab = _MaintenanceTab.itemsAndLegal;
+
+  @override
+  Widget build(BuildContext context) {
     final vehicle = ref.watch(currentVehicleProvider);
 
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const VehicleSelector(),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: '消耗品'),
-              Tab(text: '整備記録'),
-            ],
-          ),
-          actions: [
-            if (vehicle != null)
-              IconButton(
-                tooltip: '消耗品の設定',
-                icon: const Icon(Icons.tune),
-                onPressed: () => context.push(Routes.maintenanceItems),
-              ),
-          ],
-        ),
-        floatingActionButton: vehicle == null
-            ? null
-            : FloatingActionButton.extended(
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 14,
+        title: const VehicleSelector(),
+        actions: [
+          if (vehicle != null) ...[
+            IconButton(
+              tooltip: '消耗品の設定',
+              icon: const Icon(Icons.tune_rounded, size: 22),
+              onPressed: () => context.push(Routes.maintenanceItems),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: FilledButton.icon(
                 onPressed: () => context.push(Routes.maintenanceRecordNew),
-                icon: const Icon(Icons.add),
+                icon: const Icon(Icons.add_rounded, size: 17),
                 label: const Text('整備を記録'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-        body: vehicle == null
-            ? const EmptyState(
-                icon: Icons.build_outlined,
-                title: '車両を登録すると管理できます',
-              )
-            : TabBarView(
-                children: [
-                  _ItemsTab(vehicle: vehicle),
-                  _RecordsTab(vehicle: vehicle),
-                ],
-              ),
+            ),
+          ],
+        ],
       ),
+      body: vehicle == null
+          ? const EmptyState(
+              icon: Icons.build_outlined,
+              title: '車両を登録すると管理できます',
+            )
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                  child: AppSegmentedControl<_MaintenanceTab>(
+                    segments: const [
+                      (_MaintenanceTab.itemsAndLegal, '消耗品・法定'),
+                      (_MaintenanceTab.records, '整備履歴'),
+                    ],
+                    selected: _tab,
+                    onSelected: (v) => setState(() => _tab = v),
+                  ),
+                ),
+                Expanded(
+                  child: _tab == _MaintenanceTab.itemsAndLegal
+                      ? _ItemsTab(vehicle: vehicle)
+                      : _RecordsTab(vehicle: vehicle),
+                ),
+              ],
+            ),
     );
   }
 }
@@ -68,39 +98,68 @@ class _ItemsTab extends ConsumerWidget {
   final Vehicle vehicle;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => AsyncBuilder(
-    value: ref.watch(maintenanceItemViewsProvider(vehicle.id)),
-    builder: (views) {
-      if (views.isEmpty) {
-        return EmptyState(
-          icon: Icons.build_outlined,
-          title: '管理する消耗品がありません',
-          action: FilledButton.icon(
-            onPressed: () => context.push(Routes.maintenanceItems),
-            icon: const Icon(Icons.tune),
-            label: const Text('消耗品を設定する'),
-          ),
-        );
-      }
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = context.surfaces;
+    final pace = ref.watch(vehiclePaceProvider(vehicle.id)).value;
+    final events = ref.watch(legalEventsProvider(vehicle.id)).value ?? const [];
 
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-        children: [
-          for (final view in views)
-            _ItemCard(vehicle: vehicle, view: view),
-          const SizedBox(height: 8),
-          Text(
-            '交換間隔は一般的な目安です。'
-            'メーカーの整備手帳に記載がある場合はそちらを優先してください。',
-            style: context.texts.bodySmall?.copyWith(
-              color: context.colors.onSurfaceVariant,
+    return AsyncBuilder(
+      value: ref.watch(maintenanceItemViewsProvider(vehicle.id)),
+      builder: (views) {
+        if (views.isEmpty && events.isEmpty) {
+          return EmptyState(
+            icon: Icons.build_outlined,
+            title: '管理する消耗品がありません',
+            action: FilledButton.icon(
+              onPressed: () => context.push(Routes.maintenanceItems),
+              icon: const Icon(Icons.tune),
+              label: const Text('消耗品を設定する'),
             ),
-          ),
-          const AffiliateDisclosure(),
-        ],
-      );
-    },
-  );
+          );
+        }
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '消耗品交換予測（走行ペース連動）',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: s.textPrimary,
+                    ),
+                  ),
+                ),
+                if (pace != null)
+                  Text(
+                    '月間 ${pace.kmPerMonth.round()} km 算出',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: s.textSecondary,
+                    ).tabular,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            for (final view in views) _ItemCard(vehicle: vehicle, view: view),
+            if (events.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              _LegalEventsSection(events: events),
+            ],
+            const SizedBox(height: 12),
+            Text(
+              '交換間隔は一般的な目安です。メーカーの整備手帳に記載がある場合はそちらを優先してください。',
+              style: TextStyle(fontSize: 11.5, color: s.textSecondary),
+            ),
+            const AffiliateDisclosure(),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class _ItemCard extends ConsumerWidget {
@@ -111,13 +170,14 @@ class _ItemCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = context.surfaces;
     final forecast = view.forecast;
     final item = view.item;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -126,49 +186,28 @@ class _ItemCard extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     view.displayName,
-                    style: context.texts.titleMedium?.copyWith(
+                    style: TextStyle(
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
+                      color: s.textPrimary,
                     ),
                   ),
                 ),
-                StatusChip(status: view.status),
+                const SizedBox(width: 8),
+                StatusChip(status: view.status, compact: true),
               ],
             ),
-            const SizedBox(height: 6),
-            _remainingLine(context),
-            if (forecast.effectiveDueDate != null)
-              Text(
-                forecast.isRoughEstimate
-                    ? '予測：${Fmt.date(forecast.effectiveDueDate)}頃（記録が少ないため概算）'
-                    : '予測：${Fmt.date(forecast.effectiveDueDate)}頃',
-                style: context.texts.bodySmall?.copyWith(
-                  color: context.colors.onSurfaceVariant,
-                ),
-              ),
-            Text(
-              _lastReplacedText(item),
-              style: context.texts.bodySmall?.copyWith(
-                color: context.colors.onSurfaceVariant,
-              ),
-            ),
+            const SizedBox(height: 10),
+            _buildProgressSection(context, forecast),
             _PreferredPartLine(item: item),
-            if (forecast.progress != null) ...[
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: forecast.progress!.clamp(0.0, 1.0),
-                  minHeight: 6,
-                  backgroundColor: context.colors.surfaceContainerHighest,
-                  color: context.statusColors.forStatus(view.status),
-                ),
-              ),
-            ],
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
               children: [
-                TextButton(
+                OutlinedButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => PartPresetsScreen(
@@ -178,20 +217,34 @@ class _ItemCard extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  child: const Text('使う部品'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    foregroundColor: s.textPrimary,
+                    textStyle: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  child: const Text('型番を見る'),
                 ),
-                const SizedBox(width: 4),
-                if (forecast.shouldSuggestParts) ...[
+                if (forecast.shouldSuggestParts)
                   PartsLinkButton(
                     vehicle: vehicle,
                     category: item.category,
                     customName: item.customName,
                     dense: true,
                   ),
-                  const SizedBox(width: 8),
-                ],
                 FilledButton(
                   onPressed: () => _markReplaced(context, ref),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    textStyle: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   child: const Text('交換した'),
                 ),
               ],
@@ -202,47 +255,109 @@ class _ItemCard extends ConsumerWidget {
     );
   }
 
-  Widget _remainingLine(BuildContext context) {
-    final forecast = view.forecast;
-
+  Widget _buildProgressSection(
+    BuildContext context,
+    MaintenanceForecast forecast,
+  ) {
+    final s = context.surfaces;
     if (view.status == MaintenanceStatus.unknown) {
       return Text(
         '前回の交換を登録すると、次回の時期がわかります',
-        style: context.texts.bodyMedium,
+        style: TextStyle(fontSize: 12.5, color: s.textSecondary),
       );
     }
     if (view.status == MaintenanceStatus.noSchedule) {
       return Text(
         '交換間隔が未設定です（記録のみ）',
-        style: context.texts.bodyMedium?.copyWith(
-          color: context.colors.onSurfaceVariant,
+        style: TextStyle(fontSize: 12.5, color: s.textSecondary),
+      );
+    }
+
+    final bars = <Widget>[];
+    if (forecast.progressKm != null && forecast.remainingKm != null) {
+      final kmColor = _barColor(
+        context,
+        progress: forecast.progressKm!,
+        remainingKm: forecast.remainingKm,
+      );
+      final intervalStr = forecast.intervalKm == null
+          ? ''
+          : ' / ${Fmt.distance(forecast.intervalKm)}';
+      bars.add(
+        DualMetricProgressBar(
+          label: '走行距離',
+          valueText: '${Fmt.remainingDistance(forecast.remainingKm)}$intervalStr',
+          progress: forecast.progressKm!,
+          color: kmColor,
         ),
       );
     }
 
-    final parts = <String>[
-      if (forecast.remainingKm != null)
-        Fmt.remainingDistance(forecast.remainingKm),
-      if (forecast.remainingDays != null)
-        Fmt.remainingDays(forecast.remainingDays),
-    ];
+    if (forecast.progressTime != null && forecast.remainingTimeDays != null) {
+      final timeColor = _barColor(
+        context,
+        progress: forecast.progressTime!,
+        remainingDays: forecast.remainingTimeDays,
+      );
+      final intervalStr = forecast.intervalMonths == null
+          ? ''
+          : ' / ${forecast.intervalMonths}ヶ月';
+      bars.add(
+        DualMetricProgressBar(
+          label: '経過期間',
+          valueText:
+              '${Fmt.remainingDays(forecast.remainingTimeDays)}$intervalStr',
+          progress: forecast.progressTime!,
+          color: timeColor,
+          caption: view.item.lastReplacedDate == null
+              ? null
+              : '前回 ${Fmt.date(view.item.lastReplacedDate)}',
+        ),
+      );
+    }
 
-    return Text(
-      parts.join('  /  '),
-      style: context.texts.bodyLarge?.copyWith(
-        fontWeight: FontWeight.w600,
-        color: context.statusColors.forStatus(view.status),
-      ),
+    if (bars.isEmpty) {
+      final parts = <String>[
+        if (forecast.remainingKm != null)
+          Fmt.remainingDistance(forecast.remainingKm),
+        if (forecast.remainingDays != null)
+          Fmt.remainingDays(forecast.remainingDays),
+      ];
+      return Text(
+        parts.join(' / '),
+        style: TextStyle(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w700,
+          color: context.statusColors.forStatus(view.status),
+        ).tabular,
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < bars.length; i++) ...[
+          if (i > 0) const SizedBox(height: 10),
+          bars[i],
+        ],
+      ],
     );
   }
 
-  static String _lastReplacedText(MaintenanceItem item) {
-    if (item.lastReplacedDate == null &&
-        item.lastReplacedOdometerKm == null) {
-      return '前回：未記録';
+  Color _barColor(
+    BuildContext context, {
+    required double progress,
+    double? remainingKm,
+    int? remainingDays,
+  }) {
+    final st = context.statusColors;
+    if (progress >= 1.0) return st.overdue;
+    if ((remainingDays != null && remainingDays <= MaintenancePredictor.dueSoonDays) ||
+        (remainingKm != null && remainingKm <= MaintenancePredictor.dueSoonKm)) {
+      return st.dueSoon;
     }
-    return '前回：${Fmt.date(item.lastReplacedDate)}'
-        '${item.lastReplacedOdometerKm == null ? "" : " / ${Fmt.distance(item.lastReplacedOdometerKm)}"}';
+    if (progress >= MaintenancePredictor.cautionProgress) return st.caution;
+    return st.ok;
   }
 
   Future<void> _markReplaced(BuildContext context, WidgetRef ref) async {
@@ -260,7 +375,7 @@ class _ItemCard extends ConsumerWidget {
         .read(maintenanceRepositoryProvider)
         .markReplaced(
           itemId: view.item.id,
-          vehicleId: vehicle.id,
+          vehicleId: view.vehicleIdOrDefault(vehicle.id),
           date: result.date,
           odometerKm: result.odometerKm,
           cost: result.cost,
@@ -270,10 +385,120 @@ class _ItemCard extends ConsumerWidget {
   }
 }
 
-/// 第一候補に登録した部品を1行で見せる。
-///
-/// 交換時期が来たときに「で、どれ買うんだっけ」とならないよう、
-/// 一覧の時点で答えが見えている状態にする。
+extension on MaintenanceItemView {
+  String vehicleIdOrDefault(String fallback) =>
+      item.vehicleId.isEmpty ? fallback : item.vehicleId;
+}
+
+class _LegalEventsSection extends StatelessWidget {
+  const _LegalEventsSection({required this.events});
+
+  final List<LegalEventView> events;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '法定イベント（車検・点検・保険・税）',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: s.textPrimary,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => context.push(Routes.reminders),
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+              ),
+              child: const Text('編集 ›', style: TextStyle(fontSize: 12.5)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Card(
+          child: Column(
+            children: [
+              for (var i = 0; i < events.length; i++) ...[
+                if (i > 0) const Divider(indent: 14, endIndent: 14),
+                _LegalEventRow(view: events[i]),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _LegalEventRow extends StatelessWidget {
+  const _LegalEventRow({required this.view});
+
+  final LegalEventView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    final days = view.remainingDays;
+    final status = days == null
+        ? MaintenanceStatus.unknown
+        : days < 0
+        ? MaintenanceStatus.overdue
+        : days <= 30
+        ? MaintenanceStatus.dueSoon
+        : days <= 60
+        ? MaintenanceStatus.caution
+        : MaintenanceStatus.ok;
+
+    return InkWell(
+      onTap: () => context.push(Routes.reminders),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    view.displayName,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: s.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    view.event.dueDate == null
+                        ? '期限未設定'
+                        : '${Fmt.date(view.event.dueDate)}・${Fmt.remainingDays(days)}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: s.textSecondary,
+                    ).tabular,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            StatusChip(status: status, compact: true),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 第一候補に登録した部品を控えめなピル1行で見せる。
 class _PreferredPartLine extends ConsumerWidget {
   const _PreferredPartLine({required this.item});
 
@@ -281,6 +506,7 @@ class _PreferredPartLine extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = context.surfaces;
     final presets = ref.watch(partPresetsProvider(item.id)).value;
     if (presets == null || presets.isEmpty) return const SizedBox.shrink();
 
@@ -288,23 +514,34 @@ class _PreferredPartLine extends ConsumerWidget {
     final others = presets.length - 1;
 
     return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(
-        children: [
-          Icon(Icons.star, size: 14, color: context.colors.primary),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Text(
-              others > 0
-                  ? '${preferred.title}  ほか$others件'
-                  : preferred.title,
-              style: context.texts.bodySmall?.copyWith(
-                color: context.colors.onSurfaceVariant,
+      padding: const EdgeInsets.only(top: 10),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: s.canvas,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: s.border),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.star_rounded, size: 14, color: s.primary),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                others > 0
+                    ? '${preferred.title}  ほか$others件'
+                    : preferred.title,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: s.textPrimary,
+                ).tabular,
+                overflow: TextOverflow.ellipsis,
               ),
-              overflow: TextOverflow.ellipsis,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -326,7 +563,6 @@ class _ReplacementInput {
   final bool isDiy;
 }
 
-/// 「交換した」の入力シート。1タップに近い操作で終わるよう項目を絞る。
 class _ReplacementSheet extends StatefulWidget {
   const _ReplacementSheet({
     required this.title,
@@ -392,7 +628,7 @@ class _ReplacementSheetState extends State<_ReplacementSheet> {
               labelText: '交換日',
               suffixIcon: Icon(Icons.calendar_today, size: 18),
             ),
-            child: Text(Fmt.date(_date)),
+            child: Text(Fmt.date(_date), style: const TextStyle().tabular),
           ),
         ),
         const SizedBox(height: 16),
@@ -463,54 +699,90 @@ class _RecordsTab extends ConsumerWidget {
   final Vehicle vehicle;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => AsyncBuilder(
-    value: ref.watch(maintenanceRecordsProvider(vehicle.id)),
-    builder: (records) {
-      if (records.isEmpty) {
-        return EmptyState(
-          icon: Icons.receipt_long_outlined,
-          title: '整備の記録がありません',
-          message: 'オイル交換や修理の履歴を残しておくと、\n次の時期の判断に使えます。',
-          action: FilledButton.icon(
-            onPressed: () => context.push(Routes.maintenanceRecordNew),
-            icon: const Icon(Icons.add),
-            label: const Text('整備を記録する'),
-          ),
-        );
-      }
-
-      return ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-        itemCount: records.length,
-        itemBuilder: (context, index) {
-          final record = records[index];
-          return Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              onTap: () =>
-                  context.push(Routes.maintenanceRecordEdit(record.id)),
-              title: Text(record.title),
-              subtitle: Text(
-                '${Fmt.date(record.performedAt)} ・ '
-                '${Fmt.distance(record.odometerKm)}'
-                '${record.shopName == null ? "" : " ・ ${record.shopName}"}',
-              ),
-              trailing: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    Fmt.yen(record.cost),
-                    style: context.texts.titleSmall,
-                  ),
-                  if (record.isDiy)
-                    Text('DIY', style: context.texts.labelSmall),
-                ],
-              ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = context.surfaces;
+    return AsyncBuilder(
+      value: ref.watch(maintenanceRecordsProvider(vehicle.id)),
+      builder: (records) {
+        if (records.isEmpty) {
+          return EmptyState(
+            icon: Icons.receipt_long_outlined,
+            title: '整備の記録がありません',
+            message: 'オイル交換や修理の履歴を残しておくと、\n次の時期の判断に使えます。',
+            action: FilledButton.icon(
+              onPressed: () => context.push(Routes.maintenanceRecordNew),
+              icon: const Icon(Icons.add),
+              label: const Text('整備を記録する'),
             ),
           );
-        },
-      );
-    },
-  );
+        }
+
+        return ListView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+          itemCount: records.length,
+          itemBuilder: (context, index) {
+            final record = records[index];
+            return Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: ListTile(
+                onTap: () =>
+                    context.push(Routes.maintenanceRecordEdit(record.id)),
+                title: Text(
+                  record.title,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: s.textPrimary,
+                  ),
+                ),
+                subtitle: Text(
+                  '${Fmt.date(record.performedAt)} · '
+                  '${Fmt.distance(record.odometerKm)}'
+                  '${record.shopName == null ? '' : ' · ${record.shopName}'}',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: s.textSecondary,
+                  ).tabular,
+                ),
+                trailing: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      Fmt.yen(record.cost),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: s.textPrimary,
+                      ).tabular,
+                    ),
+                    if (record.isDiy)
+                      Container(
+                        margin: const EdgeInsets.only(top: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: s.primarySoft,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          'DIY',
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            color: s.primary,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 }

@@ -90,6 +90,8 @@ flutter:
   assets:
     # 車種カタログ。新型車が出たらこの JSON を更新して配信する。
     - assets/catalog/vehicle_catalog.json
+    # 姉妹Webサービス「クルマ点検カルテ（kuruma-karte.pages.dev）」の主要50型式データ。
+    - assets/catalog/kuruma_karte_50.json
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

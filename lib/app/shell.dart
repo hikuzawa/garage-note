@@ -1,49 +1,130 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// ボトムナビを持つ外枠。
+import 'theme.dart';
+
+/// Apple HIG 準拠のクリーンな iOS 風5タブボトムバー。
+/// Material 3 の楕円ピルインジケーターは使わず、1px 境界線とアイコン／文字色で表現する。
 class AppShell extends StatelessWidget {
   const AppShell({required this.shell, super.key});
 
   final StatefulNavigationShell shell;
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: shell,
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: shell.currentIndex,
-      onDestinationSelected: (index) => shell.goBranch(
-        index,
-        // 同じタブを再度タップしたら、そのタブの先頭に戻る。
-        initialLocation: index == shell.currentIndex,
-      ),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home),
-          label: 'ホーム',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.local_gas_station_outlined),
-          selectedIcon: Icon(Icons.local_gas_station),
-          label: '給油',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.build_outlined),
-          selectedIcon: Icon(Icons.build),
-          label: '整備',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.payments_outlined),
-          selectedIcon: Icon(Icons.payments),
-          label: 'コスト',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.settings_outlined),
-          selectedIcon: Icon(Icons.settings),
-          label: '設定',
-        ),
-      ],
+  static const _items = [
+    _NavItem(
+      icon: Icons.home_outlined,
+      selectedIcon: Icons.home_rounded,
+      label: 'ホーム',
     ),
-  );
+    _NavItem(
+      icon: Icons.local_gas_station_outlined,
+      selectedIcon: Icons.local_gas_station_rounded,
+      label: '給油',
+    ),
+    _NavItem(
+      icon: Icons.build_outlined,
+      selectedIcon: Icons.build_rounded,
+      label: '整備',
+    ),
+    _NavItem(
+      icon: Icons.account_balance_wallet_outlined,
+      selectedIcon: Icons.account_balance_wallet_rounded,
+      label: 'コスト',
+    ),
+    _NavItem(
+      icon: Icons.settings_outlined,
+      selectedIcon: Icons.settings_rounded,
+      label: '設定',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    return Scaffold(
+      body: shell,
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          color: s.tabBarBg,
+          border: Border(top: BorderSide(color: s.border)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 58,
+            child: Row(
+              children: [
+                for (var i = 0; i < _items.length; i++)
+                  Expanded(
+                    child: _TabButton(
+                      item: _items[i],
+                      selected: shell.currentIndex == i,
+                      onTap: () => shell.goBranch(
+                        i,
+                        // 同じタブを再度タップしたら、そのタブの先頭に戻る。
+                        initialLocation: i == shell.currentIndex,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem {
+  const _NavItem({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+  });
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+}
+
+class _TabButton extends StatelessWidget {
+  const _TabButton({
+    required this.item,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final _NavItem item;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    final color = selected ? s.primary : s.textSecondary;
+
+    return InkWell(
+      onTap: onTap,
+      splashColor: s.primary.withValues(alpha: 0.08),
+      highlightColor: Colors.transparent,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(selected ? item.selectedIcon : item.icon, size: 23, color: color),
+          const SizedBox(height: 2),
+          Text(
+            item.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: color,
+              height: 1.2,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

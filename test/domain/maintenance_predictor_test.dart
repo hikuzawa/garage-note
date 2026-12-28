@@ -227,5 +227,26 @@ void main() {
 
       expect(sorted.map((f) => f.planId), ['overdue', 'soon', 'fine']);
     });
+
+    test('デュアル進捗バー用の距離・期間フィールドが個別に算出される', () {
+      final result = forecast(
+        MaintenancePlan(
+          id: 'dual',
+          intervalKm: 5000,
+          intervalMonths: 6,
+          lastReplacedOdometerKm: 40000,
+          lastReplacedDate: DateTime(2026, 4, 1),
+        ),
+        currentOdometerKm: 43000,
+      );
+
+      expect(result.intervalKm, 5000);
+      expect(result.intervalMonths, 6);
+      expect(result.progressKm, closeTo(0.6, 0.0001));
+      expect(result.progressTime, isNotNull);
+      expect(result.progressTime!, greaterThan(0.5));
+      expect(result.progressTime!, lessThan(1.0));
+      expect(result.remainingTimeDays, greaterThan(0));
+    });
   });
 }

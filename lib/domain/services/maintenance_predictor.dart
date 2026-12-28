@@ -44,10 +44,15 @@ class MaintenanceForecast {
     required this.status,
     this.remainingKm,
     this.remainingDays,
+    this.remainingTimeDays,
     this.dueByDate,
     this.etaFromDistance,
     this.effectiveDueDate,
     this.progress,
+    this.progressKm,
+    this.progressTime,
+    this.intervalKm,
+    this.intervalMonths,
     this.isRoughEstimate = false,
   });
 
@@ -60,6 +65,9 @@ class MaintenanceForecast {
   /// [effectiveDueDate] までの残り日数。マイナスなら超過。
   final int? remainingDays;
 
+  /// 期間基準の期日（[dueByDate]）までの残り日数。マイナスなら超過。
+  final int? remainingTimeDays;
+
   /// 期間基準の期日（前回交換日 + 間隔ヶ月）。
   final DateTime? dueByDate;
 
@@ -71,6 +79,18 @@ class MaintenanceForecast {
 
   /// 前回交換からの進捗（0.0〜）。1.0 以上で超過。
   final double? progress;
+
+  /// 距離基準の進捗（0.0〜）。1.0 以上で超過。
+  final double? progressKm;
+
+  /// 期間基準の進捗（0.0〜）。1.0 以上で超過。
+  final double? progressTime;
+
+  /// 設定されている距離間隔（km）。
+  final double? intervalKm;
+
+  /// 設定されている期間間隔（月）。
+  final int? intervalMonths;
 
   /// 走行ペースの推定精度が低く、予測日が参考値であること。
   final bool isRoughEstimate;
@@ -149,6 +169,10 @@ abstract final class MaintenancePredictor {
         ? null
         : daysBetween(base, effectiveDueDate);
 
+    final remainingTimeDays = dueByDate == null
+        ? null
+        : daysBetween(base, dueByDate);
+
     final progress = _maxOf(progressKm, progressTime);
 
     return MaintenanceForecast(
@@ -160,10 +184,15 @@ abstract final class MaintenancePredictor {
       ),
       remainingKm: remainingKm,
       remainingDays: remainingDays,
+      remainingTimeDays: remainingTimeDays,
       dueByDate: dueByDate,
       etaFromDistance: etaFromDistance,
       effectiveDueDate: effectiveDueDate,
       progress: progress,
+      progressKm: progressKm,
+      progressTime: progressTime,
+      intervalKm: plan.intervalKm,
+      intervalMonths: plan.intervalMonths,
       // 距離基準を使っているときだけ、ペースの精度が予測日に効く。
       isRoughEstimate: plan.hasDistanceBasis && pace.isRough,
     );

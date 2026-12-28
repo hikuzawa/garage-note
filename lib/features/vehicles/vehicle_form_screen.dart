@@ -11,19 +11,24 @@ import '../../app/theme.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../../domain/services/shaken_calculator.dart';
+import '../../services/vehicle_icon_service.dart';
 import '../../services/vehicle_photo_service.dart';
 import '../shared/widgets.dart';
 import 'vehicle_catalog_picker.dart';
+import 'vehicle_icon_studio_screen.dart';
 
 /// 車両の登録・編集。
 ///
 /// 入力項目が多いので、必須の「基本」だけ先に見せ、
 /// 残りは折りたたんでおく。最初の1台を登録するハードルを下げるため。
 class VehicleFormScreen extends ConsumerStatefulWidget {
-  const VehicleFormScreen({super.key, this.vehicleId});
+  const VehicleFormScreen({super.key, this.vehicleId, this.initialKarteSlug});
 
   /// null なら新規登録。
   final String? vehicleId;
+
+  /// 姉妹Web「クルマ点検カルテ」から `garagenote://import?slug=...` で渡された型式スラッグ。
+  final String? initialKarteSlug;
 
   bool get isNew => vehicleId == null;
 
@@ -65,6 +70,7 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
   String? _catalogMakerId;
 
   String? _photoPath;
+  VehicleIconShape? _pendingIconShape;
   final _photoService = const VehiclePhotoService();
 
   bool _loading = true;
@@ -78,11 +84,41 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
     if (widget.isNew) {
       _loading = false;
       _showDetails = false;
+      if (widget.initialKarteSlug != null &&
+          widget.initialKarteSlug!.isNotEmpty) {
+        unawaited(_prefillFromKarte(widget.initialKarteSlug!));
+      }
     } else {
       _load();
     }
     for (final c in _allControllers) {
       c.addListener(_markDirty);
+    }
+  }
+
+  Future<void> _prefillFromKarte(String slug) async {
+    try {
+      final catalog = await ref.read(kurumaKarteCatalogProvider.future);
+      final entry = catalog.bySlug(slug);
+      if (!mounted || entry == null) return;
+      setState(() {
+        _name.text = '${entry.modelName} ${entry.modelCode}';
+        _maker.text = entry.maker;
+        _model.text = entry.modelName;
+        _modelCode.text = entry.modelCode;
+        _grade.text = entry.specGrade;
+        _displacement.text = entry.displacementCc.toString();
+        _kind = entry.bodyType == 'kei' ? VehicleKind.kei : VehicleKind.car;
+        _fuelType = switch (entry.fuelType) {
+          'premium' => FuelType.premium,
+          'diesel' => FuelType.diesel,
+          _ => FuelType.regular,
+        };
+        _showDetails = true;
+        _dirty = false;
+      });
+    } catch (_) {
+      // カタログ読み込み失敗時は通常の空フォームとして続行する。
     }
   }
 
@@ -208,10 +244,20 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
     try {
       if (widget.isNew) {
         final id = await repo.create(companion);
+        if (_pendingIconShape != null) {
+          await ref
+              .read(settingsRepositoryProvider)
+              .setVehicleIconShape(id, _pendingIconShape!.name);
+        }
         await ref.read(settingsProvider.notifier).selectVehicle(id);
         await ref.read(settingsProvider.notifier).completeOnboarding();
       } else {
         await repo.update(widget.vehicleId!, companion);
+        if (_pendingIconShape != null) {
+          await ref
+              .read(settingsRepositoryProvider)
+              .setVehicleIconShape(widget.vehicleId!, _pendingIconShape!.name);
+        }
         await repo.refreshShakenRecurrence(widget.vehicleId!);
       }
       if (mounted) Navigator.pop(context, true);
@@ -469,6 +515,12 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
+              leading: const Icon(Icons.auto_awesome_outlined),
+              title: const Text('アイコンスタジオで作成'),
+              subtitle: const Text('背景切り抜き・カラー背景で仕上げる'),
+              onTap: () => Navigator.pop(context, _PhotoAction.studio),
+            ),
+            ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
               title: const Text('写真を撮る'),
               onTap: () => Navigator.pop(context, _PhotoAction.camera),
@@ -492,6 +544,25 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
 
     if (action == _PhotoAction.remove) {
       _replacePhoto(null);
+      return;
+    }
+
+    if (action == _PhotoAction.studio) {
+      final result = await Navigator.of(context).push<VehicleIconResult>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => VehicleIconStudioScreen(
+            initialPhotoPath: _photoPath,
+            vehicleKind: _kind,
+            vehicleName: _name.text.trim().isEmpty ? '愛車' : _name.text.trim(),
+            odometerKm: _toDouble(_currentOdometer) ?? 0,
+          ),
+        ),
+      );
+      if (result != null && mounted) {
+        _pendingIconShape = result.shape;
+        _replacePhoto(result.photoPath);
+      }
       return;
     }
 
@@ -867,4 +938,4 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
   );
 }
 
-enum _PhotoAction { camera, gallery, remove }
+enum _PhotoAction { studio, camera, gallery, remove }

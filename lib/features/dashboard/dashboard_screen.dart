@@ -10,7 +10,9 @@ import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../../data/repositories/legal_event_repository.dart';
 import '../../data/repositories/maintenance_repository.dart';
+import '../../domain/services/fuel_economy_calculator.dart';
 import '../../services/ads/banner_ad_slot.dart';
+import '../../services/vehicle_icon_service.dart';
 import '../shared/widgets.dart';
 
 /// 「次にやること」1件。消耗品と法定イベントを同じ形に揃えて並べる。
@@ -21,6 +23,7 @@ class UpcomingAction {
     required this.detail,
     required this.onTap,
     this.dueDate,
+    this.progress,
     this.isRough = false,
   });
 
@@ -28,6 +31,7 @@ class UpcomingAction {
   final MaintenanceStatus status;
   final String detail;
   final DateTime? dueDate;
+  final double? progress;
   final bool isRough;
   final VoidCallback onTap;
 }
@@ -38,21 +42,79 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vehiclesAsync = ref.watch(vehiclesProvider);
+    final vehicle = ref.watch(currentVehicleProvider);
+    final items = vehicle == null
+        ? null
+        : ref.watch(maintenanceItemViewsProvider(vehicle.id)).value;
+    final events = vehicle == null
+        ? null
+        : ref.watch(legalEventsProvider(vehicle.id)).value;
+    final hasUrgent = _hasUrgentAction(items, events);
 
     return Scaffold(
-      // 車両の追加・切り替え・管理はすべて車両セレクタに集約している。
-      // 右上のアイコンだけだと何のボタンか分かりにくいため。
-      appBar: AppBar(title: const VehicleSelector()),
+      appBar: AppBar(
+        titleSpacing: 14,
+        title: const VehicleSelector(showQuickSwitchChips: true),
+        actions: [
+          if (vehicle != null) ...[
+            IconButton(
+              tooltip: '車両一覧',
+              icon: const Icon(Icons.tune_rounded, size: 22),
+              onPressed: () => context.push(Routes.vehicles),
+            ),
+            IconButton(
+              tooltip: '期限・リマインド',
+              onPressed: () => context.push(Routes.reminders),
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Icon(Icons.notifications_none_rounded, size: 24),
+                  if (hasUrgent)
+                    Positioned(
+                      right: 1,
+                      top: 1,
+                      child: Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: context.statusColors.overdue,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 4),
+          ],
+        ],
+      ),
       body: AsyncBuilder(
         value: vehiclesAsync,
         builder: (vehicles) {
           if (vehicles.isEmpty) return const _WelcomeView();
-          final vehicle = ref.watch(currentVehicleProvider);
           if (vehicle == null) return const _WelcomeView();
           return _DashboardBody(vehicle: vehicle);
         },
       ),
     );
+  }
+
+  static bool _hasUrgentAction(
+    List<MaintenanceItemView>? items,
+    List<LegalEventView>? events,
+  ) {
+    for (final v in items ?? const <MaintenanceItemView>[]) {
+      if (v.status == MaintenanceStatus.overdue ||
+          v.status == MaintenanceStatus.dueSoon) {
+        return true;
+      }
+    }
+    for (final e in events ?? const <LegalEventView>[]) {
+      final d = e.remainingDays;
+      if (d != null && d <= 30) return true;
+    }
+    return false;
   }
 }
 
@@ -70,8 +132,8 @@ class _WelcomeView extends StatelessWidget {
       icon: const Icon(Icons.add),
       label: const Text('車両を登録する'),
       style: FilledButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
       ),
     ),
   );
@@ -89,63 +151,35 @@ class _DashboardBody extends ConsumerWidget {
     final economy = ref.watch(fuelEconomyProvider(vehicle.id)).value;
     final items = ref.watch(maintenanceItemViewsProvider(vehicle.id)).value;
     final events = ref.watch(legalEventsProvider(vehicle.id)).value;
-
     final actions = _collectActions(context, items, events);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
       children: [
-        _OdometerCard(vehicle: vehicle),
-        const SizedBox(height: 16),
-        _UpcomingCard(actions: actions),
-        const SizedBox(height: 16),
-        SectionCard(
-          title: '燃費',
-          icon: Icons.local_gas_station_outlined,
-          trailing: TextButton(
-            onPressed: () => context.go(Routes.fuel),
-            child: const Text('記録を見る'),
-          ),
-          child: economy == null || !economy.hasData
-              ? Text(
-                  '${vehicle.fuelType.refuelLabel}の記録が2回分たまると燃費を計算します。',
-                  style: context.texts.bodyMedium?.copyWith(
-                    color: context.colors.onSurfaceVariant,
-                  ),
-                )
-              : Row(
-                  children: [
-                    Expanded(
-                      child: StatTile(
-                        label: '直近の平均',
-                        value: Fmt.fuelEconomy(
-                          economy.recentKmPerLiter,
-                          unit: economyUnit,
-                          isEv: vehicle.fuelType == FuelType.ev,
-                        ),
-                        sublabel: '最新5回',
-                      ),
-                    ),
-                    Expanded(
-                      child: StatTile(
-                        label: '生涯平均',
-                        value: Fmt.fuelEconomy(
-                          economy.lifetimeKmPerLiter,
-                          unit: economyUnit,
-                          isEv: vehicle.fuelType == FuelType.ev,
-                        ),
-                        sublabel: '${economy.segments.length}区間',
-                      ),
-                    ),
-                  ],
-                ),
-        ),
-        const SizedBox(height: 16),
-        _ThisMonthCostCard(vehicleId: vehicle.id),
-        const SizedBox(height: 16),
+        _CockpitOdometerCard(vehicle: vehicle),
+        const SizedBox(height: 12),
         _QuickActions(vehicle: vehicle, distanceUnit: distanceUnit),
-        const SizedBox(height: 16),
-        const Center(child: BannerAdSlot()),
+        const SizedBox(height: 14),
+        _UpcomingCard(actions: actions),
+        const SizedBox(height: 14),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _FuelKpiCard(
+                vehicle: vehicle,
+                economy: economy,
+                economyUnit: economyUnit,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _MonthCostKpiCard(vehicleId: vehicle.id),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        const Center(child: _AdBannerFrame()),
       ],
     );
   }
@@ -159,7 +193,6 @@ class _DashboardBody extends ConsumerWidget {
     final actions = <UpcomingAction>[];
 
     for (final view in items ?? const <MaintenanceItemView>[]) {
-      // 「良好」なものはダッシュボードに出さない。埋もれるだけなので。
       if (!_isActionable(view.status)) continue;
       actions.add(
         UpcomingAction(
@@ -167,6 +200,7 @@ class _DashboardBody extends ConsumerWidget {
           status: view.status,
           detail: _maintenanceDetail(view),
           dueDate: view.forecast.effectiveDueDate,
+          progress: view.forecast.progress,
           isRough: view.forecast.isRoughEstimate,
           onTap: () => context.go(Routes.maintenance),
         ),
@@ -184,7 +218,7 @@ class _DashboardBody extends ConsumerWidget {
               : days <= 30
               ? MaintenanceStatus.dueSoon
               : MaintenanceStatus.caution,
-          detail: '${Fmt.date(view.event.dueDate)}・${Fmt.remainingDays(days)}',
+          detail: '${Fmt.date(view.event.dueDate)} まで・${Fmt.remainingDays(days)}',
           dueDate: view.event.dueDate,
           onTap: () => context.push(Routes.reminders),
         ),
@@ -213,202 +247,259 @@ class _DashboardBody extends ConsumerWidget {
     if (remainingKm != null) parts.add(Fmt.remainingDistance(remainingKm));
     final days = view.forecast.remainingDays;
     if (days != null) parts.add(Fmt.remainingDays(days));
-    return parts.isEmpty ? '—' : parts.join('・');
+    return parts.isEmpty ? '—' : parts.join(' / ');
   }
 }
 
-class _OdometerCard extends ConsumerWidget {
-  const _OdometerCard({required this.vehicle});
+/// 精密コックピット・オドメーターカード（愛車写真アイコン＋スチールブルー帯）。
+class _CockpitOdometerCard extends ConsumerWidget {
+  const _CockpitOdometerCard({required this.vehicle});
 
   final Vehicle vehicle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = context.surfaces;
     final unit = ref.watch(distanceUnitProvider);
+    final pace = ref.watch(vehiclePaceProvider(vehicle.id)).value;
+    final shape =
+        ref.watch(vehicleIconShapeProvider(vehicle.id)).value ??
+        VehicleIconShape.roundedSquare;
+
+    final makerModel = [
+      vehicle.maker,
+      vehicle.model,
+    ].whereType<String>().where((v) => v.isNotEmpty).join(' ');
+    final plate = [
+      vehicle.plateRegion,
+      vehicle.plateClass,
+      vehicle.plateKana,
+      vehicle.plateNumber,
+    ].whereType<String>().where((v) => v.isNotEmpty).join(' ');
 
     return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => context.push(Routes.vehicleDetail(vehicle.id)),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: context.colors.primaryContainer,
-                child: Icon(
-                  vehicleIcon(vehicle.kind),
-                  color: context.colors.onPrimaryContainer,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      [
-                        vehicle.maker,
-                        vehicle.model,
-                      ].whereType<String>().join(' ').trim().isEmpty
-                          ? vehicle.kind.label
-                          : [
-                              vehicle.maker,
-                              vehicle.model,
-                            ].whereType<String>().join(' '),
-                      style: context.texts.bodySmall?.copyWith(
-                        color: context.colors.onSurfaceVariant,
-                      ),
-                    ),
-                    Text(
-                      Fmt.distance(vehicle.currentOdometerKm, unit: unit),
-                      style: context.texts.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _UpcomingCard extends StatelessWidget {
-  const _UpcomingCard({required this.actions});
-
-  final List<UpcomingAction> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    if (actions.isEmpty) {
-      return SectionCard(
-        title: '次にやること',
-        icon: Icons.event_note_outlined,
-        child: Row(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(
-              Icons.check_circle_outline,
-              color: context.statusColors.ok,
-              size: 20,
+            Row(
+              children: [
+                GestureDetector(
+                  onTap: () => context.push(Routes.vehicleIconStudio(vehicle.id)),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      VehiclePhoto(
+                        photoPath: vehicle.photoPath,
+                        kind: vehicle.kind,
+                        size: 56,
+                        shape: shape,
+                      ),
+                      Positioned(
+                        right: -3,
+                        bottom: -3,
+                        child: Container(
+                          width: 20,
+                          height: 20,
+                          decoration: BoxDecoration(
+                            color: s.card,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: s.border),
+                          ),
+                          child: Icon(
+                            Icons.photo_camera_outlined,
+                            size: 11,
+                            color: s.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () =>
+                        context.push(Routes.vehicleDetail(vehicle.id)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          makerModel.isEmpty ? vehicle.kind.label : makerModel,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: s.textPrimary,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 3),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (vehicle.modelCode != null &&
+                                vehicle.modelCode!.isNotEmpty)
+                              Text(
+                                vehicle.modelCode!,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: s.textSecondary,
+                                ).tabular,
+                              ),
+                            if (plate.isNotEmpty)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: s.canvas,
+                                  borderRadius: BorderRadius.circular(5),
+                                  border: Border.all(color: s.border),
+                                ),
+                                child: Text(
+                                  plate,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    color: s.textSecondary,
+                                    fontWeight: FontWeight.w600,
+                                  ).tabular,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'いま対応が必要なものはありません。',
-                style: context.texts.bodyMedium,
+            const SizedBox(height: 12),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => context.push(Routes.vehicleDetail(vehicle.id)),
+                child: Ink(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [s.primary, s.primaryDark],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '現在総走行距離',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.white.withValues(alpha: 0.8),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              Fmt.distance(
+                                vehicle.currentOdometerKm,
+                                unit: unit,
+                              ),
+                              style: const TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                letterSpacing: -0.5,
+                                height: 1.15,
+                              ).tabular,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '詳細',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white.withValues(alpha: 0.92),
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: Colors.white.withValues(alpha: 0.92),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: s.primarySoft,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.speed_rounded, size: 13, color: s.primary),
+                      const SizedBox(width: 4),
+                      Text(
+                        pace == null
+                            ? '月間ペース 算出中'
+                            : '月間ペース ${pace.kmPerMonth.round()} km/月',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: s.primary,
+                        ).tabular,
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '最終更新 ${Fmt.dateShort(vehicle.updatedAt)}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: s.textSecondary,
+                  ).tabular,
+                ),
+              ],
             ),
           ],
         ),
-      );
-    }
-
-    // 多すぎると一覧の意味がなくなるので上位5件だけ。
-    final shown = actions.take(5).toList();
-
-    return SectionCard(
-      title: '次にやること',
-      icon: Icons.event_note_outlined,
-      trailing: actions.length > shown.length
-          ? Text(
-              'ほか${actions.length - shown.length}件',
-              style: context.texts.labelSmall?.copyWith(
-                color: context.colors.onSurfaceVariant,
-              ),
-            )
-          : null,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      child: Column(
-        children: [
-          for (final action in shown)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              onTap: action.onTap,
-              leading: Icon(
-                StatusColors.iconFor(action.status),
-                color: context.statusColors.forStatus(action.status),
-              ),
-              title: Text(action.title),
-              subtitle: Text(
-                action.isRough ? '${action.detail}（概算）' : action.detail,
-              ),
-              trailing: StatusChip(status: action.status, compact: true),
-            ),
-        ],
       ),
     );
   }
 }
 
-class _ThisMonthCostCard extends ConsumerWidget {
-  const _ThisMonthCostCard({required this.vehicleId});
-
-  final String vehicleId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // 支出のどれかが変われば集計し直したいので、3つとも購読しておく。
-    ref
-      ..watch(fuelRecordsProvider(vehicleId))
-      ..watch(maintenanceRecordsProvider(vehicleId))
-      ..watch(expensesProvider(vehicleId));
-
-    final now = DateTime.now();
-
-    return SectionCard(
-      title: '今月の維持費',
-      icon: Icons.payments_outlined,
-      trailing: TextButton(
-        onPressed: () => context.go(Routes.costs),
-        child: const Text('内訳を見る'),
-      ),
-      child: FutureBuilder(
-        future: ref
-            .read(costRepositoryProvider)
-            .summarize(
-              vehicleId: vehicleId,
-              from: startOfMonth(now),
-              to: now,
-            ),
-        builder: (context, snapshot) {
-          final summary = snapshot.data;
-          if (summary == null) {
-            return const SizedBox(
-              height: 48,
-              child: Center(child: CircularProgressIndicator()),
-            );
-          }
-          return Row(
-            children: [
-              Expanded(
-                child: StatTile(
-                  label: Fmt.yearMonth(now),
-                  value: Fmt.yen(summary.total),
-                ),
-              ),
-              Expanded(
-                child: StatTile(
-                  label: '走行1kmあたり',
-                  value: summary.costPerKm == null
-                      ? '—'
-                      : '¥${summary.costPerKm!.toStringAsFixed(1)}',
-                  sublabel: summary.costPerKm == null ? '記録が不足' : null,
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
+/// 最重要クイック導線バー（オドメーター直下に配置）。
 class _QuickActions extends ConsumerWidget {
   const _QuickActions({required this.vehicle, required this.distanceUnit});
 
@@ -416,33 +507,64 @@ class _QuickActions extends ConsumerWidget {
   final DistanceUnit distanceUnit;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Row(
-    children: [
-      Expanded(
-        child: OutlinedButton.icon(
-          onPressed: () => context.push(Routes.fuelNew),
-          icon: const Icon(Icons.local_gas_station),
-          label: Text(vehicle.fuelType.refuelLabel),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = context.surfaces;
+    return Row(
+      children: [
+        Expanded(
+          flex: 4,
+          child: FilledButton.icon(
+            onPressed: () => context.push(Routes.fuelNew),
+            icon: const Icon(Icons.local_gas_station_outlined, size: 18),
+            label: Text('${vehicle.fuelType.refuelLabel}を記録'),
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+            ),
+          ),
         ),
-      ),
-      const SizedBox(width: 12),
-      Expanded(
-        child: OutlinedButton.icon(
-          onPressed: () => context.push(Routes.maintenanceRecordNew),
-          icon: const Icon(Icons.build_outlined),
-          label: const Text('整備'),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: 4,
+          child: OutlinedButton.icon(
+            onPressed: () => context.push(Routes.maintenanceRecordNew),
+            icon: const Icon(Icons.build_outlined, size: 17),
+            label: const Text('整備を記録'),
+            style: OutlinedButton.styleFrom(
+              backgroundColor: s.card,
+              side: BorderSide(color: s.primary.withValues(alpha: 0.45)),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+            ),
+          ),
         ),
-      ),
-      const SizedBox(width: 12),
-      Expanded(
-        child: OutlinedButton.icon(
-          onPressed: () => _updateOdometer(context, ref),
-          icon: const Icon(Icons.speed),
-          label: const Text('走行距離'),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: 64,
+          height: 44,
+          child: OutlinedButton(
+            onPressed: () => _updateOdometer(context, ref),
+            style: OutlinedButton.styleFrom(
+              backgroundColor: s.card,
+              padding: EdgeInsets.zero,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.speed_rounded, size: 16, color: s.textPrimary),
+                Text(
+                  '距離更新',
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w600,
+                    color: s.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 
   Future<void> _updateOdometer(BuildContext context, WidgetRef ref) async {
     final controller = TextEditingController(
@@ -479,5 +601,425 @@ class _QuickActions extends ConsumerWidget {
     await ref
         .read(vehicleRepositoryProvider)
         .recordOdometer(vehicle.id, value);
+  }
+}
+
+class _UpcomingCard extends StatelessWidget {
+  const _UpcomingCard({required this.actions});
+
+  final List<UpcomingAction> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    return SectionCard(
+      title: '次にやること',
+      trailing: GestureDetector(
+        onTap: () => context.go(Routes.maintenance),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'すべて見る',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: s.primary,
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, size: 16, color: s.primary),
+          ],
+        ),
+      ),
+      child: actions.isEmpty
+          ? Row(
+              children: [
+                Icon(
+                  Icons.check_circle_outline,
+                  color: context.statusColors.ok,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'いま対応が必要なものはありません。',
+                    style: TextStyle(fontSize: 13, color: s.textSecondary),
+                  ),
+                ),
+              ],
+            )
+          : Column(
+              children: [
+                for (var i = 0; i < actions.take(5).length; i++) ...[
+                  if (i > 0) const SizedBox(height: 10),
+                  _ActionRow(action: actions[i], highlight: i == 0),
+                ],
+              ],
+            ),
+    );
+  }
+}
+
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({required this.action, required this.highlight});
+
+  final UpcomingAction action;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    final color = context.statusColors.forStatus(action.status);
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(11),
+      onTap: action.onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: s.card,
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: s.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(width: 4, color: color),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              action.title,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: s.textPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          StatusChip(status: action.status, compact: true),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        action.isRough
+                            ? '${action.detail}（概算）'
+                            : action.detail,
+                        style: TextStyle(
+                          fontSize: highlight ? 13 : 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: s.textPrimary,
+                        ).tabular,
+                      ),
+                      if (highlight && action.dueDate != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          '予測 ${Fmt.date(action.dueDate)}頃',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: s.textSecondary,
+                          ).tabular,
+                        ),
+                      ],
+                      if (highlight && action.progress != null) ...[
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(999),
+                                child: LinearProgressIndicator(
+                                  value: action.progress!.clamp(0.0, 1.0),
+                                  minHeight: 6,
+                                  backgroundColor: s.cardMuted,
+                                  color: color,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: s.card,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: s.border),
+                              ),
+                              child: Text(
+                                '確認・記録',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: s.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FuelKpiCard extends StatelessWidget {
+  const _FuelKpiCard({
+    required this.vehicle,
+    required this.economy,
+    required this.economyUnit,
+  });
+
+  final Vehicle vehicle;
+  final FuelEconomySummary? economy;
+  final FuelEconomyUnit economyUnit;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    final isEv = vehicle.fuelType == FuelType.ev;
+    final hasData = economy != null && economy!.hasData;
+    final delta = hasData && economy!.segments.length >= 2
+        ? economy!.segments.last.kmPerLiter -
+            economy!.segments[economy!.segments.length - 2].kmPerLiter
+        : null;
+
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => context.go(Routes.fuel),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      isEv ? '直近電費' : '直近燃費',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: s.textSecondary,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.local_gas_station_outlined,
+                    size: 16,
+                    color: s.primary,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                hasData
+                    ? Fmt.fuelEconomy(
+                        economy!.recentKmPerLiter,
+                        unit: economyUnit,
+                        isEv: isEv,
+                      )
+                    : '—',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: s.textPrimary,
+                ).tabular,
+              ),
+              const SizedBox(height: 6),
+              if (delta != null)
+                InfoBadge(
+                  label:
+                      '${delta >= 0 ? '▲ +' : '▼ '}${delta.toStringAsFixed(1)} 前回比',
+                  color: delta >= 0
+                      ? context.statusColors.ok
+                      : context.statusColors.overdue,
+                  compact: true,
+                )
+              else
+                Text(
+                  '2回の満タンで算出',
+                  style: TextStyle(fontSize: 10.5, color: s.textSecondary),
+                ),
+              const SizedBox(height: 6),
+              Text(
+                hasData
+                    ? '生涯平均 ${Fmt.fuelEconomy(economy!.lifetimeKmPerLiter, unit: economyUnit, isEv: isEv)}'
+                    : '記録なし',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: s.textSecondary,
+                ).tabular,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MonthCostKpiCard extends ConsumerWidget {
+  const _MonthCostKpiCard({required this.vehicleId});
+
+  final String vehicleId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = context.surfaces;
+    ref
+      ..watch(fuelRecordsProvider(vehicleId))
+      ..watch(maintenanceRecordsProvider(vehicleId))
+      ..watch(expensesProvider(vehicleId));
+
+    final now = DateTime.now();
+
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => context.go(Routes.costs),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: FutureBuilder(
+            future: ref
+                .read(costRepositoryProvider)
+                .summarize(
+                  vehicleId: vehicleId,
+                  from: startOfMonth(now),
+                  to: now,
+                ),
+            builder: (context, snapshot) {
+              final summary = snapshot.data;
+              final fuelRatio = summary == null || summary.total == 0
+                  ? 0.0
+                  : (summary.byCategory[CostCategory.fuel] ?? 0) /
+                      summary.total;
+              final maintRatio = summary == null || summary.total == 0
+                  ? 0.0
+                  : (summary.byCategory[CostCategory.maintenance] ?? 0) /
+                      summary.total;
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '今月の維持費',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: s.textSecondary,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.account_balance_wallet_outlined,
+                        size: 16,
+                        color: s.primary,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    summary == null ? '—' : Fmt.yen(summary.total),
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: s.textPrimary,
+                    ).tabular,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    summary?.costPerKm == null
+                        ? '走行記録で単価算出'
+                        : '¥${summary!.costPerKm!.toStringAsFixed(1)} / km',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: s.textSecondary,
+                    ).tabular,
+                  ),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: SizedBox(
+                      height: 6,
+                      child: Row(
+                        children: [
+                          if (fuelRatio > 0)
+                            Flexible(
+                              flex: (fuelRatio * 100).round().clamp(1, 100),
+                              child: ColoredBox(color: s.primary),
+                            ),
+                          if (maintRatio > 0)
+                            Flexible(
+                              flex: (maintRatio * 100).round().clamp(1, 100),
+                              child: const ColoredBox(color: Color(0xFF6B9EC8)),
+                            ),
+                          if (fuelRatio + maintRatio < 1)
+                            Flexible(
+                              flex: ((1 - fuelRatio - maintRatio) * 100)
+                                  .round()
+                                  .clamp(1, 100),
+                              child: ColoredBox(color: s.cardMuted),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '燃料 ${(fuelRatio * 100).round()}%',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: s.textSecondary,
+                        ).tabular,
+                      ),
+                      Text(
+                        '整備 ${(maintRatio * 100).round()}%',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: s.textSecondary,
+                        ).tabular,
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AdBannerFrame extends StatelessWidget {
+  const _AdBannerFrame();
+
+  @override
+  Widget build(BuildContext context) {
+    return const BannerAdSlot();
   }
 }

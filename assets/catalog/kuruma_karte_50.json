@@ -1,0 +1,1592 @@
+{
+  "siteOrigin": "https://kuruma-karte.pages.dev",
+  "officialMlitRecallUrl": "https://renrakuda.mlit.go.jp/renrakuda/top.html",
+  "makerRecallUrls": {
+    "toyota": {
+      "label": "トヨタ公式 リコール対象車両検索",
+      "url": "https://www.toyota.co.jp/recall-search/dc/search"
+    },
+    "honda": {
+      "label": "ホンダ公式 リコール対象車両検索",
+      "url": "https://recallsearch4.honda.co.jp/sqs/r001/R00101.do?fn=link.disp"
+    },
+    "nissan": {
+      "label": "日産公式 リコール対象車両検索",
+      "url": "https://www.nissan.co.jp/RECALL/search.html"
+    },
+    "suzuki": {
+      "label": "スズキ公式 リコール対象車両検索",
+      "url": "https://recall-search.suzuki.co.jp/"
+    },
+    "daihatsu": {
+      "label": "ダイハツ公式 リコール対象車両検索",
+      "url": "https://www.daihatsu.co.jp/info/recall/search/recall_search.php"
+    },
+    "mazda": {
+      "label": "マツダ公式 リコール対象車両検索",
+      "url": "https://www2.mazda.co.jp/service/recall/vsearch"
+    },
+    "subaru": {
+      "label": "スバル公式 リコール対象車両検索",
+      "url": "https://recall.subaru.co.jp/lqsb/"
+    },
+    "mitsubishi": {
+      "label": "三菱自動車公式 リコール対象車両検索",
+      "url": "https://recall.mitsubishi-motors.co.jp/Recall/JidoshaSearch.do"
+    }
+  },
+  "models": [
+    {
+      "slug": "prius-zvw50",
+      "maker": "TOYOTA",
+      "makerSlug": "toyota",
+      "modelName": "プリウス",
+      "modelCode": "ZVW50",
+      "specGrade": "S (2WD)",
+      "yearSpan": "2015–2023",
+      "bodyType": "compact",
+      "powertrain": "1.8L ハイブリッド",
+      "fuelType": "regular",
+      "wltcKmL": 30.8,
+      "wltcCityKmL": 29.9,
+      "wltcSuburbanKmL": 33.2,
+      "wltcHighwayKmL": 30.4,
+      "realKmL": 24.6,
+      "displacementCc": 1797,
+      "curbWeightKg": 1360,
+      "checkPriority": "high",
+      "summaryLine": "ハイブリッド補機バッテリー・ブレーキ系・冷却系の整備記録を優先確認。",
+      "recallCheckAreas": [
+        "ハイブリッド制御プログラム・ワイヤーハーネス",
+        "ブレーキブースター／アクチュエーター",
+        "エンジン冷却・EGRまわり"
+      ],
+      "buyChecklist": [
+        "ハイブリッド診断結果（駆動用電池セル電圧）",
+        "ブレーキ操作時の異音・警告灯履歴",
+        "下回りサビと修復歴の有無"
+      ],
+      "annualTaxJpy": 36000
+    },
+    {
+      "slug": "yaris-mxph10",
+      "maker": "TOYOTA",
+      "makerSlug": "toyota",
+      "modelName": "ヤリス HV",
+      "modelCode": "MXPH10",
+      "specGrade": "HYBRID Z (2WD)",
+      "yearSpan": "2020–現在",
+      "bodyType": "compact",
+      "powertrain": "1.5L ハイブリッド",
+      "fuelType": "regular",
+      "wltcKmL": 35.4,
+      "wltcCityKmL": 35.5,
+      "wltcSuburbanKmL": 38.8,
+      "wltcHighwayKmL": 33.6,
+      "realKmL": 28.3,
+      "displacementCc": 1490,
+      "curbWeightKg": 1090,
+      "checkPriority": "standard",
+      "summaryLine": "トップクラスの低燃費。先進安全センサーの較正履歴と後席サイズを確認。",
+      "recallCheckAreas": [
+        "ハイブリッド制御ソフト・灯火類",
+        "先進安全装備（TSS）センサー関連"
+      ],
+      "buyChecklist": [
+        "フロントガラス交換歴とエーミング実施記録",
+        "タイヤ摩耗偏り・ブレーキパッド残量",
+        "12V補機バッテリー交換時期"
+      ],
+      "annualTaxJpy": 30500
+    },
+    {
+      "slug": "aqua-nhp10",
+      "maker": "TOYOTA",
+      "makerSlug": "toyota",
+      "modelName": "アクア",
+      "modelCode": "NHP10",
+      "specGrade": "S (2WD・後期)",
+      "yearSpan": "2011–2021",
+      "bodyType": "compact",
+      "powertrain": "1.5L ハイブリッド",
+      "fuelType": "regular",
+      "wltcKmL": 27.2,
+      "wltcCityKmL": 25.6,
+      "wltcSuburbanKmL": 29.2,
+      "wltcHighwayKmL": 26.8,
+      "realKmL": 21.8,
+      "displacementCc": 1496,
+      "curbWeightKg": 1090,
+      "checkPriority": "high",
+      "summaryLine": "初期〜中期個体は駆動用バッテリー劣化とブレーキ異音の有無を必ず確認。",
+      "recallCheckAreas": [
+        "ハイブリッドシステム関連の制御更新",
+        "インバーター／DC-DCコンバーター",
+        "ブレーキアクチュエーター"
+      ],
+      "buyChecklist": [
+        "駆動用バッテリー交換歴・保証書",
+        "補機バッテリー電圧チェック",
+        "エアコン冷房効き具合（電動コンプレッサー）"
+      ],
+      "annualTaxJpy": 34500
+    },
+    {
+      "slug": "alphard-agh30w",
+      "maker": "TOYOTA",
+      "makerSlug": "toyota",
+      "modelName": "アルファード",
+      "modelCode": "AGH30W",
+      "specGrade": "2.5S 7人乗 (2WD)",
+      "yearSpan": "2015–2023",
+      "bodyType": "minivan",
+      "powertrain": "2.5L ガソリン",
+      "fuelType": "regular",
+      "wltcKmL": 10.6,
+      "wltcCityKmL": 7.3,
+      "wltcSuburbanKmL": 11.5,
+      "wltcHighwayKmL": 12.4,
+      "realKmL": 8.5,
+      "displacementCc": 2493,
+      "curbWeightKg": 1970,
+      "checkPriority": "high",
+      "summaryLine": "重量級のためタイヤ・ブレーキ消耗とオイル管理記録の丁寧さを重視。",
+      "recallCheckAreas": [
+        "燃料ポンプ・排気系・足回りボルト類",
+        "電動スライドドア・バックドア機構"
+      ],
+      "buyChecklist": [
+        "オイル交換記録（定期的な5,000km目安）",
+        "電動スライドドアの異音・開閉速度",
+        "ブレーキローター摩耗と残債・盗難対策"
+      ],
+      "annualTaxJpy": 43500
+    },
+    {
+      "slug": "noah-zwr80w",
+      "maker": "TOYOTA",
+      "makerSlug": "toyota",
+      "modelName": "ノア HV",
+      "modelCode": "ZWR80W",
+      "specGrade": "HYBRID Si 7人乗 (2WD)",
+      "yearSpan": "2014–2021",
+      "bodyType": "minivan",
+      "powertrain": "1.8L ハイブリッド",
+      "fuelType": "regular",
+      "wltcKmL": 19,
+      "wltcCityKmL": 18.4,
+      "wltcSuburbanKmL": 19.7,
+      "wltcHighwayKmL": 18.8,
+      "realKmL": 15.2,
+      "displacementCc": 1797,
+      "curbWeightKg": 1620,
+      "checkPriority": "medium",
+      "summaryLine": "スライドドア稼働部とEGR・ハイブリッド電池状態を重点チェック。",
+      "recallCheckAreas": [
+        "ハイブリッドインバーター・制御プログラム",
+        "スライドドアワイヤー／ラッチ"
+      ],
+      "buyChecklist": [
+        "両側電動スライドドア動作テスト",
+        "シートレールの砂噛み・歪み",
+        "駆動用電池冷却フィルターの清掃状況"
+      ],
+      "annualTaxJpy": 39500
+    },
+    {
+      "slug": "rav4-mxaa54",
+      "maker": "TOYOTA",
+      "makerSlug": "toyota",
+      "modelName": "RAV4",
+      "modelCode": "MXAA54",
+      "specGrade": "G (4WD)",
+      "yearSpan": "2019–現在",
+      "bodyType": "suv",
+      "powertrain": "2.0L ガソリン 4WD",
+      "fuelType": "regular",
+      "wltcKmL": 15.2,
+      "wltcCityKmL": 11.5,
+      "wltcSuburbanKmL": 15.5,
+      "wltcHighwayKmL": 17.4,
+      "realKmL": 12.2,
+      "displacementCc": 1986,
+      "curbWeightKg": 1590,
+      "checkPriority": "medium",
+      "summaryLine": "4WD機構と下回り防錆状態、燃料タンク関連の届出有無を確認。",
+      "recallCheckAreas": [
+        "燃料ポンプ・灯火／電装系",
+        "サスペンションロアアーム・足回り"
+      ],
+      "buyChecklist": [
+        "降雪地域使用歴と下回りサビ",
+        "4WDデフオイル交換歴",
+        "外装樹脂パーツの白化・飛び石"
+      ],
+      "annualTaxJpy": 36000
+    },
+    {
+      "slug": "harrier-axuh80",
+      "maker": "TOYOTA",
+      "makerSlug": "toyota",
+      "modelName": "ハリアー HV",
+      "modelCode": "AXUH80",
+      "specGrade": "HYBRID G (2WD)",
+      "yearSpan": "2020–現在",
+      "bodyType": "suv",
+      "powertrain": "2.5L ハイブリッド",
+      "fuelType": "regular",
+      "wltcKmL": 22.7,
+      "wltcCityKmL": 21.1,
+      "wltcSuburbanKmL": 24.8,
+      "wltcHighwayKmL": 22.2,
+      "realKmL": 18.2,
+      "displacementCc": 2487,
+      "curbWeightKg": 1650,
+      "checkPriority": "standard",
+      "summaryLine": "大柄SUVながら実燃費優秀。盗難対策・電装オプション動作確認が鍵。",
+      "recallCheckAreas": [
+        "ヘッドランプ・カメラ／先進安全ソフト",
+        "電動パーキング・ブレーキ制御"
+      ],
+      "buyChecklist": [
+        "スペアキー（スマートキー）本数確認",
+        "ナビ・360度カメラ動作確認",
+        "修復歴とタイヤ製造年週"
+      ],
+      "annualTaxJpy": 43500
+    },
+    {
+      "slug": "nbox-jf3",
+      "maker": "HONDA",
+      "makerSlug": "honda",
+      "modelName": "N-BOX",
+      "modelCode": "JF3",
+      "specGrade": "L (FF)",
+      "yearSpan": "2017–2023",
+      "bodyType": "kei",
+      "powertrain": "0.66L NA / CVT",
+      "fuelType": "regular",
+      "wltcKmL": 21.2,
+      "wltcCityKmL": 18.7,
+      "wltcSuburbanKmL": 22.5,
+      "wltcHighwayKmL": 21.6,
+      "realKmL": 17,
+      "displacementCc": 658,
+      "curbWeightKg": 900,
+      "checkPriority": "standard",
+      "summaryLine": "軽自動車の定番。CVT発進フィーリングと電動スライドドア動作を点検。",
+      "recallCheckAreas": [
+        "燃料ポンプ・電子制御系",
+        "スライドドア・ブレーキホールド周辺"
+      ],
+      "buyChecklist": [
+        "低速〜中速でのCVTジャダー（振動）有無",
+        "左右スライドドア異音・挟み込み防止",
+        "ホンダセンシング誤警告なし"
+      ],
+      "annualTaxJpy": 10800
+    },
+    {
+      "slug": "fit-gr3",
+      "maker": "HONDA",
+      "makerSlug": "honda",
+      "modelName": "フィット e:HEV",
+      "modelCode": "GR3",
+      "specGrade": "e:HEV HOME (FF)",
+      "yearSpan": "2020–現在",
+      "bodyType": "compact",
+      "powertrain": "1.5L e:HEV",
+      "fuelType": "regular",
+      "wltcKmL": 29,
+      "wltcCityKmL": 27.2,
+      "wltcSuburbanKmL": 29,
+      "wltcHighwayKmL": 30.2,
+      "realKmL": 23.2,
+      "displacementCc": 1496,
+      "curbWeightKg": 1180,
+      "checkPriority": "standard",
+      "summaryLine": "視界と乗り心地に優れる。ステアリング周辺と制御アップデートを確認。",
+      "recallCheckAreas": [
+        "バックカメラ・インフォテインメント系",
+        "電動パワーステアリング関連"
+      ],
+      "buyChecklist": [
+        "ハンドル切り返し時の引っかかり感",
+        "リアカメラ映り・ナビ動作",
+        "バッテリー・冷却水点検履歴"
+      ],
+      "annualTaxJpy": 30500
+    },
+    {
+      "slug": "freed-gb7",
+      "maker": "HONDA",
+      "makerSlug": "honda",
+      "modelName": "フリード HV",
+      "modelCode": "GB7",
+      "specGrade": "HYBRID G (FF)",
+      "yearSpan": "2016–2024",
+      "bodyType": "minivan",
+      "powertrain": "1.5L i-DCD",
+      "fuelType": "regular",
+      "wltcKmL": 20.8,
+      "wltcCityKmL": 17.7,
+      "wltcSuburbanKmL": 21.5,
+      "wltcHighwayKmL": 21.9,
+      "realKmL": 16.6,
+      "displacementCc": 1496,
+      "curbWeightKg": 1420,
+      "checkPriority": "medium",
+      "summaryLine": "7速DCT（i-DCD）の変速ショック有無とリコール対策済かを試乗で確認。",
+      "recallCheckAreas": [
+        "i-DCDトランスミッション制御ソフト",
+        "スライドドア・ブレーキ関連"
+      ],
+      "buyChecklist": [
+        "低速渋滞相当での変速ギクシャク確認",
+        "トランスミッションフルード交換履歴",
+        "3列目シート収納ヒンジ確認"
+      ],
+      "annualTaxJpy": 34500
+    },
+    {
+      "slug": "stepwgn-rp3",
+      "maker": "HONDA",
+      "makerSlug": "honda",
+      "modelName": "ステップワゴン",
+      "modelCode": "RP3",
+      "specGrade": "SPADA Honda SENSING (FF)",
+      "yearSpan": "2015–2022",
+      "bodyType": "minivan",
+      "powertrain": "1.5L ターボ",
+      "fuelType": "regular",
+      "wltcKmL": 13.6,
+      "wltcCityKmL": 10.3,
+      "wltcSuburbanKmL": 14.3,
+      "wltcHighwayKmL": 15.2,
+      "realKmL": 10.9,
+      "displacementCc": 1496,
+      "curbWeightKg": 1680,
+      "checkPriority": "medium",
+      "summaryLine": "1.5L直噴ターボはオイル管理記録が命。わくわくゲート動作もチェック。",
+      "recallCheckAreas": [
+        "燃料系・インジェクター関連",
+        "電動スライドドア・リアゲート"
+      ],
+      "buyChecklist": [
+        "短距離走行中心のオイル希釈・交換歴",
+        "わくわくゲート開閉ガタつき",
+        "エアコン（リア含む）の冷暖テスト"
+      ],
+      "annualTaxJpy": 34500
+    },
+    {
+      "slug": "vezel-rv5",
+      "maker": "HONDA",
+      "makerSlug": "honda",
+      "modelName": "ヴェゼル e:HEV",
+      "modelCode": "RV5",
+      "specGrade": "e:HEV Z (FF)",
+      "yearSpan": "2021–現在",
+      "bodyType": "suv",
+      "powertrain": "1.5L e:HEV",
+      "fuelType": "regular",
+      "wltcKmL": 25.3,
+      "wltcCityKmL": 27.7,
+      "wltcSuburbanKmL": 25.4,
+      "wltcHighwayKmL": 24.4,
+      "realKmL": 20.2,
+      "displacementCc": 1496,
+      "curbWeightKg": 1380,
+      "checkPriority": "standard",
+      "summaryLine": "スタイリッシュな人気SUV。ステアリング機構と電装系アップデート確認。",
+      "recallCheckAreas": [
+        "電動パワーステアリング・センサー",
+        "ブレーキ・パワーテールゲート"
+      ],
+      "buyChecklist": [
+        "ステアリング微操舵時の違和感有無",
+        "パワーテールゲート開閉異音",
+        "ボディ各部の飛び石・ホイール傷"
+      ],
+      "annualTaxJpy": 30500
+    },
+    {
+      "slug": "note-e13",
+      "maker": "NISSAN",
+      "makerSlug": "nissan",
+      "modelName": "ノート e-POWER",
+      "modelCode": "E13",
+      "specGrade": "X 15インチ (2WD)",
+      "yearSpan": "2020–現在",
+      "bodyType": "compact",
+      "powertrain": "1.2L e-POWER",
+      "fuelType": "regular",
+      "wltcKmL": 28.4,
+      "wltcCityKmL": 28.3,
+      "wltcSuburbanKmL": 30.6,
+      "wltcHighwayKmL": 27.1,
+      "realKmL": 22.7,
+      "displacementCc": 1198,
+      "curbWeightKg": 1220,
+      "checkPriority": "standard",
+      "summaryLine": "モーター駆動の滑らかさが魅力。インバーターと運転支援動作を確認。",
+      "recallCheckAreas": [
+        "電動駆動制御プログラム",
+        "プロパイロット・カメラ系"
+      ],
+      "buyChecklist": [
+        "ワンペダル減速の違和感なし",
+        "ディスプレイオーディオ動作・地図年式",
+        "充電／発電エンジン始動時の振動"
+      ],
+      "annualTaxJpy": 30500
+    },
+    {
+      "slug": "serena-c27",
+      "maker": "NISSAN",
+      "makerSlug": "nissan",
+      "modelName": "セレナ e-POWER",
+      "modelCode": "HFC27",
+      "specGrade": "e-POWER ハイウェイスターV (2WD)",
+      "yearSpan": "2016–2022",
+      "bodyType": "minivan",
+      "powertrain": "1.2L e-POWER",
+      "fuelType": "regular",
+      "wltcKmL": 18,
+      "wltcCityKmL": 17.5,
+      "wltcSuburbanKmL": 18.6,
+      "wltcHighwayKmL": 17.8,
+      "realKmL": 14.4,
+      "displacementCc": 1198,
+      "curbWeightKg": 1760,
+      "checkPriority": "high",
+      "summaryLine": "C27系e-POWER発電用エンジン異音・補機電池・プロパイロット作動歴を重点確認。",
+      "recallCheckAreas": [
+        "e-POWER制御ソフト・発電機周辺",
+        "スライドドア・ブレーキ関連"
+      ],
+      "buyChecklist": [
+        "ハンズフリースライドドア反応",
+        "高速試乗でのプロパイロット作動確認",
+        "車重によるタイヤ偏摩耗"
+      ],
+      "annualTaxJpy": 30500
+    },
+    {
+      "slug": "xtrail-t32",
+      "maker": "NISSAN",
+      "makerSlug": "nissan",
+      "modelName": "エクストレイル",
+      "modelCode": "T32",
+      "specGrade": "20Xi 5人乗 (2WD)",
+      "yearSpan": "2013–2022",
+      "bodyType": "suv",
+      "powertrain": "2.0L ガソリン",
+      "fuelType": "regular",
+      "wltcKmL": 13.2,
+      "wltcCityKmL": 10,
+      "wltcSuburbanKmL": 13.8,
+      "wltcHighwayKmL": 14.8,
+      "realKmL": 10.6,
+      "displacementCc": 1997,
+      "curbWeightKg": 1510,
+      "checkPriority": "medium",
+      "summaryLine": "アウトドア用途の個体が多く下回りサビ・CVT状態の確認が重要。",
+      "recallCheckAreas": [
+        "バックドアステー・足回り腐食",
+        "CVT制御プログラム・ブレーキ"
+      ],
+      "buyChecklist": [
+        "下回り・マフラー周りの塩害サビ",
+        "CVT加速時のうなり音・ジャダー",
+        "内装防水フロアの傷み"
+      ],
+      "annualTaxJpy": 39500
+    },
+    {
+      "slug": "hustler-mr52s",
+      "maker": "SUZUKI",
+      "makerSlug": "suzuki",
+      "modelName": "ハスラー",
+      "modelCode": "MR52S",
+      "specGrade": "HYBRID X ターボ (2WD)",
+      "yearSpan": "2020–現在",
+      "bodyType": "kei",
+      "powertrain": "0.66L マイルドHV ターボ",
+      "fuelType": "regular",
+      "wltcKmL": 22.6,
+      "wltcCityKmL": 19.7,
+      "wltcSuburbanKmL": 24.4,
+      "wltcHighwayKmL": 23,
+      "realKmL": 18.1,
+      "displacementCc": 658,
+      "curbWeightKg": 830,
+      "checkPriority": "standard",
+      "summaryLine": "軽SUVの定番。マイルドHV用リチウム電池と下回り防錆状態を確認。",
+      "recallCheckAreas": [
+        "燃料系・アイドリングストップ関連",
+        "灯火・メーター表示プログラム"
+      ],
+      "buyChecklist": [
+        "ISG（モーター機能付発電機）ベルト音",
+        "雪道・海沿い履歴と下回りサビ",
+        "ターボ車オイル交換履歴"
+      ],
+      "annualTaxJpy": 10800
+    },
+    {
+      "slug": "jimny-jb64w",
+      "maker": "SUZUKI",
+      "makerSlug": "suzuki",
+      "modelName": "ジムニー",
+      "modelCode": "JB64W",
+      "specGrade": "XC 4AT (4WD)",
+      "yearSpan": "2018–現在",
+      "bodyType": "kei",
+      "powertrain": "0.66L ターボ 4WD",
+      "fuelType": "regular",
+      "wltcKmL": 14.3,
+      "wltcCityKmL": 12.4,
+      "wltcSuburbanKmL": 15.1,
+      "wltcHighwayKmL": 14.8,
+      "realKmL": 11.4,
+      "displacementCc": 658,
+      "curbWeightKg": 1050,
+      "checkPriority": "medium",
+      "summaryLine": "オフロードカスタム歴・フレームサビ・ステアリングシミー有無を確認。",
+      "recallCheckAreas": [
+        "燃料ポンプ・ドアワイヤーハーネス",
+        "ステアリング／足回り周辺"
+      ],
+      "buyChecklist": [
+        "リフトアップ等の改造内容と車検適合",
+        "70〜80km/h時のハンドル振動有無",
+        "ラダーフレーム下回りのサビ"
+      ],
+      "annualTaxJpy": 10800
+    },
+    {
+      "slug": "spacia-mk53s",
+      "maker": "SUZUKI",
+      "makerSlug": "suzuki",
+      "modelName": "スペーシア",
+      "modelCode": "MK53S",
+      "specGrade": "HYBRID X (2WD)",
+      "yearSpan": "2017–2023",
+      "bodyType": "kei",
+      "powertrain": "0.66L マイルドHV",
+      "fuelType": "regular",
+      "wltcKmL": 21.2,
+      "wltcCityKmL": 20.3,
+      "wltcSuburbanKmL": 22.3,
+      "wltcHighwayKmL": 21,
+      "realKmL": 17,
+      "displacementCc": 658,
+      "curbWeightKg": 870,
+      "checkPriority": "standard",
+      "summaryLine": "コスパ良好な軽ハイトワゴン。サーキュレーターと電動スライドを確認。",
+      "recallCheckAreas": [
+        "燃料ポンプ・電装系",
+        "スライドドア・ブレーキ関連"
+      ],
+      "buyChecklist": [
+        "電動スライドドア開閉異音",
+        "ヘッドアップディスプレイ動作",
+        "タイヤ・ブレーキパッド残量"
+      ],
+      "annualTaxJpy": 10800
+    },
+    {
+      "slug": "tanto-la650s",
+      "maker": "DAIHATSU",
+      "makerSlug": "daihatsu",
+      "modelName": "タント",
+      "modelCode": "LA650S",
+      "specGrade": "X (2WD)",
+      "yearSpan": "2019–現在",
+      "bodyType": "kei",
+      "powertrain": "0.66L NA / D-CVT",
+      "fuelType": "regular",
+      "wltcKmL": 22.6,
+      "wltcCityKmL": 20.9,
+      "wltcSuburbanKmL": 24.3,
+      "wltcHighwayKmL": 22.6,
+      "realKmL": 18.1,
+      "displacementCc": 658,
+      "curbWeightKg": 880,
+      "checkPriority": "medium",
+      "summaryLine": "ミラクルオープンドアの立て付けとD-CVT作動・メーカー届出有無を確認。",
+      "recallCheckAreas": [
+        "燃料系・灯火類・ドア周辺",
+        "認証試験関連の対象情報確認"
+      ],
+      "buyChecklist": [
+        "助手席ピラーレスドアの開閉・雨漏れ跡",
+        "D-CVT加速フィーリング",
+        "公式リコール・改善対策実施記録"
+      ],
+      "annualTaxJpy": 10800
+    },
+    {
+      "slug": "taft-la900s",
+      "maker": "DAIHATSU",
+      "makerSlug": "daihatsu",
+      "modelName": "タフト",
+      "modelCode": "LA900S",
+      "specGrade": "G (2WD)",
+      "yearSpan": "2020–現在",
+      "bodyType": "kei",
+      "powertrain": "0.66L NA / CVT",
+      "fuelType": "regular",
+      "wltcKmL": 21.4,
+      "wltcCityKmL": 19.7,
+      "wltcSuburbanKmL": 22.9,
+      "wltcHighwayKmL": 21.3,
+      "realKmL": 17.1,
+      "displacementCc": 658,
+      "curbWeightKg": 830,
+      "checkPriority": "standard",
+      "summaryLine": "ガラスルーフのシェード動作と電装パーキングブレーキを確認。",
+      "recallCheckAreas": [
+        "電装系・ブレーキ制御関連",
+        "シート・内装固定部"
+      ],
+      "buyChecklist": [
+        "スカイフィールトップシェード開閉異音",
+        "EPB（電動パーキング）作動",
+        "タイヤ溝とホイール傷"
+      ],
+      "annualTaxJpy": 10800
+    },
+    {
+      "slug": "cx5-kf2p",
+      "maker": "MAZDA",
+      "makerSlug": "mazda",
+      "modelName": "CX-5 XD",
+      "modelCode": "KF2P",
+      "specGrade": "XD 6AT (2WD)",
+      "yearSpan": "2017–現在",
+      "bodyType": "suv",
+      "powertrain": "2.2L クリーンディーゼル",
+      "fuelType": "diesel",
+      "wltcKmL": 17.4,
+      "wltcCityKmL": 13.9,
+      "wltcSuburbanKmL": 17.6,
+      "wltcHighwayKmL": 19.6,
+      "realKmL": 13.9,
+      "displacementCc": 2188,
+      "curbWeightKg": 1580,
+      "checkPriority": "high",
+      "summaryLine": "軽油で燃料費◎。ただしDPF再生・煤堆積と短距離走行多用個体に注意。",
+      "recallCheckAreas": [
+        "ディーゼル排気浄化・EGR・インジェクター",
+        "燃料系・ブレーキ／電動ゲート"
+      ],
+      "buyChecklist": [
+        "ディーラー専用オイル交換履歴（5,000km推奨）",
+        "アイドリング振動・黒煙なし",
+        "前オーナーの使用環境（長距離向けか）"
+      ],
+      "annualTaxJpy": 43500
+    },
+    {
+      "slug": "mazda3-bp5p",
+      "maker": "MAZDA",
+      "makerSlug": "mazda",
+      "modelName": "MAZDA3 1.5L",
+      "modelCode": "BP5P",
+      "specGrade": "15S 6AT ファストバック (2WD)",
+      "yearSpan": "2019–現在",
+      "bodyType": "compact",
+      "powertrain": "1.5L ガソリン",
+      "fuelType": "regular",
+      "wltcKmL": 16.6,
+      "wltcCityKmL": 13.7,
+      "wltcSuburbanKmL": 16.5,
+      "wltcHighwayKmL": 18.4,
+      "realKmL": 13.3,
+      "displacementCc": 1496,
+      "curbWeightKg": 1340,
+      "checkPriority": "standard",
+      "summaryLine": "維持費が読みやすい自然吸気モデル。マツコネ画面と灯火類を確認。",
+      "recallCheckAreas": [
+        "先進安全装備・ブレーキ制御ソフト",
+        "インフォテインメント周辺"
+      ],
+      "buyChecklist": [
+        "後方視界とボディ各所の傷確認",
+        "マツダコネクト動作・画面異常なし",
+        "タイヤサイズと残溝"
+      ],
+      "annualTaxJpy": 30500
+    },
+    {
+      "slug": "levorg-vn5",
+      "maker": "SUBARU",
+      "makerSlug": "subaru",
+      "modelName": "レヴォーグ",
+      "modelCode": "VN5",
+      "specGrade": "GT-H (AWD)",
+      "yearSpan": "2020–現在",
+      "bodyType": "wagon",
+      "powertrain": "1.8L ターボ AWD",
+      "fuelType": "regular",
+      "wltcKmL": 13.6,
+      "wltcCityKmL": 10,
+      "wltcSuburbanKmL": 14.5,
+      "wltcHighwayKmL": 15.3,
+      "realKmL": 10.9,
+      "displacementCc": 1795,
+      "curbWeightKg": 1550,
+      "checkPriority": "standard",
+      "summaryLine": "レギュラー仕様のAWDワゴン。アイサイトXの較正とオイル漏れをチェック。",
+      "recallCheckAreas": [
+        "ドライブシャフト・エンジン制御ソフト",
+        "アイサイト・センターディスプレイ関連"
+      ],
+      "buyChecklist": [
+        "フロントガラス交換歴とアイサイト較正記録",
+        "11.6インチ画面の反応・フリーズ有無",
+        "エンジン下回りオイル滲み"
+      ],
+      "annualTaxJpy": 36000
+    },
+    {
+      "slug": "outlander-gn0w",
+      "maker": "MITSUBISHI",
+      "makerSlug": "mitsubishi",
+      "modelName": "アウトランダー PHEV",
+      "modelCode": "GN0W",
+      "specGrade": "P 7人乗 (4WD)",
+      "yearSpan": "2021–現在",
+      "bodyType": "suv",
+      "powertrain": "2.4L PHEV 4WD",
+      "fuelType": "regular",
+      "wltcKmL": 17.2,
+      "wltcCityKmL": 17.8,
+      "wltcSuburbanKmL": 16.3,
+      "wltcHighwayKmL": 17.6,
+      "realKmL": 13.8,
+      "displacementCc": 2359,
+      "curbWeightKg": 2150,
+      "checkPriority": "medium",
+      "summaryLine": "駆動用電池容量測定記録と充電ポート動作を必ず確認。",
+      "recallCheckAreas": [
+        "PHEV制御プログラム・充電関連",
+        "カメラ・リアゲート／ブレーキ系"
+      ],
+      "buyChecklist": [
+        "駆動用バッテリーSOH（健康度）診断書",
+        "普通・急速充電ポートのロック動作",
+        "充電ケーブル付属品の有無"
+      ],
+      "annualTaxJpy": 43500
+    },
+    {
+      "slug": "prius-mxwh60",
+      "maker": "TOYOTA",
+      "makerSlug": "toyota",
+      "modelName": "プリウス 60系",
+      "modelCode": "MXWH60",
+      "specGrade": "Z 19インチ (2WD)",
+      "yearSpan": "2023–現在",
+      "bodyType": "compact",
+      "powertrain": "2.0L ハイブリッド",
+      "fuelType": "regular",
+      "wltcKmL": 28.6,
+      "wltcCityKmL": 26,
+      "wltcSuburbanKmL": 31.1,
+      "wltcHighwayKmL": 28.2,
+      "realKmL": 22.9,
+      "displacementCc": 1986,
+      "curbWeightKg": 1420,
+      "checkPriority": "standard",
+      "summaryLine": "後席ドアスイッチ・19インチ専用タイヤ状態・最新ソフト更新を確認。",
+      "recallCheckAreas": [
+        "後席ドア開閉スイッチ・防水シール",
+        "ハイブリッド制御・先進安全プログラム"
+      ],
+      "buyChecklist": [
+        "後席電動ドアオープナー作動確認",
+        "19インチ特殊サイズタイヤの残溝・価格把握",
+        "リコール・改善対策実施済証"
+      ],
+      "annualTaxJpy": 36000
+    },
+    {
+      "slug": "aqua-mxpk11",
+      "maker": "TOYOTA",
+      "makerSlug": "toyota",
+      "modelName": "アクア 2代目",
+      "modelCode": "MXPK11",
+      "specGrade": "Z (2WD)",
+      "yearSpan": "2021–現在",
+      "bodyType": "compact",
+      "powertrain": "1.5L ハイブリッド",
+      "fuelType": "regular",
+      "wltcKmL": 33.6,
+      "wltcCityKmL": 34.3,
+      "wltcSuburbanKmL": 36,
+      "wltcHighwayKmL": 31.8,
+      "realKmL": 26.9,
+      "displacementCc": 1490,
+      "curbWeightKg": 1130,
+      "checkPriority": "standard",
+      "summaryLine": "バイポーラ型ニッケル水素電池搭載。ディスプレイ・センサー動作を確認。",
+      "recallCheckAreas": [
+        "ハイブリッド制御・灯火類プログラム",
+        "先進安全装備（TSS）センサー周辺"
+      ],
+      "buyChecklist": [
+        "快感ペダル減速フィールとブレーキ異音",
+        "ディスプレイオーディオ接続・カメラ映り",
+        "12V補機バッテリー状態"
+      ],
+      "annualTaxJpy": 30500
+    },
+    {
+      "slug": "yariscross-mxpj10",
+      "maker": "TOYOTA",
+      "makerSlug": "toyota",
+      "modelName": "ヤリスクロス HV",
+      "modelCode": "MXPJ10",
+      "specGrade": "HYBRID G 16インチ (2WD)",
+      "yearSpan": "2020–現在",
+      "bodyType": "suv",
+      "powertrain": "1.5L ハイブリッド",
+      "fuelType": "regular",
+      "wltcKmL": 30.2,
+      "wltcCityKmL": 31.8,
+      "wltcSuburbanKmL": 32.5,
+      "wltcHighwayKmL": 28.4,
+      "realKmL": 24.2,
+      "displacementCc": 1490,
+      "curbWeightKg": 1160,
+      "checkPriority": "standard",
+      "summaryLine": "コンパクトSUV屈指の低燃費。タイヤサイズ別燃費差と電装オプション確認。",
+      "recallCheckAreas": [
+        "フロントサスペンション・足回り周辺",
+        "ハイブリッド制御／先進安全プログラム"
+      ],
+      "buyChecklist": [
+        "16インチ／18インチ装着状況の確認",
+        "パワーバックドア開閉動作",
+        "下回り擦り傷・防錆状態"
+      ],
+      "annualTaxJpy": 30500
+    },
+    {
+      "slug": "corollacross-zvg13",
+      "maker": "TOYOTA",
+      "makerSlug": "toyota",
+      "modelName": "カローラクロス HV",
+      "modelCode": "ZVG13",
+      "specGrade": "HYBRID Z (2WD)",
+      "yearSpan": "2023–現在",
+      "bodyType": "suv",
+      "powertrain": "1.8L ハイブリッド",
+      "fuelType": "regular",
+      "wltcKmL": 26.4,
+      "wltcCityKmL": 26.1,
+      "wltcSuburbanKmL": 28.7,
+      "wltcHighwayKmL": 25.2,
+      "realKmL": 21.1,
+      "displacementCc": 1797,
+      "curbWeightKg": 1400,
+      "checkPriority": "standard",
+      "summaryLine": "第5世代HV採用の後期型。先進安全ソフトと荷室装備の動作を確認。",
+      "recallCheckAreas": [
+        "ブレーキアクチュエーター・制御プログラム",
+        "先進安全装備（TSS）センサー関連"
+      ],
+      "buyChecklist": [
+        "ハンズフリーパワーバックドア動作",
+        "パノラマルーフ装着車はシェード・雨漏れ跡",
+        "タイヤ偏摩耗と点検記録簿"
+      ],
+      "annualTaxJpy": 36000
+    },
+    {
+      "slug": "sienta-mxpl10g",
+      "maker": "TOYOTA",
+      "makerSlug": "toyota",
+      "modelName": "シエンタ HV",
+      "modelCode": "MXPL10G",
+      "specGrade": "HYBRID Z 7人乗 (2WD)",
+      "yearSpan": "2022–現在",
+      "bodyType": "minivan",
+      "powertrain": "1.5L ハイブリッド",
+      "fuelType": "regular",
+      "wltcKmL": 28.2,
+      "wltcCityKmL": 27.1,
+      "wltcSuburbanKmL": 29.8,
+      "wltcHighwayKmL": 27.6,
+      "realKmL": 22.6,
+      "displacementCc": 1490,
+      "curbWeightKg": 1370,
+      "checkPriority": "standard",
+      "summaryLine": "5人／7人乗りの違いと両側スライドドア・サーキュレーター動作を確認。",
+      "recallCheckAreas": [
+        "スライドドア・電装制御系",
+        "先進安全装備・ブレーキ制御ソフト"
+      ],
+      "buyChecklist": [
+        "両側ハンズフリースライドドア開閉テスト",
+        "3列目シート収納操作・異音",
+        "12V補機バッテリー電圧チェック"
+      ],
+      "annualTaxJpy": 30500
+    },
+    {
+      "slug": "voxy-zwr90w",
+      "maker": "TOYOTA",
+      "makerSlug": "toyota",
+      "modelName": "ヴォクシー HV",
+      "modelCode": "ZWR90W",
+      "specGrade": "HYBRID S-Z 7人乗 (2WD)",
+      "yearSpan": "2022–現在",
+      "bodyType": "minivan",
+      "powertrain": "1.8L ハイブリッド",
+      "fuelType": "regular",
+      "wltcKmL": 23,
+      "wltcCityKmL": 22.2,
+      "wltcSuburbanKmL": 25,
+      "wltcHighwayKmL": 22.1,
+      "realKmL": 18.4,
+      "displacementCc": 1797,
+      "curbWeightKg": 1670,
+      "checkPriority": "standard",
+      "summaryLine": "フリーストップバックドア機構と電装オプションの作動確認が重要。",
+      "recallCheckAreas": [
+        "ハイブリッド制御・メーター表示系",
+        "スライドドア・バックドア機構"
+      ],
+      "buyChecklist": [
+        "両側パワースライドドア・ステップ作動",
+        "10.5インチディスプレイ動作と地図更新",
+        "タイヤ製造年週と残溝"
+      ],
+      "annualTaxJpy": 36000
+    },
+    {
+      "slug": "alphard-aahh40w",
+      "maker": "TOYOTA",
+      "makerSlug": "toyota",
+      "modelName": "アルファード HV 40系",
+      "modelCode": "AAHH40W",
+      "specGrade": "HYBRID Z 7人乗 (2WD)",
+      "yearSpan": "2023–現在",
+      "bodyType": "minivan",
+      "powertrain": "2.5L ハイブリッド",
+      "fuelType": "regular",
+      "wltcKmL": 17.7,
+      "wltcCityKmL": 15.6,
+      "wltcSuburbanKmL": 19.3,
+      "wltcHighwayKmL": 17.8,
+      "realKmL": 14.2,
+      "displacementCc": 2487,
+      "curbWeightKg": 2160,
+      "checkPriority": "medium",
+      "summaryLine": "2t超ボディのため重量税・タイヤ消耗費と盗難対策履歴を重点確認。",
+      "recallCheckAreas": [
+        "ハイブリッド制御・ディスプレイ関連",
+        "スライドドア・サスペンション周辺"
+      ],
+      "buyChecklist": [
+        "スマートキー本数とデジタルキー引継ぎ確認",
+        "後席左右サンシェード・パワーシート動作",
+        "整備記録簿と残債確認"
+      ],
+      "annualTaxJpy": 43500
+    },
+    {
+      "slug": "roomy-m900a",
+      "maker": "TOYOTA",
+      "makerSlug": "toyota",
+      "modelName": "ルーミー",
+      "modelCode": "M900A",
+      "specGrade": "G (2WD)",
+      "yearSpan": "2016–現在",
+      "bodyType": "compact",
+      "powertrain": "1.0L ガソリン",
+      "fuelType": "regular",
+      "wltcKmL": 18.4,
+      "wltcCityKmL": 15.5,
+      "wltcSuburbanKmL": 19.7,
+      "wltcHighwayKmL": 19.2,
+      "realKmL": 14.7,
+      "displacementCc": 996,
+      "curbWeightKg": 1090,
+      "checkPriority": "medium",
+      "summaryLine": "1.0Lクラス最安税区分。スライドドア作動とメーカー届出状況を要確認。",
+      "recallCheckAreas": [
+        "エンジン・燃料ポンプ・電装系",
+        "スライドドア・認証試験関連の対象確認"
+      ],
+      "buyChecklist": [
+        "両側スライドドア開閉異音・ロック動作",
+        "発進時のCVT振動・オイル滲み",
+        "公式リコール対策済記録"
+      ],
+      "annualTaxJpy": 25000
+    },
+    {
+      "slug": "nbox-jf5",
+      "maker": "HONDA",
+      "makerSlug": "honda",
+      "modelName": "N-BOX 3代目",
+      "modelCode": "JF5",
+      "specGrade": "ベースグレード (FF)",
+      "yearSpan": "2023–現在",
+      "bodyType": "kei",
+      "powertrain": "0.66L NA / CVT",
+      "fuelType": "regular",
+      "wltcKmL": 21.6,
+      "wltcCityKmL": 18.8,
+      "wltcSuburbanKmL": 23.4,
+      "wltcHighwayKmL": 21.8,
+      "realKmL": 17.3,
+      "displacementCc": 658,
+      "curbWeightKg": 920,
+      "checkPriority": "standard",
+      "summaryLine": "電動パーキングブレーキ・ホンダセンシング動作と初期点検記録を確認。",
+      "recallCheckAreas": [
+        "電子制御・センサー関連",
+        "スライドドア・ブレーキ周辺"
+      ],
+      "buyChecklist": [
+        "7インチ液晶メーター表示異常なし",
+        "パワースライドドア異音・挟み込み防止",
+        "メーカー保証継承の可否"
+      ],
+      "annualTaxJpy": 10800
+    },
+    {
+      "slug": "freed-gt5",
+      "maker": "HONDA",
+      "makerSlug": "honda",
+      "modelName": "フリード e:HEV",
+      "modelCode": "GT5",
+      "specGrade": "e:HEV AIR 6人乗 (FF)",
+      "yearSpan": "2024–現在",
+      "bodyType": "minivan",
+      "powertrain": "1.5L e:HEV",
+      "fuelType": "regular",
+      "wltcKmL": 25.6,
+      "wltcCityKmL": 25.7,
+      "wltcSuburbanKmL": 27.8,
+      "wltcHighwayKmL": 24.2,
+      "realKmL": 20.5,
+      "displacementCc": 1496,
+      "curbWeightKg": 1460,
+      "checkPriority": "standard",
+      "summaryLine": "2モーターe:HEVへ刷新。6人／5人乗り区分とリアクーラー動作を確認。",
+      "recallCheckAreas": [
+        "e:HEV制御プログラム・電動パワステ",
+        "スライドドア・先進安全センサー"
+      ],
+      "buyChecklist": [
+        "リアクーラー装着有無と冷房動作",
+        "3列目シートの跳ね上げ操作・ガタつき",
+        "保証継承・リコール実施状況"
+      ],
+      "annualTaxJpy": 30500
+    },
+    {
+      "slug": "stepwgn-rp8",
+      "maker": "HONDA",
+      "makerSlug": "honda",
+      "modelName": "ステップワゴン e:HEV",
+      "modelCode": "RP8",
+      "specGrade": "e:HEV SPADA (FF)",
+      "yearSpan": "2022–現在",
+      "bodyType": "minivan",
+      "powertrain": "2.0L e:HEV",
+      "fuelType": "regular",
+      "wltcKmL": 19.6,
+      "wltcCityKmL": 19.3,
+      "wltcSuburbanKmL": 20.5,
+      "wltcHighwayKmL": 19.2,
+      "realKmL": 15.7,
+      "displacementCc": 1993,
+      "curbWeightKg": 1820,
+      "checkPriority": "standard",
+      "summaryLine": "2.0L e:HEVと静粛性が強み。電動パワーテールゲートとシート機構を確認。",
+      "recallCheckAreas": [
+        "電動パワーステアリング・制御系",
+        "スライドドア・バックドア機構"
+      ],
+      "buyChecklist": [
+        "メモリー付パワーテールゲート開閉異音",
+        "2列目オットマン・キャプテンシート可動",
+        "タイヤ残溝と車両重量による偏摩耗"
+      ],
+      "annualTaxJpy": 36000
+    },
+    {
+      "slug": "zrv-rz4",
+      "maker": "HONDA",
+      "makerSlug": "honda",
+      "modelName": "ZR-V e:HEV",
+      "modelCode": "RZ4",
+      "specGrade": "e:HEV Z (FF)",
+      "yearSpan": "2023–現在",
+      "bodyType": "suv",
+      "powertrain": "2.0L e:HEV",
+      "fuelType": "regular",
+      "wltcKmL": 22,
+      "wltcCityKmL": 19.4,
+      "wltcSuburbanKmL": 24.7,
+      "wltcHighwayKmL": 21.7,
+      "realKmL": 17.6,
+      "displacementCc": 1993,
+      "curbWeightKg": 1580,
+      "checkPriority": "standard",
+      "summaryLine": "スポーツe:HEV搭載SUV。ステアリング機構・電装系の最新更新を確認。",
+      "recallCheckAreas": [
+        "電動パワーステアリング周辺",
+        "e:HEV制御・パワーテールゲート"
+      ],
+      "buyChecklist": [
+        "微操舵時のステアリング引っかかり感",
+        "コネクトナビ・360度カメラ動作確認",
+        "18インチタイヤの残溝・製造年週"
+      ],
+      "annualTaxJpy": 36000
+    },
+    {
+      "slug": "serena-hfc28",
+      "maker": "NISSAN",
+      "makerSlug": "nissan",
+      "modelName": "セレナ e-POWER C28",
+      "modelCode": "HFC28",
+      "specGrade": "e-POWER ハイウェイスターV (2WD)",
+      "yearSpan": "2023–現在",
+      "bodyType": "minivan",
+      "powertrain": "1.4L e-POWER",
+      "fuelType": "regular",
+      "wltcKmL": 19.3,
+      "wltcCityKmL": 19.6,
+      "wltcSuburbanKmL": 20.7,
+      "wltcHighwayKmL": 18.2,
+      "realKmL": 15.4,
+      "displacementCc": 1433,
+      "curbWeightKg": 1800,
+      "checkPriority": "medium",
+      "summaryLine": "発電専用1.4Lエンジン採用。スイッチ式シフトと電装更新記録を確認。",
+      "recallCheckAreas": [
+        "e-POWER発電・駆動制御プログラム",
+        "プロパイロット・センサー関連"
+      ],
+      "buyChecklist": [
+        "ハンズフリー両側スライドドア動作",
+        "ボタン式シフト・メーター警告灯確認",
+        "車重によるタイヤ偏摩耗"
+      ],
+      "annualTaxJpy": 30500
+    },
+    {
+      "slug": "xtrail-t33",
+      "maker": "NISSAN",
+      "makerSlug": "nissan",
+      "modelName": "エクストレイル e-POWER",
+      "modelCode": "T33",
+      "specGrade": "X (2WD)",
+      "yearSpan": "2022–現在",
+      "bodyType": "suv",
+      "powertrain": "1.5L e-POWER",
+      "fuelType": "regular",
+      "wltcKmL": 19.7,
+      "wltcCityKmL": 17.9,
+      "wltcSuburbanKmL": 21.7,
+      "wltcHighwayKmL": 19.7,
+      "realKmL": 15.8,
+      "displacementCc": 1497,
+      "curbWeightKg": 1750,
+      "checkPriority": "standard",
+      "summaryLine": "VCターボ発電機搭載。エンジン始動音・オイル管理・下回り状態を確認。",
+      "recallCheckAreas": [
+        "VCターボエンジン・e-POWER制御系",
+        "電装・運転支援センサー周辺"
+      ],
+      "buyChecklist": [
+        "発電時エンジン振動・異音なし",
+        "オイル交換記録（ターボ車管理基準）",
+        "下回りサビとパワーバックドア動作"
+      ],
+      "annualTaxJpy": 30500
+    },
+    {
+      "slug": "roox-b44a",
+      "maker": "NISSAN",
+      "makerSlug": "nissan",
+      "modelName": "ルークス",
+      "modelCode": "B44A",
+      "specGrade": "ハイウェイスターX (2WD)",
+      "yearSpan": "2020–現在",
+      "bodyType": "kei",
+      "powertrain": "0.66L マイルドHV",
+      "fuelType": "regular",
+      "wltcKmL": 20.9,
+      "wltcCityKmL": 19.6,
+      "wltcSuburbanKmL": 22.1,
+      "wltcHighwayKmL": 20.7,
+      "realKmL": 16.7,
+      "displacementCc": 659,
+      "curbWeightKg": 970,
+      "checkPriority": "standard",
+      "summaryLine": "軽スーパーハイト。ハンズフリースライドドアとプロパイロット動作点検。",
+      "recallCheckAreas": [
+        "電動スライドドア・電装制御系",
+        "エアバッグ・ブレーキ周辺"
+      ],
+      "buyChecklist": [
+        "両側スライドドアセンサー反応",
+        "プロパイロット搭載有無・警告灯履歴",
+        "CVT加速フィールとタイヤ残量"
+      ],
+      "annualTaxJpy": 10800
+    },
+    {
+      "slug": "aura-fe13",
+      "maker": "NISSAN",
+      "makerSlug": "nissan",
+      "modelName": "ノート オーラ",
+      "modelCode": "FE13",
+      "specGrade": "G (2WD)",
+      "yearSpan": "2021–現在",
+      "bodyType": "compact",
+      "powertrain": "1.2L e-POWER",
+      "fuelType": "regular",
+      "wltcKmL": 27.2,
+      "wltcCityKmL": 26.5,
+      "wltcSuburbanKmL": 29.7,
+      "wltcHighwayKmL": 26,
+      "realKmL": 21.8,
+      "displacementCc": 1198,
+      "curbWeightKg": 1260,
+      "checkPriority": "standard",
+      "summaryLine": "3ナンバー幅・高出力e-POWER。17インチタイヤ状態と液晶画面を確認。",
+      "recallCheckAreas": [
+        "e-POWER制御・メーター表示系",
+        "プロパイロット・カメラセンサー"
+      ],
+      "buyChecklist": [
+        "12.3インチ統合ディスプレイ異常なし",
+        "17インチタイヤ残溝・ホイール傷",
+        "ワンペダル減速・回生ブレーキ違和感なし"
+      ],
+      "annualTaxJpy": 30500
+    },
+    {
+      "slug": "spacia-mk94s",
+      "maker": "SUZUKI",
+      "makerSlug": "suzuki",
+      "modelName": "スペーシア 3代目",
+      "modelCode": "MK94S",
+      "specGrade": "HYBRID X (2WD)",
+      "yearSpan": "2023–現在",
+      "bodyType": "kei",
+      "powertrain": "0.66L マイルドHV",
+      "fuelType": "regular",
+      "wltcKmL": 23.9,
+      "wltcCityKmL": 22.4,
+      "wltcSuburbanKmL": 25.2,
+      "wltcHighwayKmL": 23.7,
+      "realKmL": 19.1,
+      "displacementCc": 657,
+      "curbWeightKg": 890,
+      "checkPriority": "standard",
+      "summaryLine": "低燃費な3代目。マルチユースフラップと電動パーキングブレーキを点検。",
+      "recallCheckAreas": [
+        "電装系・電動パーキング周辺",
+        "スライドドア・先進安全センサー"
+      ],
+      "buyChecklist": [
+        "後席マルチユースフラップ可動確認",
+        "全方位モニター・コネクト機能動作",
+        "ISGベルト異音とブレーキホールド作動"
+      ],
+      "annualTaxJpy": 10800
+    },
+    {
+      "slug": "swift-zceds",
+      "maker": "SUZUKI",
+      "makerSlug": "suzuki",
+      "modelName": "スイフト",
+      "modelCode": "ZCEDS",
+      "specGrade": "HYBRID MZ CVT (2WD)",
+      "yearSpan": "2023–現在",
+      "bodyType": "compact",
+      "powertrain": "1.2L マイルドHV",
+      "fuelType": "regular",
+      "wltcKmL": 24.5,
+      "wltcCityKmL": 20.8,
+      "wltcSuburbanKmL": 24.8,
+      "wltcHighwayKmL": 26.3,
+      "realKmL": 19.6,
+      "displacementCc": 1197,
+      "curbWeightKg": 950,
+      "checkPriority": "standard",
+      "summaryLine": "1t未満の軽量ボディで低燃費。新開発3気筒エンジンと安全装備を確認。",
+      "recallCheckAreas": [
+        "エンジン制御・CVT周辺",
+        "電動パーキング・先進安全センサー"
+      ],
+      "buyChecklist": [
+        "アイドリング振動とCVT加速フィール",
+        "9インチディスプレイオーディオ動作",
+        "タイヤ摩耗と下回り擦り傷"
+      ],
+      "annualTaxJpy": 30500
+    },
+    {
+      "slug": "solio-ma37s",
+      "maker": "SUZUKI",
+      "makerSlug": "suzuki",
+      "modelName": "ソリオ",
+      "modelCode": "MA37S",
+      "specGrade": "HYBRID MZ (2WD)",
+      "yearSpan": "2020–現在",
+      "bodyType": "compact",
+      "powertrain": "1.2L マイルドHV",
+      "fuelType": "regular",
+      "wltcKmL": 19.6,
+      "wltcCityKmL": 16.2,
+      "wltcSuburbanKmL": 20.2,
+      "wltcHighwayKmL": 21.1,
+      "realKmL": 15.7,
+      "displacementCc": 1242,
+      "curbWeightKg": 1000,
+      "checkPriority": "standard",
+      "summaryLine": "5ナンバー小型スライドドア車。サーキュレーターと両側電動ドアを確認。",
+      "recallCheckAreas": [
+        "燃料系・アイドリングストップ関連",
+        "スライドドア・ブレーキ周辺"
+      ],
+      "buyChecklist": [
+        "両側電動スライドドア開閉異音",
+        "スリムサーキュレーター動作音",
+        "エンジンオイル交換歴と下回りサビ"
+      ],
+      "annualTaxJpy": 30500
+    },
+    {
+      "slug": "wagonr-smile-mx91s",
+      "maker": "SUZUKI",
+      "makerSlug": "suzuki",
+      "modelName": "ワゴンRスマイル",
+      "modelCode": "MX91S",
+      "specGrade": "HYBRID X (2WD)",
+      "yearSpan": "2021–現在",
+      "bodyType": "kei",
+      "powertrain": "0.66L マイルドHV",
+      "fuelType": "regular",
+      "wltcKmL": 25.1,
+      "wltcCityKmL": 22.6,
+      "wltcSuburbanKmL": 26.2,
+      "wltcHighwayKmL": 25.7,
+      "realKmL": 20.1,
+      "displacementCc": 657,
+      "curbWeightKg": 870,
+      "checkPriority": "standard",
+      "summaryLine": "スライドドア付き軽でトップクラスのWLTC燃費。ISG電池と電装を確認。",
+      "recallCheckAreas": [
+        "電装系・アイドリングストップ周辺",
+        "スライドドア・灯火類"
+      ],
+      "buyChecklist": [
+        "両側パワースライドドア開閉速度・異音",
+        "ヘッドアップディスプレイ動作",
+        "タイヤ残溝とサビ状態"
+      ],
+      "annualTaxJpy": 10800
+    },
+    {
+      "slug": "move-canbus-la850s",
+      "maker": "DAIHATSU",
+      "makerSlug": "daihatsu",
+      "modelName": "ムーヴキャンバス",
+      "modelCode": "LA850S",
+      "specGrade": "G (2WD)",
+      "yearSpan": "2022–現在",
+      "bodyType": "kei",
+      "powertrain": "0.66L NA / CVT",
+      "fuelType": "regular",
+      "wltcKmL": 22.9,
+      "wltcCityKmL": 20.2,
+      "wltcSuburbanKmL": 24.2,
+      "wltcHighwayKmL": 23.4,
+      "realKmL": 18.3,
+      "displacementCc": 658,
+      "curbWeightKg": 880,
+      "checkPriority": "medium",
+      "summaryLine": "置きラクボックスと両側電動ドア・メーカー公式届出状況を要確認。",
+      "recallCheckAreas": [
+        "認証試験・改善対策の対象情報確認",
+        "スライドドア・電装系周辺"
+      ],
+      "buyChecklist": [
+        "両側パワースライドドア・ウェルカム機能",
+        "後席シート下収納トレー破損なし",
+        "公式リコール・改善対策実施記録"
+      ],
+      "annualTaxJpy": 10800
+    },
+    {
+      "slug": "rocky-a202s",
+      "maker": "DAIHATSU",
+      "makerSlug": "daihatsu",
+      "modelName": "ロッキー e-SMART HV",
+      "modelCode": "A202S",
+      "specGrade": "Premium G HEV (2WD)",
+      "yearSpan": "2021–現在",
+      "bodyType": "suv",
+      "powertrain": "1.2L e-SMART HV",
+      "fuelType": "regular",
+      "wltcKmL": 28,
+      "wltcCityKmL": 29.6,
+      "wltcSuburbanKmL": 30.2,
+      "wltcHighwayKmL": 26.1,
+      "realKmL": 22.4,
+      "displacementCc": 1196,
+      "curbWeightKg": 1070,
+      "checkPriority": "medium",
+      "summaryLine": "市街地WLTC 29.6km/LのシリーズHV。対象車確認とワンペダル作動を点検。",
+      "recallCheckAreas": [
+        "認証試験・リコール対象情報確認",
+        "ハイブリッド制御・ブレーキ周辺"
+      ],
+      "buyChecklist": [
+        "公式リコール・改善対策実施済確認",
+        "スマートペダル減速・回生フィール",
+        "17インチタイヤ残溝と下回り状態"
+      ],
+      "annualTaxJpy": 30500
+    },
+    {
+      "slug": "cx30-dmep",
+      "maker": "MAZDA",
+      "makerSlug": "mazda",
+      "modelName": "CX-30 20S",
+      "modelCode": "DMEP",
+      "specGrade": "20S PROACTIVE 6AT (2WD)",
+      "yearSpan": "2019–2023",
+      "bodyType": "suv",
+      "powertrain": "2.0L ガソリン",
+      "fuelType": "regular",
+      "wltcKmL": 15.4,
+      "wltcCityKmL": 12,
+      "wltcSuburbanKmL": 15.7,
+      "wltcHighwayKmL": 17.4,
+      "realKmL": 12.3,
+      "displacementCc": 1997,
+      "curbWeightKg": 1400,
+      "checkPriority": "standard",
+      "summaryLine": "立体駐車場対応サイズの自然吸気2.0L。無塗装樹脂状態と電装系を確認。",
+      "recallCheckAreas": [
+        "パワーリフトゲート・電装制御系",
+        "先進安全装備・ブレーキ制御"
+      ],
+      "buyChecklist": [
+        "フェンダー樹脂クラッディング白化有無",
+        "マツダコネクト画面・カメラ映り",
+        "定期オイル交換記録簿"
+      ],
+      "annualTaxJpy": 36000
+    },
+    {
+      "slug": "cx60-kh3p",
+      "maker": "MAZDA",
+      "makerSlug": "mazda",
+      "modelName": "CX-60 XD",
+      "modelCode": "KH3P",
+      "specGrade": "XD 8AT (2WD)",
+      "yearSpan": "2022–現在",
+      "bodyType": "suv",
+      "powertrain": "3.3L クリーンディーゼル",
+      "fuelType": "diesel",
+      "wltcKmL": 19.8,
+      "wltcCityKmL": 16.5,
+      "wltcSuburbanKmL": 19.6,
+      "wltcHighwayKmL": 21.8,
+      "realKmL": 15.8,
+      "displacementCc": 3283,
+      "curbWeightKg": 1680,
+      "checkPriority": "high",
+      "summaryLine": "直6ディーゼルで高速燃費◎。8AT制御更新・足回り対策履歴を重点確認。",
+      "recallCheckAreas": [
+        "8速AT・駆動系制御プログラム",
+        "ディーゼル排気浄化・燃料系周辺"
+      ],
+      "buyChecklist": [
+        "低速変速ショックとリプロ実施履歴",
+        "指定オイル交換記録（ディーラー推奨）",
+        "3.3L自動車税・大径タイヤ費用確認"
+      ],
+      "annualTaxJpy": 57000
+    },
+    {
+      "slug": "crosstrek-gud",
+      "maker": "SUBARU",
+      "makerSlug": "subaru",
+      "modelName": "クロストレック",
+      "modelCode": "GUD",
+      "specGrade": "Touring (FWD)",
+      "yearSpan": "2022–現在",
+      "bodyType": "suv",
+      "powertrain": "2.0L e-BOXER",
+      "fuelType": "regular",
+      "wltcKmL": 16.4,
+      "wltcCityKmL": 13.6,
+      "wltcSuburbanKmL": 16.6,
+      "wltcHighwayKmL": 17.9,
+      "realKmL": 13.1,
+      "displacementCc": 1995,
+      "curbWeightKg": 1550,
+      "checkPriority": "standard",
+      "summaryLine": "FWD仕様で軽量・維持費バランス良好。3眼アイサイト較正履歴を確認。",
+      "recallCheckAreas": [
+        "ドライブシャフト・エンジン制御ソフト",
+        "アイサイト3眼カメラ・ディスプレイ系"
+      ],
+      "buyChecklist": [
+        "フロントガラス交換歴と較正記録",
+        "11.6インチセンターディスプレイ動作",
+        "下回りオイル滲み・サビ状態"
+      ],
+      "annualTaxJpy": 36000
+    },
+    {
+      "slug": "delica-mini-b34a",
+      "maker": "MITSUBISHI",
+      "makerSlug": "mitsubishi",
+      "modelName": "デリカミニ",
+      "modelCode": "B34A",
+      "specGrade": "G (2WD)",
+      "yearSpan": "2023–現在",
+      "bodyType": "kei",
+      "powertrain": "0.66L マイルドHV",
+      "fuelType": "regular",
+      "wltcKmL": 20.9,
+      "wltcCityKmL": 19.6,
+      "wltcSuburbanKmL": 22.1,
+      "wltcHighwayKmL": 20.7,
+      "realKmL": 16.7,
+      "displacementCc": 659,
+      "curbWeightKg": 970,
+      "checkPriority": "standard",
+      "summaryLine": "SUV風軽スーパーハイト。電動スライドドアとマイパイロット作動を確認。",
+      "recallCheckAreas": [
+        "電装制御・スライドドア周辺",
+        "エアバッグ・ブレーキ制御関連"
+      ],
+      "buyChecklist": [
+        "アウトドア使用歴と下回り擦り傷・サビ",
+        "ハンズフリースライドドア開閉確認",
+        "タイヤ残溝とメーカー保証継承"
+      ],
+      "annualTaxJpy": 10800
+    }
+  ]
+}

@@ -273,6 +273,38 @@ class SettingsRepository {
     );
   }
 
+  /// クルマ点検カルテの重点確認ポイントのチェック状態。
+  Stream<Set<String>> watchKurumaKarteChecked(String vehicleId) =>
+      _dao.watch(SettingKeys.kurumaKarteChecked(vehicleId)).map((raw) {
+        if (raw is List) {
+          return raw.whereType<String>().toSet();
+        }
+        return <String>{};
+      });
+
+  Future<void> toggleKurumaKarteCheck(String vehicleId, String item) async {
+    final key = SettingKeys.kurumaKarteChecked(vehicleId);
+    final raw = await _dao.read(key);
+    final current = raw is List
+        ? raw.whereType<String>().toSet()
+        : <String>{};
+    if (current.contains(item)) {
+      current.remove(item);
+    } else {
+      current.add(item);
+    }
+    await _dao.write(key, current.toList());
+  }
+
+  /// 車両ごとの愛車アイコン形状。
+  Stream<String?> watchVehicleIconShape(String vehicleId) =>
+      _dao.watch(SettingKeys.vehicleIconShape(vehicleId)).map(
+        (raw) => raw is String ? raw : null,
+      );
+
+  Future<void> setVehicleIconShape(String vehicleId, String shapeName) =>
+      _dao.write(SettingKeys.vehicleIconShape(vehicleId), shapeName);
+
   static T _enumByName<T extends Enum>(
     List<T> values,
     Object? name,

@@ -15,9 +15,11 @@ import '../features/obd/obd_screen.dart';
 import '../features/reminders/reminders_screen.dart';
 import '../features/settings/data_settings_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/synergy/kuruma_karte_screen.dart';
 import '../features/vehicles/part_spec_screen.dart';
 import '../features/vehicles/vehicle_detail_screen.dart';
 import '../features/vehicles/vehicle_form_screen.dart';
+import '../features/vehicles/vehicle_icon_studio_screen.dart';
 import '../features/vehicles/vehicle_list_screen.dart';
 import 'providers.dart';
 import 'routes.dart';
@@ -104,7 +106,9 @@ GoRouter createRouter() => GoRouter(
       routes: [
         GoRoute(
           path: 'new',
-          builder: (context, state) => const VehicleFormScreen(),
+          builder: (context, state) => VehicleFormScreen(
+            initialKarteSlug: state.uri.queryParameters['karte'],
+          ),
         ),
         GoRoute(
           path: ':id',
@@ -121,9 +125,28 @@ GoRouter createRouter() => GoRouter(
               builder: (context, state) =>
                   PartSpecScreen(vehicleId: state.pathParameters['id']!),
             ),
+            GoRoute(
+              path: 'karte',
+              builder: (context, state) =>
+                  KurumaKarteScreen(vehicleId: state.pathParameters['id']!),
+            ),
+            GoRoute(
+              path: 'icon',
+              builder: (context, state) => VehicleIconStudioScreen(
+                vehicleId: state.pathParameters['id']!,
+              ),
+            ),
           ],
         ),
       ],
+    ),
+    GoRoute(
+      path: Routes.vehicleImport,
+      redirect: (context, state) {
+        final slug = state.uri.queryParameters['slug'];
+        if (slug == null || slug.isEmpty) return Routes.vehicleNew;
+        return '${Routes.vehicleNew}?karte=${Uri.encodeQueryComponent(slug)}';
+      },
     ),
     GoRoute(
       path: Routes.fuelNew,

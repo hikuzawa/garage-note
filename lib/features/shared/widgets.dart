@@ -10,6 +10,7 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../data/database/database.dart';
+import '../../services/vehicle_icon_service.dart';
 import '../pro/pro_upgrade_sheet.dart';
 
 /// ステータスを色 **とアイコンとラベル** で示すチップ。
@@ -27,28 +28,230 @@ class StatusChip extends StatelessWidget {
     final color = context.statusColors.forStatus(status);
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 6 : 10,
-        vertical: compact ? 2 : 4,
+        horizontal: compact ? 7 : 9,
+        vertical: compact ? 2 : 3.5,
       ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
+        color: color.withValues(alpha: 0.11),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(StatusColors.iconFor(status), size: compact ? 13 : 15, color: color),
+          Icon(
+            StatusColors.iconFor(status),
+            size: compact ? 12.5 : 14,
+            color: color,
+          ),
           const SizedBox(width: 4),
           Text(
             status.label,
-            style: (compact
-                    ? context.texts.labelSmall
-                    : context.texts.labelMedium)
-                ?.copyWith(color: color, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: compact ? 10.5 : 11.5,
+              fontWeight: FontWeight.w700,
+              color: color,
+              height: 1.2,
+            ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// 任意のラベルと色・アイコンで表示する色覚配慮バッジ。
+class InfoBadge extends StatelessWidget {
+  const InfoBadge({
+    required this.label,
+    required this.color,
+    super.key,
+    this.icon,
+    this.compact = false,
+  });
+
+  final String label;
+  final Color color;
+  final IconData? icon;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.symmetric(
+      horizontal: compact ? 7 : 9,
+      vertical: compact ? 2 : 3.5,
+    ),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.11),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: color.withValues(alpha: 0.32)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: compact ? 12 : 13.5, color: color),
+          const SizedBox(width: 3.5),
+        ],
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: compact ? 10.5 : 11.5,
+            fontWeight: FontWeight.w700,
+            color: color,
+            height: 1.2,
+          ).tabular,
+        ),
+      ],
+    ),
+  );
+}
+
+/// Apple HIG 風の洗練されたセグメント切替。
+class AppSegmentedControl<T> extends StatelessWidget {
+  const AppSegmentedControl({
+    required this.segments,
+    required this.selected,
+    required this.onSelected,
+    super.key,
+    this.compact = false,
+  });
+
+  final List<(T value, String label)> segments;
+  final T selected;
+  final ValueChanged<T> onSelected;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    return Container(
+      padding: EdgeInsets.all(compact ? 2.5 : 3),
+      decoration: BoxDecoration(
+        color: s.cardMuted,
+        borderRadius: BorderRadius.circular(compact ? 9 : 11),
+      ),
+      child: Row(
+        mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
+        children: [
+          for (final seg in segments)
+            _buildSegment(context, seg.$1, seg.$2, seg.$1 == selected),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSegment(
+    BuildContext context,
+    T value,
+    String label,
+    bool isSelected,
+  ) {
+    final s = context.surfaces;
+    final child = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onSelected(value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 10 : 12,
+          vertical: compact ? 5 : 7.5,
+        ),
+        decoration: BoxDecoration(
+          color: isSelected ? s.card : Colors.transparent,
+          borderRadius: BorderRadius.circular(compact ? 7 : 8.5),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 4,
+                    offset: const Offset(0, 1),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: compact ? 11.5 : 13,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            color: isSelected ? s.textPrimary : s.textSecondary,
+          ),
+        ),
+      ),
+    );
+    return compact ? child : Expanded(child: child);
+  }
+}
+
+/// 残距離・残期間それぞれのデュアル進捗バーの1行分。
+class DualMetricProgressBar extends StatelessWidget {
+  const DualMetricProgressBar({
+    required this.label,
+    required this.valueText,
+    required this.progress,
+    required this.color,
+    super.key,
+    this.caption,
+  });
+
+  final String label;
+  final String valueText;
+  final double progress;
+  final Color color;
+  final String? caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: s.textSecondary,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                valueText,
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: s.textPrimary,
+                ).tabular,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: LinearProgressIndicator(
+            value: progress.clamp(0.0, 1.0),
+            minHeight: 6,
+            backgroundColor: s.cardMuted,
+            color: color,
+          ),
+        ),
+        if (caption != null) ...[
+          const SizedBox(height: 3),
+          Text(
+            caption!,
+            style: TextStyle(fontSize: 10.5, color: s.textSecondary).tabular,
+          ),
+        ],
+      ],
     );
   }
 }
@@ -75,11 +278,22 @@ class EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 56, color: context.colors.outline),
+          Container(
+            width: 68,
+            height: 68,
+            decoration: BoxDecoration(
+              color: context.surfaces.primarySoft,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Icon(icon, size: 34, color: context.surfaces.primary),
+          ),
           const SizedBox(height: 16),
           Text(
             title,
-            style: context.texts.titleMedium,
+            style: context.texts.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: context.surfaces.textPrimary,
+            ),
             textAlign: TextAlign.center,
           ),
           if (message != null) ...[
@@ -87,7 +301,8 @@ class EmptyState extends StatelessWidget {
             Text(
               message!,
               style: context.texts.bodyMedium?.copyWith(
-                color: context.colors.onSurfaceVariant,
+                color: context.surfaces.textSecondary,
+                height: 1.5,
               ),
               textAlign: TextAlign.center,
             ),
@@ -108,7 +323,7 @@ class SectionCard extends StatelessWidget {
     super.key,
     this.icon,
     this.trailing,
-    this.padding = const EdgeInsets.fromLTRB(16, 12, 16, 16),
+    this.padding = const EdgeInsets.fromLTRB(16, 14, 16, 16),
   });
 
   final String title;
@@ -127,14 +342,16 @@ class SectionCard extends StatelessWidget {
           Row(
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 18, color: context.colors.primary),
-                const SizedBox(width: 8),
+                Icon(icon, size: 17, color: context.surfaces.primary),
+                const SizedBox(width: 7),
               ],
               Expanded(
                 child: Text(
                   title,
                   style: context.texts.titleSmall?.copyWith(
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
+                    color: context.surfaces.textPrimary,
                   ),
                 ),
               ),
@@ -164,27 +381,32 @@ class LabeledValue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
+    padding: const EdgeInsets.symmetric(vertical: 5),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 116,
+          width: 112,
           child: Text(
             label,
             style: context.texts.bodySmall?.copyWith(
-              color: context.colors.onSurfaceVariant,
+              fontSize: 12.5,
+              color: context.surfaces.textSecondary,
             ),
           ),
         ),
         Expanded(
           child: Text(
             value,
-            style: emphasize
-                ? context.texts.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  )
-                : context.texts.bodyMedium,
+            style:
+                (emphasize
+                        ? context.texts.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          )
+                        : context.texts.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w500,
+                          ))
+                    ?.tabular,
           ),
         ),
       ],
@@ -215,35 +437,46 @@ class StatTile extends StatelessWidget {
       Text(
         label,
         style: context.texts.labelMedium?.copyWith(
-          color: context.colors.onSurfaceVariant,
+          fontSize: 11.5,
+          color: context.surfaces.textSecondary,
         ),
       ),
-      const SizedBox(height: 2),
+      const SizedBox(height: 3),
       Text(
         value,
-        style: context.texts.headlineSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
+        style: context.texts.headlineSmall
+            ?.copyWith(
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+              color: color ?? context.surfaces.textPrimary,
+              letterSpacing: -0.3,
+            )
+            .tabular,
       ),
-      if (sublabel != null)
+      if (sublabel != null) ...[
+        const SizedBox(height: 2),
         Text(
           sublabel!,
-          style: context.texts.bodySmall?.copyWith(
-            color: context.colors.onSurfaceVariant,
-          ),
+          style: context.texts.bodySmall
+              ?.copyWith(
+                fontSize: 11,
+                color: context.surfaces.textSecondary,
+              )
+              .tabular,
         ),
+      ],
     ],
   );
 }
 
 /// 上部の車両セレクタ。全タブ共通で使う。
 ///
-/// 車両の切り替えだけでなく、**追加と管理への入口も兼ねる**。
-/// 車両の追加が右上の小さいアイコンにしかないと見つけてもらえないため、
-/// どのタブからでもここから追加できるようにしている。
+/// 愛車写真アバター＋名称のピル表示。ホーム画面では 2 台目のクイック切替
+/// チップも横に表示し、車・バイク複数台所有の体験を高める。
 class VehicleSelector extends ConsumerWidget {
-  const VehicleSelector({super.key});
+  const VehicleSelector({super.key, this.showQuickSwitchChips = false});
+
+  final bool showQuickSwitchChips;
 
   static const _addValue = '__add__';
   static const _manageValue = '__manage__';
@@ -252,9 +485,9 @@ class VehicleSelector extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vehicles = ref.watch(vehiclesProvider).value ?? const <Vehicle>[];
     final current = ref.watch(currentVehicleProvider);
+    final s = context.surfaces;
 
     if (current == null) {
-      // 1台もないときは「追加」そのものをボタンにする。
       return TextButton.icon(
         onPressed: () => addVehicleOrShowPaywall(context, ref),
         icon: const Icon(Icons.add),
@@ -262,9 +495,14 @@ class VehicleSelector extends ConsumerWidget {
       );
     }
 
-    return PopupMenuButton<String>(
+    final selectorPill = PopupMenuButton<String>(
       tooltip: '車両の切り替え・追加',
       position: PopupMenuPosition.under,
+      color: s.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: s.border),
+      ),
       onSelected: (value) => switch (value) {
         _addValue => addVehicleOrShowPaywall(context, ref),
         _manageValue => context.push(Routes.vehicles),
@@ -276,17 +514,27 @@ class VehicleSelector extends ConsumerWidget {
             value: vehicle.id,
             child: Row(
               children: [
-                Icon(
-                  vehicleIcon(vehicle.kind),
-                  size: 20,
-                  color: vehicle.id == current.id
-                      ? context.colors.primary
-                      : context.colors.onSurfaceVariant,
+                VehiclePhoto(
+                  photoPath: vehicle.photoPath,
+                  kind: vehicle.kind,
+                  size: 26,
+                  shape: VehicleIconShape.circle,
                 ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(vehicle.name)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    vehicle.name,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: vehicle.id == current.id
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: s.textPrimary,
+                    ),
+                  ),
+                ),
                 if (vehicle.id == current.id)
-                  Icon(Icons.check, size: 18, color: context.colors.primary),
+                  Icon(Icons.check_rounded, size: 18, color: s.primary),
               ],
             ),
           ),
@@ -295,62 +543,191 @@ class VehicleSelector extends ConsumerWidget {
           value: _addValue,
           child: Row(
             children: [
-              Icon(Icons.add_circle_outline, size: 20, color: context.colors.primary),
-              const SizedBox(width: 12),
+              Icon(Icons.add_circle_outline, size: 20, color: s.primary),
+              const SizedBox(width: 10),
               Text(
                 '車両を追加',
-                style: TextStyle(color: context.colors.primary),
+                style: TextStyle(color: s.primary, fontWeight: FontWeight.w600),
               ),
             ],
           ),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: _manageValue,
           child: Row(
             children: [
-              Icon(Icons.garage_outlined, size: 20),
-              SizedBox(width: 12),
-              Text('車両を管理'),
+              Icon(Icons.garage_outlined, size: 20, color: s.textSecondary),
+              const SizedBox(width: 10),
+              Text('車両を管理', style: TextStyle(color: s.textPrimary)),
             ],
           ),
         ),
       ],
-      // 押せる場所だと分かるように、枠と背景を付けたチップにする。
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+        padding: const EdgeInsets.fromLTRB(5, 4, 8, 4),
         decoration: BoxDecoration(
-          color: context.colors.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: context.colors.outlineVariant),
+          color: s.card,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: s.border),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(vehicleIcon(current.kind), size: 18),
-            const SizedBox(width: 8),
+            VehiclePhoto(
+              photoPath: current.photoPath,
+              kind: current.kind,
+              size: 24,
+              shape: VehicleIconShape.circle,
+              showBorder: false,
+            ),
+            const SizedBox(width: 7),
             Flexible(
               child: Text(
                 current.name,
-                style: context.texts.titleSmall?.copyWith(
+                style: TextStyle(
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w700,
+                  color: s.textPrimary,
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            const Icon(Icons.arrow_drop_down),
+            const SizedBox(width: 2),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 18,
+              color: s.textSecondary,
+            ),
           ],
         ),
+      ),
+    );
+
+    if (!showQuickSwitchChips || vehicles.length < 2) {
+      return selectorPill;
+    }
+
+    final other = vehicles.firstWhere(
+      (v) => v.id != current.id,
+      orElse: () => current,
+    );
+    if (other.id == current.id) return selectorPill;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final canShowQuickChip = constraints.maxWidth >= 230;
+        if (!canShowQuickChip) return selectorPill;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(flex: 3, child: selectorPill),
+            const SizedBox(width: 6),
+            Flexible(
+              flex: 2,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: () => ref
+                    .read(settingsProvider.notifier)
+                    .selectVehicle(other.id),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
+                  decoration: BoxDecoration(
+                    color: s.cardMuted,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: s.border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      VehiclePhoto(
+                        photoPath: other.photoPath,
+                        kind: other.kind,
+                        size: 20,
+                        shape: VehicleIconShape.circle,
+                        showBorder: false,
+                      ),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          other.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: s.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// 設定画面などで 2 台以上の愛車をコンパクトに重ね表示するアバター群。
+class VehicleAvatarStack extends StatelessWidget {
+  const VehicleAvatarStack({required this.vehicles, super.key});
+
+  final List<Vehicle> vehicles;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    if (vehicles.isEmpty) {
+      return Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          color: s.primarySoft,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(Icons.garage_outlined, size: 18, color: s.primary),
+      );
+    }
+
+    final shown = vehicles.take(2).toList();
+    final width = shown.length == 1 ? 30.0 : 48.0;
+    return SizedBox(
+      width: width,
+      height: 30,
+      child: Stack(
+        children: [
+          for (var i = 0; i < shown.length; i++)
+            Positioned(
+              left: i * 18.0,
+              child: Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: s.card, width: 1.5),
+                ),
+                child: VehiclePhoto(
+                  photoPath: shown[i].photoPath,
+                  kind: shown[i].kind,
+                  size: 27,
+                  shape: VehicleIconShape.circle,
+                  showBorder: false,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 }
 
 IconData vehicleIcon(VehicleKind kind) => switch (kind) {
-  VehicleKind.car => Icons.directions_car,
-  VehicleKind.kei => Icons.directions_car_filled,
-  VehicleKind.motorcycle => Icons.two_wheeler,
-  VehicleKind.truck => Icons.local_shipping,
-  VehicleKind.other => Icons.commute,
+  VehicleKind.car => Icons.directions_car_rounded,
+  VehicleKind.kei => Icons.directions_car_filled_rounded,
+  VehicleKind.motorcycle => Icons.two_wheeler_rounded,
+  VehicleKind.truck => Icons.local_shipping_rounded,
+  VehicleKind.other => Icons.commute_rounded,
 };
 
 /// 車両追加の入口はここに集約する。
@@ -375,35 +752,45 @@ Future<void> addVehicleOrShowPaywall(BuildContext context, WidgetRef ref) async 
   if (context.mounted) context.push(Routes.vehicleNew);
 }
 
-/// 車両の写真。無ければ種別アイコンを丸く表示する。
+/// 車両の写真またはアイコン。形状（角丸スクエア / サークル / プレート風）に対応。
 class VehiclePhoto extends StatelessWidget {
   const VehiclePhoto({
     required this.photoPath,
     required this.kind,
     super.key,
     this.size = 40,
+    this.shape = VehicleIconShape.roundedSquare,
+    this.showBorder = true,
   });
 
   final String? photoPath;
   final VehicleKind kind;
   final double size;
+  final VehicleIconShape shape;
+  final bool showBorder;
 
   @override
   Widget build(BuildContext context) {
     final image = _imageFor(photoPath);
+    final s = context.surfaces;
+    final radius = shape.borderRadiusFor(size);
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(size / 2),
-      child: SizedBox(
-        width: size,
-        height: size,
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: showBorder ? Border.all(color: s.border) : null,
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
         child: image == null
             ? ColoredBox(
-                color: context.colors.primaryContainer,
+                color: s.primarySoft,
                 child: Icon(
                   vehicleIcon(kind),
-                  size: size * 0.55,
-                  color: context.colors.onPrimaryContainer,
+                  size: size * 0.54,
+                  color: s.primary,
                 ),
               )
             : Image(image: image, fit: BoxFit.cover),
@@ -415,7 +802,9 @@ class VehiclePhoto extends StatelessWidget {
   static ImageProvider? _imageFor(String? path) {
     if (path == null || path.isEmpty) return null;
     if (path.startsWith('data:')) {
-      return MemoryImage(base64Decode(path.substring(path.indexOf(',') + 1)));
+      final idx = path.indexOf(',');
+      if (idx < 0) return null;
+      return MemoryImage(base64Decode(path.substring(idx + 1)));
     }
     if (kIsWeb) return null;
     return FileImage(File(path));

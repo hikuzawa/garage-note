@@ -11,6 +11,9 @@ abstract final class Routes {
   static String vehicleDetail(String id) => '/vehicles/$id';
   static String vehicleEdit(String id) => '/vehicles/$id/edit';
   static String vehiclePartSpec(String id) => '/vehicles/$id/parts';
+  static String vehicleKarte(String id) => '/vehicles/$id/karte';
+  static String vehicleIconStudio(String id) => '/vehicles/$id/icon';
+  static const vehicleImport = '/import';
 
   static const fuelNew = '/fuel/new';
   static String fuelEdit(String id) => '/fuel/edit/$id';

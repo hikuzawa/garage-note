@@ -46,9 +46,26 @@ class _ProUpgradeSheet extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.workspace_premium, color: context.colors.primary),
-              const SizedBox(width: 8),
-              Text('GarageNote Pro', style: context.texts.titleLarge),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: context.surfaces.primarySoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.workspace_premium,
+                  color: context.surfaces.primary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                'GarageNote Pro（買い切り）',
+                style: context.texts.titleLarge?.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
           if (reason != null) ...[

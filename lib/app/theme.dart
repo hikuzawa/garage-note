@@ -2,61 +2,269 @@ import 'package:flutter/material.dart';
 
 import '../domain/models/enums.dart';
 
-/// Material 3 のテーマ。
+/// GarageNote「精密コックピット＆整備手帳」デザインシステム。
 ///
-/// 消耗品ステータスの色はブランドカラーとは別軸なので、
-/// ColorScheme に混ぜず [StatusColors] として拡張で持つ。
+/// 素の Material 3 ではなく、#F5F7FA キャンバス・1px #E2E8F0 境界線の
+/// 白カード・スチールブルー #2C5F8D・等幅数字で計器盤のような視認性を実現する。
 abstract final class AppTheme {
-  /// 深いブルー。工具箱・計器盤のイメージ。
+  /// 深いスチールブルー。工具箱・計器盤のイメージ。
   static const seed = Color(0xFF2C5F8D);
 
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
 
   static ThemeData _build(Brightness brightness) {
+    final surfaces = AppSurfaceColors.of(brightness);
+    final isLight = brightness == Brightness.light;
     final colorScheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
+    ).copyWith(
+      primary: surfaces.primary,
+      onPrimary: isLight ? Colors.white : const Color(0xFF0A141E),
+      primaryContainer: surfaces.primarySoft,
+      onPrimaryContainer: surfaces.primary,
+      surface: surfaces.canvas,
+      onSurface: surfaces.textPrimary,
+      onSurfaceVariant: surfaces.textSecondary,
+      surfaceContainerLowest: surfaces.card,
+      surfaceContainerLow: surfaces.card,
+      surfaceContainer: surfaces.cardMuted,
+      surfaceContainerHigh: surfaces.cardMuted,
+      surfaceContainerHighest: surfaces.cardMuted,
+      outline: surfaces.border,
+      outlineVariant: surfaces.border,
+    );
+
+    final baseText = ThemeData(brightness: brightness).textTheme.apply(
+      bodyColor: surfaces.textPrimary,
+      displayColor: surfaces.textPrimary,
     );
 
     return ThemeData(
       colorScheme: colorScheme,
       useMaterial3: true,
-      // 日本語のフォールバックは端末任せ。フォントを同梱すると
-      // アプリサイズが数MB単位で増えるため v1 では持たない。
-      visualDensity: VisualDensity.adaptivePlatformDensity,
+      scaffoldBackgroundColor: surfaces.canvas,
+      textTheme: baseText,
+      visualDensity: VisualDensity.standard,
+      splashFactory: InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
         centerTitle: false,
-        scrolledUnderElevation: 2,
-        backgroundColor: colorScheme.surface,
-        foregroundColor: colorScheme.onSurface,
-      ),
-      cardTheme: CardThemeData(
         elevation: 0,
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: colorScheme.outlineVariant),
+        scrolledUnderElevation: 0.5,
+        surfaceTintColor: Colors.transparent,
+        backgroundColor: surfaces.canvas,
+        foregroundColor: surfaces.textPrimary,
+        titleTextStyle: baseText.titleLarge?.copyWith(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: surfaces.textPrimary,
+          letterSpacing: -0.2,
         ),
       ),
-      listTileTheme: const ListTileThemeData(
-        // 48dp を下回らないようにする（アクセシビリティ）。
-        minVerticalPadding: 12,
+      cardTheme: CardThemeData(
+        color: surfaces.card,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: surfaces.border),
+        ),
       ),
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
+      dividerTheme: DividerThemeData(
+        color: surfaces.border,
+        thickness: 1,
+        space: 1,
+      ),
+      listTileTheme: ListTileThemeData(
+        minVerticalPadding: 12,
+        iconColor: surfaces.textSecondary,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
         filled: true,
+        fillColor: surfaces.card,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: surfaces.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: surfaces.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: surfaces.primary, width: 1.5),
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(64, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          backgroundColor: surfaces.primary,
+          foregroundColor: isLight ? Colors.white : const Color(0xFF0A141E),
+          elevation: 0,
+          minimumSize: const Size(44, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: surfaces.primary,
+          minimumSize: const Size(44, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          side: BorderSide(color: surfaces.border),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
       ),
-      extensions: [StatusColors.of(brightness)],
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: surfaces.primary,
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.all(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? surfaces.primary
+              : (isLight ? const Color(0xFFCBD5E1) : const Color(0xFF334155)),
+        ),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surfaces.card,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surfaces.card,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      extensions: [StatusColors.of(brightness), surfaces],
+    );
+  }
+}
+
+/// サーフェス・ブランド・連携色の拡張トークン。
+@immutable
+class AppSurfaceColors extends ThemeExtension<AppSurfaceColors> {
+  const AppSurfaceColors({
+    required this.canvas,
+    required this.card,
+    required this.cardMuted,
+    required this.border,
+    required this.primary,
+    required this.primaryDark,
+    required this.primarySoft,
+    required this.primaryBorder,
+    required this.sisterNavy,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.tabBarBg,
+  });
+
+  factory AppSurfaceColors.of(Brightness brightness) =>
+      brightness == Brightness.light
+      ? const AppSurfaceColors(
+          canvas: Color(0xFFF5F7FA),
+          card: Color(0xFFFFFFFF),
+          cardMuted: Color(0xFFEEF2F6),
+          border: Color(0xFFE2E8F0),
+          primary: Color(0xFF2C5F8D),
+          primaryDark: Color(0xFF1E4366),
+          primarySoft: Color(0xFFEAF1F7),
+          primaryBorder: Color(0xFFC7D9EA),
+          sisterNavy: Color(0xFF0F2B46),
+          textPrimary: Color(0xFF16202A),
+          textSecondary: Color(0xFF5F6C7B),
+          tabBarBg: Color(0xF5FFFFFF),
+        )
+      : const AppSurfaceColors(
+          canvas: Color(0xFF0E141B),
+          card: Color(0xFF161F2A),
+          cardMuted: Color(0xFF1E2936),
+          border: Color(0xFF263445),
+          primary: Color(0xFF6DA6DB),
+          primaryDark: Color(0xFF1A3550),
+          primarySoft: Color(0xFF1A2C3E),
+          primaryBorder: Color(0xFF2D4660),
+          sisterNavy: Color(0xFF162C46),
+          textPrimary: Color(0xFFF0F4F8),
+          textSecondary: Color(0xFF94A3B8),
+          tabBarBg: Color(0xF5121A24),
+        );
+
+  final Color canvas;
+  final Color card;
+  final Color cardMuted;
+  final Color border;
+  final Color primary;
+  final Color primaryDark;
+  final Color primarySoft;
+  final Color primaryBorder;
+  final Color sisterNavy;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color tabBarBg;
+
+  @override
+  AppSurfaceColors copyWith({
+    Color? canvas,
+    Color? card,
+    Color? cardMuted,
+    Color? border,
+    Color? primary,
+    Color? primaryDark,
+    Color? primarySoft,
+    Color? primaryBorder,
+    Color? sisterNavy,
+    Color? textPrimary,
+    Color? textSecondary,
+    Color? tabBarBg,
+  }) => AppSurfaceColors(
+    canvas: canvas ?? this.canvas,
+    card: card ?? this.card,
+    cardMuted: cardMuted ?? this.cardMuted,
+    border: border ?? this.border,
+    primary: primary ?? this.primary,
+    primaryDark: primaryDark ?? this.primaryDark,
+    primarySoft: primarySoft ?? this.primarySoft,
+    primaryBorder: primaryBorder ?? this.primaryBorder,
+    sisterNavy: sisterNavy ?? this.sisterNavy,
+    textPrimary: textPrimary ?? this.textPrimary,
+    textSecondary: textSecondary ?? this.textSecondary,
+    tabBarBg: tabBarBg ?? this.tabBarBg,
+  );
+
+  @override
+  AppSurfaceColors lerp(AppSurfaceColors? other, double t) {
+    if (other == null) return this;
+    return AppSurfaceColors(
+      canvas: Color.lerp(canvas, other.canvas, t)!,
+      card: Color.lerp(card, other.card, t)!,
+      cardMuted: Color.lerp(cardMuted, other.cardMuted, t)!,
+      border: Color.lerp(border, other.border, t)!,
+      primary: Color.lerp(primary, other.primary, t)!,
+      primaryDark: Color.lerp(primaryDark, other.primaryDark, t)!,
+      primarySoft: Color.lerp(primarySoft, other.primarySoft, t)!,
+      primaryBorder: Color.lerp(primaryBorder, other.primaryBorder, t)!,
+      sisterNavy: Color.lerp(sisterNavy, other.sisterNavy, t)!,
+      textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
+      textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
+      tabBarBg: Color.lerp(tabBarBg, other.tabBarBg, t)!,
     );
   }
 }
@@ -112,7 +320,7 @@ class StatusColors extends ThemeExtension<StatusColors> {
   };
 
   static IconData iconFor(MaintenanceStatus status) => switch (status) {
-    MaintenanceStatus.overdue => Icons.error,
+    MaintenanceStatus.overdue => Icons.error_outline,
     MaintenanceStatus.dueSoon => Icons.warning_amber_rounded,
     MaintenanceStatus.caution => Icons.info_outline,
     MaintenanceStatus.ok => Icons.check_circle_outline,
@@ -153,6 +361,16 @@ class StatusColors extends ThemeExtension<StatusColors> {
 
 extension StatusColorsX on BuildContext {
   StatusColors get statusColors => Theme.of(this).extension<StatusColors>()!;
+  AppSurfaceColors get surfaces =>
+      Theme.of(this).extension<AppSurfaceColors>() ??
+      AppSurfaceColors.of(Theme.of(this).brightness);
   ColorScheme get colors => Theme.of(this).colorScheme;
   TextTheme get texts => Theme.of(this).textTheme;
+}
+
+/// 走行距離・燃費・残日数・金額を等幅数字（tabular-nums）で表示するヘルパー。
+extension TabularTextStyleX on TextStyle {
+  TextStyle get tabular => copyWith(
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
 }
