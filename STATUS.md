@@ -1,6 +1,6 @@
 # GarageNote — 現在の状況とここまでの作業ログ
 
-**最終更新: 2026-08-30（v1.1.0 ビルド106をTestFlightに配信。審査提出は取り下げ済み）**
+**最終更新: 2026-12-29（v1.1.0 ビルド109をTestFlightに配信済み・ASC状態 `VALID`。審査提出は取り下げ済み）**
 
 コンテキストがリセットされた後にこのプロジェクトを再開するときは、まずこのファイルを読むこと。
 恒久的な技術知見（Flutter/Windows/App Store Connectの落とし穴など）は
@@ -9,14 +9,16 @@
 あちらは「同じ罠に何度も落ちないための一般知識」という役割分担。**
 
 > **いま何をすべきか**は末尾の「[次のセッションで最初にやること](#次のセッションで最初にやること)」を見ること。
-> 一行でいうと: **v1.1.0（ビルド106）をTestFlightに配信済み。実車でのOBD2確認待ち。
-> 審査には一度出したが不具合が見つかったため取り下げてある。確認が取れたら再提出する。**
+> 一行でいうと: **v1.1.0（ビルド109 / `VALID` / テスト広告）をTestFlightに配信済み。
+> UI全面刷新・愛車アイコンスタジオ・クルマ点検カルテ連携とOBD2自動接続の実機確認待ち。
+> 審査には一度出したが不具合が見つかったため取り下げ済み（`DEVELOPER_REJECTED`）。
+> 確認が取れたら `use_production_ads=true` で本番広告ビルドを作り直してから再提出する。**
 
 ## 開発の基本コマンド
 
 ```bash
 flutter analyze                                   # 解析（CIでも同じものが走る）
-flutter test                                      # テスト（現在195件）
+flutter test                                      # テスト（現在209件）
 dart run build_runner build                       # Drift のコード生成（テーブルを変えたら必須）
 python tool/check_testflight.py                   # TestFlightに届いたビルド一覧
 python tool/check_review_status.py                # App Storeの審査ステータス
@@ -39,7 +41,7 @@ gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main   # ビ�
 
 ## 次のリリース（v1.1）で作っているもの
 
-**2026-08-30時点: TestFlightにビルド106を配信済み（バージョン1.1.0）。**
+**2026-12-29時点: TestFlightにビルド109を配信済み（バージョン1.1.0 / テスト広告 `use_production_ads=false` / ASC状態: `VALID`、アップロード `2026-12-28T14:25:05-08:00`、有効期限 `2027-03-28`）。**
 
 実機での確認状況:
 
@@ -49,8 +51,11 @@ gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main   # ビ�
 | CSVエクスポート（文字化けしないか） | ✅ 実機で確認済み。日本語も正常 |
 | OBD2のデータ取得（実車） | ✅ 2026-08-29に確認。値は問題なく取れた |
 | 総走行距離（オドメータ） | ⚠️ 取れない。**不具合ではない**（標準PIDに無く独自通信が要る） |
-| **自動接続・自動記録・バックグラウンド記録** | ⏳ **未確認。ビルド106で要確認** |
+| **自動接続・自動記録・バックグラウンド記録** | ⏳ **未確認。ビルド109で要確認** |
 | **課金（Sandbox）** | ⏳ **未確認。Sandboxテスターが0人のため試せていない** |
+| **UI全面刷新（5タブ・デュアル進捗バー・コスト分析・設定刷新）** | ⏳ **未確認。ビルド109で要確認** |
+| **愛車アイコンスタジオ＆iOS 17+ Vision自動背景切り抜き** | ⏳ **未確認。iOS 17+ 実機（ビルド109）で要確認** |
+| **クルマ点検カルテ連携＆`garagenote://` ディープリンク** | ⏳ **未確認。実機（ビルド109）で要確認**（Web側 `https://kuruma-karte.pages.dev` は本番反映済み） |
 
 ### 審査の状況（重要）
 
@@ -62,15 +67,16 @@ gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main   # ビ�
 （詳細は `AGENTS.md`）。承認され次第そのまま自動公開される設定だったので、
 公開前に提出をキャンセルした。
 
-修正版がビルド106。**実機で以下が確認できたら再提出する:**
+修正版（およびUI全面刷新・愛車アイコンスタジオ・クルマ点検カルテ連携を含む最新版）がビルド109（テスト広告、`VALID`）。**実機で以下が確認できたら、`use_production_ads=true` で本番広告ビルドを作り直してから再提出する:**
 
 1. OBD2画面を開くと前回のアダプタに自動接続されるか
 2. されない場合、「探す」の一覧の**先頭に前回のアダプタが出る**か（出れば必ず繋がる）
 3. 接続後にリアルタイム表示・対応項目の一覧・自動記録が動くか
+4. 刷新された5タブUI・愛車アイコンスタジオ（iOS 17+ Vision自動背景切り抜き）・`garagenote://import?slug=levorg-vn5` ディープリンクが正常に動作するか
 
 再提出の手順はAPIで行える（`tool/` のスクリプトと同じ鍵を使う）。
-バージョン1.1.0はApp Store Connect上に既に作成済みで、説明文・審査メモも
-設定済みなので、**ビルドを106に差し替えて提出し直すだけでよい。**
+バージョン1.1.0はApp Store Connect上に既に作成済み（`DEVELOPER_REJECTED`）で、説明文・審査メモも
+設定済みなので、**`use_production_ads=true` で作成したビルドへ差し替えて提出し直すだけでよい。**
 
 **ビルドは GitHub Actions で行う（Codemagicから移行済み）。**
 `gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main` で起動できる。
@@ -145,6 +151,8 @@ TestFlightへのアップロード時にAppleから警告が出ている:
 **2027年春以降はiOS 15.0未満のアプリをアップロードできなくなる。** それまでに
 `ios/Flutter/AppFrameworkInfo.plist` と `ios/Runner.xcodeproj/project.pbxproj` の
 `IPHONEOS_DEPLOYMENT_TARGET` を 15.0 に上げる（今回13.0→13.1に上げたのと同じ箇所）。
+
+- **iOS 27 SDK / Xcode 27 対応（2027年4月以降）**: ビルド109のアップロード時に `altool` 警告 `90725`（「iOS 26.5 SDK / Xcode 26.6 でビルド済み。2027年4月以降は iOS 27 SDK / Xcode 27 以降が必要」）が出ている。現時点では提出・配信に支障なし。
 
 ## 今の状態（要約）
 
@@ -273,6 +281,23 @@ Windows/Git BashのコンソールがUTF-8でないと、スクリプトの日�
 
 ## 作業ログ（新しい順）
 
+### 2026-12-28〜29: UI全面刷新・愛車アイコンスタジオ・クルマ点検カルテ相互連携とTestFlightビルド109配信
+
+1. **Stitch MCP で10画面を設計・レビュー後、UI全面刷新を実装**:
+   - `#2C5F8D` / `#F5F7FA` / 等幅数字の計器盤テーマ（`lib/app/theme.dart`、`lib/app/shell.dart`、`lib/features/shared/widgets.dart`）
+   - ホーム・給油・整備（デュアル進捗バー）・コスト分析・車両詳細・設定の各画面を刷新（`NSUserTrackingUsageDescription` 未追加、`universal_ble` 維持、Drift スキーマ変更なし）
+2. **愛車アイコンスタジオ＋iOS 17+ Vision 自動背景切り抜きを実装**:
+   - `lib/features/vehicles/vehicle_icon_studio_screen.dart`、`lib/services/vehicle_icon_service.dart`
+   - `ios/Runner/AppDelegate.swift`（`com.hikuzawa.garagenote/vehicle_icon` MethodChannel で `VNGenerateForegroundInstanceMaskRequest` を実行し、iOS 17未満・非対応環境ではフォールバック）
+3. **「クルマ点検カルテ（kuruma-karte.pages.dev）」との相互連携を実装**:
+   - 同梱50型式カタログ `assets/catalog/kuruma_karte_50.json` と `lib/domain/models/kuruma_karte_catalog.dart`、`lib/features/synergy/kuruma_karte_screen.dart`
+   - `ios/Runner/Info.plist` に `garagenote://` URLスキーム（`garagenote://import?slug=...`）を登録し、車両登録フォームのプリフィルに対応
+   - Web 側（`/home/hikuzawa/projects/kuruma-karte`、ローカルコミット `44dbdd7`）に GarageNote 相互送客カード・1タップ仕様コピーを追加し、`https://kuruma-karte.pages.dev` へ本番デプロイ済み
+4. **検証・配信**:
+   - `main` マージ（`42787bb`）、CI（run `52397457736`）成功（`flutter analyze` 0件、`flutter test` 209件通過）
+   - `iOS TestFlight`（run `52397456087`、`use_production_ads=false`）成功、**ビルド109** をアップロード
+   - `asc-status.yml`（run `52409594543`）で、バージョン `1.0` = `READY_FOR_DISTRIBUTION`、`1.1.0` = `DEVELOPER_REJECTED`、ビルド **109** = `VALID`（有効期限 `2027-03-28`）を確認
+
 ### 2026-08-28: v1.1（OBD2・CSVエクスポート）の実装とTestFlight配信
 
 1. **CSVエクスポートを実装**（`services/csv_export_service.dart`）。
@@ -339,15 +364,18 @@ Windows/Git BashのコンソールがUTF-8でないと、スクリプトの日�
 
 ## 次のセッションで最初にやること
 
-**いまの状況: v1.1.0（ビルド106）をTestFlightに配信済み。自動接続の実機確認待ち。
-審査提出は不具合のため取り下げ済みで、確認が取れたら再提出する。**
+**いまの状況: v1.1.0（ビルド109 / `VALID` / テスト広告）をTestFlightに配信済み。
+OBD2自動接続およびUI刷新・愛車アイコンスタジオ・点検カルテ連携の実機確認待ち。
+審査提出は不具合のため取り下げ済み（`DEVELOPER_REJECTED`）で、確認が取れたら本番広告ビルドを作り直して再提出する。**
 
-データ取得そのものは実車で確認済み。**残っているのは自動接続まわり**なので、
-ユーザーには次の3点を確認してもらう:
+ユーザーには次の点を確認してもらう:
 
 1. OBD2画面を開くと前回のアダプタに自動でつながるか
 2. つながらない場合、「探す」の一覧の先頭に前回のアダプタが出るか
 3. 接続後にリアルタイム表示・対応項目の一覧・自動記録が動くか
+4. iOS 17+ 実機で愛車アイコンスタジオの自動背景切り抜き（Vision）と保存・反映が正常に動くか
+5. `https://kuruma-karte.pages.dev/car/levorg-vn5/` から `garagenote://import?slug=levorg-vn5` を開いて登録フォームへプリフィルされるか
+6. 刷新された5タブ・デュアル進捗バー・コスト分析・点検カルテ連携画面に表示崩れがないか
 
 報告に応じて動く:
 
@@ -373,7 +401,15 @@ gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main
 
 **バージョン1.1.0はApp Store Connect上に作成済み**で、説明文・新機能テキスト・
 審査メモ・連絡先・暗号化申告まで設定してある。IAPは承認済みなので今回は含めない。
-やることは**ビルドの差し替えと提出のみ**:
+
+**注意: ビルド109はテスト広告（`use_production_ads=false`）でビルドしているため、
+App Store提出前に必ず本番広告ビルドを作り直すこと:**
+
+```bash
+gh workflow run ios-testflight.yml --repo hikuzawa/garage-note --ref main -f use_production_ads=true
+```
+
+その後、やることは**ビルドの差し替えと提出のみ**:
 
 1. `/v1/builds?filter[app]=6801451120&filter[version]=<番号>` で新しいビルドのIDを引く
 2. `PATCH /v1/appStoreVersions/<バージョンID>/relationships/build` で紐付け直す
