@@ -51,7 +51,7 @@ abstract final class SettingKeys {
   /// 計測値を何日ぶん残すか。古いものは自動で消す。
   static const obdRetentionDays = 'obd_retention_days';
 
-  /// クルマ点検カルテの重点確認チェック状態（車両ID別 JSON List<String>）。
+  /// クルマ点検カルテの重点確認チェック状態（車両ID別 JSON `List<String>`）。
   static String kurumaKarteChecked(String vehicleId) =>
       'kuruma_karte_checked_$vehicleId';
 
