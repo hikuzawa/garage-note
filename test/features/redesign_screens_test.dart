@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +11,7 @@ import 'package:garage_note/app/theme.dart';
 import 'package:garage_note/data/database/database.dart';
 import 'package:garage_note/data/repositories/settings_repository.dart';
 import 'package:garage_note/data/repositories/vehicle_repository.dart';
+import 'package:garage_note/domain/models/kuruma_karte_catalog.dart';
 import 'package:garage_note/features/costs/cost_screen.dart';
 import 'package:garage_note/features/dashboard/dashboard_screen.dart';
 import 'package:garage_note/features/fuel/fuel_list_screen.dart';
@@ -21,8 +24,14 @@ import 'package:intl/date_symbol_data_local.dart';
 
 void main() {
   late AppDatabase db;
+  late KurumaKarteCatalog karteCatalog;
 
-  setUpAll(() => initializeDateFormatting('ja'));
+  setUpAll(() async {
+    await initializeDateFormatting('ja');
+    karteCatalog = KurumaKarteCatalog.parse(
+      File('assets/catalog/kuruma_karte_50.json').readAsStringSync(),
+    );
+  });
 
   setUp(() => db = AppDatabase.forTesting(NativeDatabase.memory()));
 
@@ -36,6 +45,7 @@ void main() {
           initialSettingsProvider.overrideWithValue(
             await SettingsRepository(db).load(),
           ),
+          kurumaKarteCatalogProvider.overrideWith((ref) => karteCatalog),
         ],
         child: MaterialApp(
           theme: AppTheme.light(),
@@ -120,8 +130,18 @@ void main() {
 
     await pumpScreen(tester, const FuelListScreen());
 
-    expect(find.text('燃費推移'), findsOneWidget);
     expect(find.textContaining('WLTC比'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('燃費推移'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('燃費推移'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('給油履歴'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('給油履歴'), findsOneWidget);
 
     await disposeScreen(tester);
@@ -201,7 +221,17 @@ void main() {
 
     expect(find.text('クルマ点検カルテ 連携中'), findsOneWidget);
     expect(find.text('燃費ベンチマーク比較'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('VN5 の重点確認ポイント'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('VN5 の重点確認ポイント'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('型式カルテを見る'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('型式カルテを見る'), findsOneWidget);
 
     await disposeScreen(tester);
@@ -237,6 +267,11 @@ void main() {
     expect(find.text('愛車アイコンを作成'), findsOneWidget);
     expect(find.text('表現スタイル'), findsOneWidget);
     expect(find.text('背景切り抜き'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('アプリ内での見え方'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('アプリ内での見え方'), findsOneWidget);
 
     await disposeScreen(tester);
