@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../../domain/services/fuel_economy_calculator.dart';
@@ -16,33 +17,44 @@ class FuelChartScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final vehicle = ref.watch(vehicleProvider(vehicleId)).value;
     final summary = ref.watch(fuelEconomyProvider(vehicleId)).value;
     final records = ref.watch(fuelRecordsProvider(vehicleId)).value ?? const [];
+    final distanceUnit = ref.watch(distanceUnitProvider);
     final unit = ref.watch(fuelEconomyUnitProvider);
     final isEv = vehicle?.fuelType == FuelType.ev;
 
     return Scaffold(
-      appBar: AppBar(title: Text(isEv ? '電費の推移' : '燃費の推移')),
+      appBar: AppBar(
+        title: Text(
+          isEv
+              ? l10n.t('電費の推移', 'Efficiency Trend')
+              : l10n.t('燃費の推移', 'Fuel Economy Trend'),
+        ),
+      ),
       body: summary == null || !summary.hasData
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.show_chart,
-              title: 'グラフを描くにはデータが足りません',
-              message: '満タン給油を2回以上記録すると表示されます。',
+              title: l10n.t('グラフを描くにはデータが足りません', 'Not enough data for charts'),
+              message: l10n.t(
+                '満タン給油を2回以上記録すると表示されます。',
+                'Log at least 2 full fill-ups to view charts.',
+              ),
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
               children: [
                 SectionCard(
-                  title: isEv ? '区間電費' : '区間燃費',
+                  title: isEv
+                      ? l10n.t('区間電費', 'Segment Efficiency')
+                      : l10n.t('区間燃費', 'Segment Economy'),
                   icon: Icons.speed,
                   child: SizedBox(
                     height: 200,
                     child: _LineChart(
                       values: summary.segments
-                          .map(
-                            (s) => unit.fromKmPerLiter(s.kmPerLiter),
-                          )
+                          .map((s) => unit.fromKmPerLiter(s.kmPerLiter))
                           .toList(),
                       labels: summary.segments
                           .map((s) => Fmt.dateShort(s.endedAt))
@@ -54,7 +66,7 @@ class FuelChartScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 SectionCard(
-                  title: '単価の推移',
+                  title: l10n.t('単価の推移', 'Unit Price Trend'),
                   icon: Icons.attach_money,
                   child: SizedBox(
                     height: 180,
@@ -68,12 +80,17 @@ class FuelChartScreen extends ConsumerWidget {
                           .map((r) => Fmt.dateShort(r.filledAt))
                           .toList(),
                       color: context.colors.tertiary,
-                      suffix: '円',
+                      suffix: l10n.t('円', '\$'),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                _StatsCard(summary: summary, unit: unit, isEv: isEv),
+                _StatsCard(
+                  summary: summary,
+                  distanceUnit: distanceUnit,
+                  unit: unit,
+                  isEv: isEv,
+                ),
               ],
             ),
     );
@@ -98,7 +115,7 @@ class _LineChart extends StatelessWidget {
     if (values.length < 2) {
       return Center(
         child: Text(
-          'データが足りません',
+          context.l10n.t('データが足りません', 'Not enough data'),
           style: context.texts.bodySmall?.copyWith(
             color: context.colors.onSurfaceVariant,
           ),
@@ -108,10 +125,10 @@ class _LineChart extends StatelessWidget {
 
     final minValue = values.reduce((a, b) => a < b ? a : b);
     final maxValue = values.reduce((a, b) => a > b ? a : b);
-    // 全部同じ値のときに上下の余白が 0 になると線が描画されないため、
-    // 最低限の幅を確保する。
     final padding = (maxValue - minValue) * 0.15;
-    final margin = padding == 0 ? (maxValue == 0 ? 1.0 : maxValue * 0.1) : padding;
+    final margin = padding == 0
+        ? (maxValue == 0 ? 1.0 : maxValue * 0.1)
+        : padding;
 
     return LineChart(
       LineChartData(
@@ -193,42 +210,56 @@ class _LineChart extends StatelessWidget {
 class _StatsCard extends StatelessWidget {
   const _StatsCard({
     required this.summary,
+    required this.distanceUnit,
     required this.unit,
     required this.isEv,
   });
 
   final FuelEconomySummary summary;
+  final DistanceUnit distanceUnit;
   final FuelEconomyUnit unit;
   final bool isEv;
 
   @override
-  Widget build(BuildContext context) => SectionCard(
-    title: '集計',
-    icon: Icons.calculate_outlined,
-    child: Column(
-      children: [
-        LabeledValue(
-          label: '有効な区間',
-          value: '${summary.segments.length} 区間',
-        ),
-        LabeledValue(
-          label: '合計走行距離',
-          value: Fmt.distance(summary.totalDistanceKm),
-        ),
-        LabeledValue(
-          label: isEv ? '合計充電量' : '合計給油量',
-          value: Fmt.volume(summary.totalVolume, unit: isEv ? 'kWh' : 'L'),
-        ),
-        LabeledValue(
-          label: '生涯平均',
-          value: Fmt.fuelEconomy(
-            summary.lifetimeKmPerLiter,
-            unit: unit,
-            isEv: isEv,
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return SectionCard(
+      title: l10n.t('集計', 'Summary'),
+      icon: Icons.calculate_outlined,
+      child: Column(
+        children: [
+          LabeledValue(
+            label: l10n.t('有効な区間', 'Valid Segments'),
+            value: l10n.t(
+              '${summary.segments.length} 区間',
+              '${summary.segments.length}',
+            ),
           ),
-          emphasize: true,
-        ),
-      ],
-    ),
-  );
+          LabeledValue(
+            label: l10n.t('合計走行距離', 'Total Distance'),
+            value: Fmt.distance(
+              summary.totalDistanceKm,
+              unit: distanceUnit,
+              isEn: l10n.isEnglish,
+            ),
+          ),
+          LabeledValue(
+            label: isEv
+                ? l10n.t('合計充電量', 'Total Energy')
+                : l10n.t('合計給油量', 'Total Fuel'),
+            value: Fmt.volume(summary.totalVolume, unit: isEv ? 'kWh' : 'L'),
+          ),
+          LabeledValue(
+            label: l10n.t('生涯平均', 'Lifetime Avg'),
+            value: Fmt.fuelEconomy(
+              summary.lifetimeKmPerLiter,
+              unit: unit,
+              isEv: isEv,
+            ),
+            emphasize: true,
+          ),
+        ],
+      ),
+    );
+  }
 }

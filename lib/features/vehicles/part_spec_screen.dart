@@ -5,13 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../data/database/database.dart';
 import '../shared/widgets.dart';
 
 /// パーツ適合情報の編集。
-///
-/// ここが埋まっているほど「パーツを探す」の検索精度が上がる。
-/// ただし **入力を必須にはしない**。空でもメーカー・車種ベースの検索は成立する。
 class PartSpecScreen extends ConsumerStatefulWidget {
   const PartSpecScreen({required this.vehicleId, super.key});
 
@@ -126,13 +124,15 @@ class _PartSpecScreenState extends ConsumerState<PartSpecScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
+    final l10n = context.l10n;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('パーツ適合情報'),
+        title: Text(l10n.t('パーツ適合情報', 'Parts & Specs')),
         actions: [
           TextButton(
             onPressed: _saving ? null : _save,
-            child: const Text('保存'),
+            child: Text(l10n.save),
           ),
           const SizedBox(width: 8),
         ],
@@ -155,7 +155,10 @@ class _PartSpecScreenState extends ConsumerState<PartSpecScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'わかる範囲で大丈夫です。空欄でも、メーカーと車種からパーツを探せます。',
+                      l10n.t(
+                        'わかる範囲で大丈夫です。空欄でも、メーカーと車種からパーツを探せます。',
+                        'Fill in whatever you know. Even if blank, you can still search parts by make & model.',
+                      ),
                       style: context.texts.bodySmall,
                     ),
                   ),
@@ -165,23 +168,42 @@ class _PartSpecScreenState extends ConsumerState<PartSpecScreen> {
           ),
           const SizedBox(height: 16),
           SectionCard(
-            title: 'ワイパー',
+            title: l10n.t('ワイパー', 'Wipers'),
             icon: Icons.water_drop_outlined,
             child: Column(
               children: [
-                _hint('ワイパーを立てて実測するか、取扱説明書で確認できます。'),
+                _hint(
+                  l10n.t(
+                    'ワイパーを立てて実測するか、取扱説明書で確認できます。',
+                    'Measure the blades directly or check your owner\'s manual.',
+                  ),
+                ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
-                      child: _numberField(_wiperDriver, '運転席', 'mm'),
+                      child: _numberField(
+                        _wiperDriver,
+                        l10n.t('運転席', 'Driver'),
+                        'mm',
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: _numberField(_wiperPassenger, '助手席', 'mm'),
+                      child: _numberField(
+                        _wiperPassenger,
+                        l10n.t('助手席', 'Passenger'),
+                        'mm',
+                      ),
                     ),
                     const SizedBox(width: 12),
-                    Expanded(child: _numberField(_wiperRear, 'リア', 'mm')),
+                    Expanded(
+                      child: _numberField(
+                        _wiperRear,
+                        l10n.t('リア', 'Rear'),
+                        'mm',
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -189,17 +211,22 @@ class _PartSpecScreenState extends ConsumerState<PartSpecScreen> {
           ),
           const SizedBox(height: 16),
           SectionCard(
-            title: 'バッテリー',
+            title: l10n.t('バッテリー', 'Battery'),
             icon: Icons.battery_charging_full,
             child: Column(
               children: [
-                _hint('ボンネットを開け、バッテリー上面のラベルに書かれています。'),
+                _hint(
+                  l10n.t(
+                    'ボンネットを開け、バッテリー上面のラベルに書かれています。',
+                    'Check the group size / model label on top of the battery.',
+                  ),
+                ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _battery,
-                  decoration: const InputDecoration(
-                    labelText: '型番',
-                    hintText: '60B24L など',
+                  decoration: InputDecoration(
+                    labelText: l10n.t('型番', 'Model / Group Size'),
+                    hintText: l10n.t('60B24L など', 'e.g. Group 35 / 60B24L'),
                   ),
                 ),
               ],
@@ -207,19 +234,24 @@ class _PartSpecScreenState extends ConsumerState<PartSpecScreen> {
           ),
           const SizedBox(height: 16),
           SectionCard(
-            title: 'エンジンオイル',
+            title: l10n.t('エンジンオイル', 'Engine Oil'),
             icon: Icons.oil_barrel_outlined,
             child: Column(
               children: [
-                _hint('取扱説明書、またはオイルフィラーキャップに表記があります。'),
+                _hint(
+                  l10n.t(
+                    '取扱説明書、またはオイルフィラーキャップに表記があります。',
+                    'Found on the oil filler cap or in your owner\'s manual.',
+                  ),
+                ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
                       child: TextField(
                         controller: _oilViscosity,
-                        decoration: const InputDecoration(
-                          labelText: '粘度',
+                        decoration: InputDecoration(
+                          labelText: l10n.t('粘度', 'Viscosity'),
                           hintText: '0W-20',
                         ),
                       ),
@@ -228,8 +260,8 @@ class _PartSpecScreenState extends ConsumerState<PartSpecScreen> {
                     Expanded(
                       child: TextField(
                         controller: _oilSpec,
-                        decoration: const InputDecoration(
-                          labelText: '規格',
+                        decoration: InputDecoration(
+                          labelText: l10n.t('規格', 'Spec'),
                           hintText: 'SP GF-6A',
                         ),
                       ),
@@ -237,42 +269,52 @@ class _PartSpecScreenState extends ConsumerState<PartSpecScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                _numberField(_oilCapacity, 'オイル量', 'L', decimal: true),
+                _numberField(
+                  _oilCapacity,
+                  l10n.t('オイル量', 'Capacity'),
+                  'L',
+                  decimal: true,
+                ),
               ],
             ),
           ),
           const SizedBox(height: 16),
           SectionCard(
-            title: 'その他',
+            title: l10n.t('その他', 'Other'),
             icon: Icons.more_horiz,
             child: Column(
               children: [
                 TextField(
                   controller: _tireSize,
-                  decoration: const InputDecoration(
-                    labelText: 'タイヤサイズ',
+                  decoration: InputDecoration(
+                    labelText: l10n.t('タイヤサイズ', 'Tire Size'),
                     hintText: '195/65R15 91H',
-                    helperText: 'タイヤ側面に表記されています',
+                    helperText: l10n.t(
+                      'タイヤ側面に表記されています',
+                      'Printed on the tire sidewall',
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: _cabinFilter,
-                  decoration: const InputDecoration(
-                    labelText: 'エアコンフィルター品番',
+                  decoration: InputDecoration(
+                    labelText: l10n.t('エアコンフィルター品番', 'Cabin Air Filter Part #'),
                   ),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: _engineFilter,
-                  decoration: const InputDecoration(
-                    labelText: 'エアクリーナー品番',
+                  decoration: InputDecoration(
+                    labelText: l10n.t('エアクリーナー品番', 'Engine Air Filter Part #'),
                   ),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: _sparkPlug,
-                  decoration: const InputDecoration(labelText: 'スパークプラグ型番'),
+                  decoration: InputDecoration(
+                    labelText: l10n.t('スパークプラグ型番', 'Spark Plug Model'),
+                  ),
                 ),
               ],
             ),

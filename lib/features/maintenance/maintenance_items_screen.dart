@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../../domain/models/maintenance_catalog.dart';
@@ -18,19 +19,19 @@ class MaintenanceItemsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final itemsAsync = ref.watch(allMaintenanceItemsProvider(vehicleId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('消耗品の設定')),
+      appBar: AppBar(title: Text(l10n.t('消耗品の設定', 'Service Items'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addCustom(context, ref),
         icon: const Icon(Icons.add),
-        label: const Text('項目を自分で追加'),
+        label: Text(l10n.t('項目を自分で追加', 'Add Custom Item')),
       ),
       body: AsyncBuilder(
         value: itemsAsync,
         builder: (items) {
-          // 有効なものを上に集める。オフにした項目を探し回らずに済むように。
           final enabled = items.where((i) => i.isEnabled).toList();
           final disabled = items.where((i) => !i.isEnabled).toList();
 
@@ -38,8 +39,12 @@ class MaintenanceItemsScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
             children: [
               Text(
-                '管理したい項目をオンにしてください。'
-                'オフにしたものは一覧と通知から外れます（記録は消えません）。',
+                l10n.t(
+                  '管理したい項目をオンにしてください。'
+                  'オフにしたものは一覧と通知から外れます（記録は消えません）。',
+                  'Toggle the items you want to track. '
+                  'Disabled items are hidden from lists and reminders (history is preserved).',
+                ),
                 style: context.texts.bodySmall?.copyWith(
                   color: context.colors.onSurfaceVariant,
                 ),
@@ -50,7 +55,7 @@ class MaintenanceItemsScreen extends ConsumerWidget {
               if (disabled.isNotEmpty) ...[
                 const SizedBox(height: 20),
                 Text(
-                  '管理していない項目',
+                  l10n.t('管理していない項目', 'Inactive Items'),
                   style: context.texts.titleSmall?.copyWith(
                     color: context.colors.onSurfaceVariant,
                   ),
@@ -75,8 +80,12 @@ class MaintenanceItemsScreen extends ConsumerWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'リストにない項目は「項目を自分で追加」から登録できます。'
-                          'コーティングやクラッチなど、何でも管理できます。',
+                          l10n.t(
+                            'リストにない項目は「項目を自分で追加」から登録できます。'
+                            'コーティングやクラッチなど、何でも管理できます。',
+                            'Need something else? Tap "Add Custom Item" to track '
+                            'ceramic coating, clutch, or any custom service.',
+                          ),
                           style: context.texts.bodySmall,
                         ),
                       ),
@@ -97,9 +106,10 @@ class MaintenanceItemsScreen extends ConsumerWidget {
       : MaintenanceCatalog.label(item.category);
 
   Future<void> _addCustom(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
     final input = await showMaintenanceIntervalSheet(
       context,
-      title: '項目を追加',
+      title: l10n.t('項目を追加', 'Add Item'),
       askName: true,
     );
     if (input == null) return;
@@ -116,7 +126,9 @@ class _ItemTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final name = MaintenanceItemsScreen.itemName(item);
+    final l10n = context.l10n;
+    final unit = ref.watch(distanceUnitProvider);
+    final name = l10n.maintenanceItemName(item);
     final presets = ref.watch(partPresetsProvider(item.id)).value ?? const [];
 
     return Card(
@@ -129,7 +141,7 @@ class _ItemTile extends ConsumerWidget {
                 .read(maintenanceRepositoryProvider)
                 .setEnabled(item.id, enabled: v),
             title: Text(name),
-            subtitle: Text(_intervalText(item)),
+            subtitle: Text(_intervalText(item, l10n, unit)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
@@ -159,15 +171,15 @@ class _ItemTile extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  child: const Text('使う部品'),
+                  child: Text(l10n.t('使う部品', 'Parts')),
                 ),
                 TextButton(
                   onPressed: () => _editInterval(context, ref, name),
-                  child: const Text('間隔を設定'),
+                  child: Text(l10n.t('間隔を設定', 'Interval')),
                 ),
                 if (item.category == MaintenanceCategory.custom)
                   IconButton(
-                    tooltip: '削除',
+                    tooltip: l10n.delete,
                     icon: const Icon(Icons.delete_outline, size: 20),
                     onPressed: () => _delete(context, ref, name),
                   ),
@@ -179,13 +191,27 @@ class _ItemTile extends ConsumerWidget {
     );
   }
 
-  static String _intervalText(MaintenanceItem item) {
+  static String _intervalText(
+    MaintenanceItem item,
+    AppL10n l10n,
+    DistanceUnit unit,
+  ) {
+    final uLabel = l10n.distanceUnitLabel(unit);
     final parts = <String>[
       if (item.intervalKm != null)
-        '${Fmt.distanceValue(item.intervalKm)}kmごと',
-      if (item.intervalMonths != null) '${item.intervalMonths}ヶ月ごと',
+        l10n.t(
+          '${Fmt.distanceValue(item.intervalKm, unit: unit)}$uLabelごと',
+          'Every ${Fmt.distanceValue(item.intervalKm, unit: unit)} $uLabel',
+        ),
+      if (item.intervalMonths != null)
+        l10n.t(
+          '${item.intervalMonths}ヶ月ごと',
+          'Every ${item.intervalMonths} mo',
+        ),
     ];
-    return parts.isEmpty ? '交換間隔なし（記録のみ）' : parts.join(' / ');
+    return parts.isEmpty
+        ? l10n.t('交換間隔なし（記録のみ）', 'No interval (log only)')
+        : parts.join(' / ');
   }
 
   Future<void> _editInterval(
@@ -213,10 +239,14 @@ class _ItemTile extends ConsumerWidget {
     WidgetRef ref,
     String name,
   ) async {
+    final l10n = context.l10n;
     final ok = await confirmDelete(
       context,
-      title: '「$name」を削除しますか？',
-      message: 'この項目の設定と、登録した部品のメモが削除されます。整備の記録は残ります。',
+      title: l10n.t('「$name」を削除しますか？', 'Delete "$name"?'),
+      message: l10n.t(
+        'この項目の設定と、登録した部品のメモが削除されます。整備の記録は残ります。',
+        'This removes the item configuration and saved part presets. Past service logs remain.',
+      ),
     );
     if (!ok) return;
     await ref.read(maintenanceRepositoryProvider).deleteItem(item.id);

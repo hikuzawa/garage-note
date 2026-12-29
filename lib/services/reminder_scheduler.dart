@@ -1,3 +1,7 @@
+import 'dart:ui';
+
+import '../core/app_l10n.dart';
+import '../data/database/database.dart';
 import '../data/repositories/legal_event_repository.dart';
 import '../data/repositories/maintenance_repository.dart';
 import '../data/repositories/settings_repository.dart';
@@ -27,8 +31,14 @@ class ReminderScheduler {
   Future<void> refresh(AppSettingsState settings) async {
     if (!_notifications.isSupported) return;
 
+    final locale = switch (settings.appLanguage) {
+      AppLanguage.ja => const Locale('ja'),
+      AppLanguage.en => const Locale('en'),
+      AppLanguage.system => PlatformDispatcher.instance.locale,
+    };
+
     await _notifications.reschedule(
-      reminders: await collect(),
+      reminders: await collect(locale: locale),
       daysBefore: settings.notificationDaysBefore,
       hour: settings.notificationHour,
       minute: settings.notificationMinute,
@@ -37,18 +47,22 @@ class ReminderScheduler {
   }
 
   /// 通知対象を集める。アーカイブ済みの車両は対象外。
-  Future<List<ScheduledReminder>> collect() async {
+  Future<List<ScheduledReminder>> collect({Locale? locale}) async {
+    final l10n = AppL10n(locale ?? const Locale('ja'));
     final reminders = <ScheduledReminder>[];
 
     for (final vehicle in await _vehicles.getAll()) {
       for (final view in await _legalEvents.getByVehicle(vehicle.id)) {
         final due = view.event.dueDate;
         if (due == null) continue;
+        final name = l10n.legalEventName(view.event);
         reminders.add(
           ScheduledReminder(
             key: 'legal:${view.event.id}',
-            title: '${vehicle.name}：${view.displayName}',
-            body: '期限が近づいています',
+            title: l10n.isJapanese
+                ? '${vehicle.name}：$name'
+                : '${vehicle.name}: $name',
+            body: l10n.t('期限が近づいています', 'Due date is approaching'),
             dueDate: due,
           ),
         );
@@ -57,14 +71,15 @@ class ReminderScheduler {
       for (final view in await _maintenance.itemViews(vehicle.id)) {
         final due = view.forecast.effectiveDueDate;
         if (due == null) continue;
-        // 予測が粗い（走行記録がほとんどない）ものは通知しない。
-        // 根拠の薄い通知は信頼を損なうため。
         if (view.forecast.isRoughEstimate) continue;
+        final name = l10n.maintenanceItemName(view.item);
         reminders.add(
           ScheduledReminder(
             key: 'maintenance:${view.item.id}',
-            title: '${vehicle.name}：${view.displayName}',
-            body: '交換時期が近づいています',
+            title: l10n.isJapanese
+                ? '${vehicle.name}：$name'
+                : '${vehicle.name}: $name',
+            body: l10n.t('交換時期が近づいています', 'Maintenance due soon'),
             dueDate: due,
           ),
         );

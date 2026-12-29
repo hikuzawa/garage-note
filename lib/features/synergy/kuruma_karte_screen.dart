@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../core/date_utils.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
@@ -23,13 +24,14 @@ class KurumaKarteScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final vehicleAsync = ref.watch(vehicleProvider(vehicleId));
     final catalogAsync = ref.watch(kurumaKarteCatalogProvider);
 
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        title: const Text('点検カルテ連携'),
+        title: Text(l10n.t('点検カルテ連携', 'Kuruma Karte')),
         actions: [
           TextButton.icon(
             onPressed: () {
@@ -57,9 +59,9 @@ class KurumaKarteScreen extends ConsumerWidget {
         value: vehicleAsync,
         builder: (vehicle) {
           if (vehicle == null) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.help_outline,
-              title: '車両が見つかりませんでした',
+              title: l10n.t('車両が見つかりませんでした', 'Vehicle not found'),
             );
           }
           return AsyncBuilder(
@@ -95,6 +97,7 @@ class _UnmatchedView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
@@ -106,7 +109,7 @@ class _UnmatchedView extends StatelessWidget {
                 Icon(Icons.shield_outlined, size: 48, color: s.sisterNavy),
                 const SizedBox(height: 12),
                 Text(
-                  '型式データが見つかりませんでした',
+                  l10n.t('型式データが見つかりませんでした', 'Model code not in offline database'),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -116,8 +119,12 @@ class _UnmatchedView extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '「${vehicle.name}」の型式が「クルマ点検カルテ」の主要50型式に含まれていません。'
-                  '車種や型式の検索・最新リコール確認は Web 版からご利用いただけます。',
+                  l10n.t(
+                    '「${vehicle.name}」の型式が「クルマ点検カルテ」の主要50型式に含まれていません。'
+                    '車種や型式の検索・最新リコール確認は Web 版からご利用いただけます。',
+                    '"${vehicle.name}" is not in the bundled 50 JDM models. '
+                    'Visit the web companion for full search and recall lookups.',
+                  ),
                   style: TextStyle(
                     fontSize: 13,
                     color: s.textSecondary,
@@ -137,7 +144,9 @@ class _UnmatchedView extends StatelessWidget {
                       backgroundColor: s.sisterNavy,
                     ),
                     icon: const Icon(Icons.open_in_new_rounded, size: 17),
-                    label: const Text('クルマ点検カルテ（Web）を開く'),
+                    label: Text(
+                      l10n.t('クルマ点検カルテ（Web）を開く', 'Open Kuruma Karte (Web)'),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -149,7 +158,9 @@ class _UnmatchedView extends StatelessWidget {
                       mode: LaunchMode.externalApplication,
                     ),
                     icon: const Icon(Icons.search_rounded, size: 17),
-                    label: const Text('国交省リコール検索を開く'),
+                    label: Text(
+                      l10n.t('国交省リコール検索を開く', 'Open MLIT Recall Search'),
+                    ),
                   ),
                 ),
               ],
@@ -175,6 +186,8 @@ class _MatchedBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.surfaces;
+    final l10n = context.l10n;
+    final isEn = l10n.isEnglish;
     final economy = ref.watch(fuelEconomyProvider(vehicle.id)).value;
     final economyUnit = ref.watch(fuelEconomyUnitProvider);
     final checked =
@@ -222,10 +235,10 @@ class _MatchedBody extends ConsumerWidget {
                       size: 17,
                     ),
                     const SizedBox(width: 6),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'クルマ点検カルテ 連携中',
-                        style: TextStyle(
+                        l10n.t('クルマ点検カルテ 連携中', 'Kuruma Karte Connected'),
+                        style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
@@ -278,7 +291,10 @@ class _MatchedBody extends ConsumerWidget {
                           ),
                           const SizedBox(height: 5),
                           InfoBadge(
-                            label: '型式 ${entry.modelCode} データ一致',
+                            label: l10n.t(
+                              '型式 ${entry.modelCode} データ一致',
+                              'Model Code ${entry.modelCode} Matched',
+                            ),
                             color: context.statusColors.ok,
                             icon: Icons.check_circle_outline,
                             compact: true,
@@ -305,7 +321,7 @@ class _MatchedBody extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        '燃費ベンチマーク比較',
+                        l10n.t('燃費ベンチマーク比較', 'Fuel Economy Benchmark'),
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -315,7 +331,10 @@ class _MatchedBody extends ConsumerWidget {
                     ),
                     if (wltcRatio != null)
                       InfoBadge(
-                        label: 'WLTC比 ${wltcRatio.toStringAsFixed(1)}%',
+                        label: l10n.t(
+                          'WLTC比 ${wltcRatio.toStringAsFixed(1)}%',
+                          'WLTC ${wltcRatio.toStringAsFixed(1)}%',
+                        ),
                         color: wltcRatio >= 85
                             ? context.statusColors.ok
                             : s.primary,
@@ -325,9 +344,12 @@ class _MatchedBody extends ConsumerWidget {
                 ),
                 const SizedBox(height: 14),
                 _BenchmarkBar(
-                  label: 'あなたの直近実燃費（GarageNote）',
+                  label: l10n.t(
+                    'あなたの直近実燃費（GarageNote）',
+                    'Your Recent Economy (GarageNote)',
+                  ),
                   valueText: userKmL == null
-                      ? '未記録'
+                      ? l10n.notRecorded
                       : Fmt.fuelEconomy(userKmL, unit: economyUnit),
                   value: userKmL ?? 0,
                   maxValue: _maxBar([userKmL ?? 0, entry.wltcKmL, entry.realKmL]),
@@ -336,17 +358,25 @@ class _MatchedBody extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 _BenchmarkBar(
-                  label: 'カタログ WLTC 総合（公式基準）',
+                  label: l10n.t(
+                    'カタログ WLTC 総合（公式基準）',
+                    'Official WLTC Combined Rating',
+                  ),
                   valueText: '${entry.wltcKmL.toStringAsFixed(1)} km/L',
                   value: entry.wltcKmL,
                   maxValue: _maxBar([userKmL ?? 0, entry.wltcKmL, entry.realKmL]),
                   color: const Color(0xFF64748B),
-                  caption:
-                      '市街 ${entry.wltcCityKmL.toStringAsFixed(1)} · 郊外 ${entry.wltcSuburbanKmL.toStringAsFixed(1)} · 高速 ${entry.wltcHighwayKmL.toStringAsFixed(1)}',
+                  caption: l10n.t(
+                    '市街 ${entry.wltcCityKmL.toStringAsFixed(1)} · 郊外 ${entry.wltcSuburbanKmL.toStringAsFixed(1)} · 高速 ${entry.wltcHighwayKmL.toStringAsFixed(1)}',
+                    'City ${entry.wltcCityKmL.toStringAsFixed(1)} · Suburban ${entry.wltcSuburbanKmL.toStringAsFixed(1)} · Hwy ${entry.wltcHighwayKmL.toStringAsFixed(1)}',
+                  ),
                 ),
                 const SizedBox(height: 12),
                 _BenchmarkBar(
-                  label: '同型式の実燃費目安（WLTC×0.8）',
+                  label: l10n.t(
+                    '同型式の実燃費目安（WLTC×0.8）',
+                    'Estimated Real-World (WLTC × 0.8)',
+                  ),
                   valueText: '${entry.realKmL.toStringAsFixed(1)} km/L',
                   value: entry.realKmL,
                   maxValue: _maxBar([userKmL ?? 0, entry.wltcKmL, entry.realKmL]),
@@ -363,7 +393,12 @@ class _MatchedBody extends ConsumerWidget {
                     mode: LaunchMode.externalApplication,
                   ),
                   icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                  label: const Text('他車種と燃費・維持費を比較する（Web）'),
+                  label: Text(
+                    l10n.t(
+                      '他車種と燃費・維持費を比較する（Web）',
+                      'Compare Models on Web',
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -385,7 +420,10 @@ class _MatchedBody extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${entry.modelCode} の重点確認ポイント',
+                            l10n.t(
+                              '${entry.modelCode} の重点確認ポイント',
+                              'Key Check Points for ${entry.modelCode}',
+                            ),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -393,7 +431,7 @@ class _MatchedBody extends ConsumerWidget {
                             ),
                           ),
                           Text(
-                            '（国交省DB参照）',
+                            l10n.t('（国交省DB参照）', '(MLIT Recall DB reference)'),
                             style: TextStyle(
                               fontSize: 11,
                               color: s.textSecondary,
@@ -403,7 +441,7 @@ class _MatchedBody extends ConsumerWidget {
                       ),
                     ),
                     InfoBadge(
-                      label: entry.priorityLabel,
+                      label: l10n.kurumaKartePriorityLabel(entry.checkPriority),
                       color: switch (entry.checkPriority) {
                         'high' => context.statusColors.overdue,
                         'medium' => context.statusColors.dueSoon,
@@ -446,11 +484,11 @@ class _MatchedBody extends ConsumerWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                         ),
                         icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                        label: const Text(
-                          '型式カルテを見る',
+                        label: Text(
+                          l10n.t('型式カルテを見る', 'Model Sheet'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12.5),
+                          style: const TextStyle(fontSize: 12.5),
                         ),
                       ),
                     ),
@@ -468,11 +506,11 @@ class _MatchedBody extends ConsumerWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                         ),
                         icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                        label: const Text(
-                          '公式リコール確認',
+                        label: Text(
+                          l10n.t('公式リコール確認', 'Official Recalls'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12.5),
+                          style: const TextStyle(fontSize: 12.5),
                         ),
                       ),
                     ),
@@ -509,7 +547,7 @@ class _MatchedBody extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'あなたの年間実績',
+                                l10n.t('あなたの年間実績', 'Your Annual Spend'),
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   color: s.textSecondary,
@@ -519,7 +557,7 @@ class _MatchedBody extends ConsumerWidget {
                               Text(
                                 summary == null
                                     ? '—'
-                                    : Fmt.yen(summary.total),
+                                    : Fmt.yen(summary.total, isEn: isEn),
                                 style: TextStyle(
                                   fontSize: 21,
                                   fontWeight: FontWeight.w700,
@@ -527,7 +565,7 @@ class _MatchedBody extends ConsumerWidget {
                                 ).tabular,
                               ),
                               Text(
-                                '直近12ヶ月',
+                                l10n.t('直近12ヶ月', 'Last 12 months'),
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   color: s.textSecondary,
@@ -543,7 +581,10 @@ class _MatchedBody extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '${entry.modelCode} 年間モデル試算',
+                                l10n.t(
+                                  '${entry.modelCode} 年間モデル試算',
+                                  '${entry.modelCode} Model Estimate',
+                                ),
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   color: s.textSecondary,
@@ -559,7 +600,10 @@ class _MatchedBody extends ConsumerWidget {
                                 ).tabular,
                               ),
                               Text(
-                                '内・自動車税 ${Fmt.yen(entry.annualTaxJpy)}',
+                                l10n.t(
+                                  '内・自動車税 ${Fmt.yen(entry.annualTaxJpy)}',
+                                  'Incl. JP tax ${Fmt.yen(entry.annualTaxJpy)}',
+                                ),
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   color: s.textSecondary,
@@ -587,7 +631,10 @@ class _MatchedBody extends ConsumerWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            '買い替え・車種比較シミュレーターを開く',
+                            l10n.t(
+                              '買い替え・車種比較シミュレーターを開く',
+                              'Open Model Comparison Simulator',
+                            ),
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,

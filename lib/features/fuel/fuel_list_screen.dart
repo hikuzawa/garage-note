@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../../domain/models/kuruma_karte_catalog.dart';
@@ -20,6 +21,7 @@ class FuelListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final vehicle = ref.watch(currentVehicleProvider);
 
     return Scaffold(
@@ -33,7 +35,7 @@ class FuelListScreen extends ConsumerWidget {
               child: FilledButton.icon(
                 onPressed: () => context.push(Routes.fuelNew),
                 icon: const Icon(Icons.add_rounded, size: 17),
-                label: Text('${vehicle.fuelType.refuelLabel}を記録'),
+                label: Text(l10n.recordRefuelLabel(vehicle.fuelType)),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, 36),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -50,9 +52,9 @@ class FuelListScreen extends ConsumerWidget {
         ],
       ),
       body: vehicle == null
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.local_gas_station_outlined,
-              title: '車両を登録すると記録できます',
+              title: l10n.t('車両を登録すると記録できます', 'Add a vehicle to log fuel'),
             )
           : _Body(vehicle: vehicle),
     );
@@ -75,10 +77,12 @@ class _BodyState extends ConsumerState<_Body> {
   Widget build(BuildContext context) {
     final vehicle = widget.vehicle;
     final s = context.surfaces;
+    final l10n = context.l10n;
     final recordsAsync = ref.watch(fuelRecordsProvider(vehicle.id));
     final economy =
         ref.watch(fuelEconomyProvider(vehicle.id)).value ??
         FuelEconomySummary.empty;
+    final distanceUnit = ref.watch(distanceUnitProvider);
     final economyUnit = ref.watch(fuelEconomyUnitProvider);
     final isEv = vehicle.fuelType == FuelType.ev;
     final karteEntry = ref
@@ -96,12 +100,21 @@ class _BodyState extends ConsumerState<_Body> {
         if (records.isEmpty) {
           return EmptyState(
             icon: Icons.local_gas_station_outlined,
-            title: '${vehicle.fuelType.refuelLabel}の記録がありません',
-            message: '2回分たまると燃費を計算して\nグラフで推移を見られるようになります。',
+            title: isEv
+                ? l10n.t('充電の記録がありません', 'No charging logs yet')
+                : l10n.t('給油の記録がありません', 'No fuel logs yet'),
+            message: l10n.t(
+              '2回分たまると燃費を計算して\nグラフで推移を見られるようになります。',
+              'Log at least 2 full fill-ups to calculate\nfuel economy and view trends.',
+            ),
             action: FilledButton.icon(
               onPressed: () => context.push(Routes.fuelNew),
               icon: const Icon(Icons.add),
-              label: Text('${vehicle.fuelType.refuelLabel}を記録する'),
+              label: Text(
+                isEv
+                    ? l10n.t('充電を記録する', 'Log Charge')
+                    : l10n.t('給油を記録する', 'Log Fuel'),
+              ),
             ),
           );
         }
@@ -135,7 +148,9 @@ class _BodyState extends ConsumerState<_Body> {
             Row(
               children: [
                 Text(
-                  '給油履歴',
+                  isEv
+                      ? l10n.t('充電履歴', 'Charging History')
+                      : l10n.t('給油履歴', 'Fuel History'),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -144,7 +159,7 @@ class _BodyState extends ConsumerState<_Body> {
                 ),
                 const Spacer(),
                 Text(
-                  '全${records.length}件',
+                  l10n.t('全${records.length}件', '${records.length} logs'),
                   style: TextStyle(
                     fontSize: 12,
                     color: s.textSecondary,
@@ -157,6 +172,7 @@ class _BodyState extends ConsumerState<_Body> {
               _RecordTile(
                 record: record,
                 segment: economy.segmentByEndRecordId[record.id],
+                distanceUnit: distanceUnit,
                 unit: economyUnit,
                 isEv: isEv,
                 fuelUnit: vehicle.fuelType.unit,
@@ -190,6 +206,7 @@ class _HeroSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     final delta = summary.segments.length >= 2
         ? summary.segments.last.kmPerLiter -
             summary.segments[summary.segments.length - 2].kmPerLiter
@@ -206,7 +223,10 @@ class _HeroSummaryCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: !summary.hasData
             ? Text(
-                '満タン${vehicle.fuelType.refuelLabel}が2回分たまると計算できます。（現在 $recordCount件）',
+                l10n.t(
+                  '満タン${vehicle.fuelType.refuelLabel}が2回分たまると計算できます。（現在 $recordCount件）',
+                  'Log 2 full fill-ups to calculate fuel economy (currently $recordCount).',
+                ),
                 style: TextStyle(fontSize: 13, color: s.textSecondary),
               )
             : Column(
@@ -216,7 +236,9 @@ class _HeroSummaryCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          isEv ? '直近5回の平均電費' : '直近5回の平均燃費',
+                          isEv
+                              ? l10n.t('直近5回の平均電費', 'Last 5 Avg Efficiency')
+                              : l10n.t('直近5回の平均燃費', 'Last 5 Avg Economy'),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -234,7 +256,10 @@ class _HeroSummaryCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
-                          '${vehicle.fuelType.label}・満タン法',
+                          l10n.t(
+                            '${vehicle.fuelType.label}・満タン法',
+                            '${l10n.fuelTypeLabel(vehicle.fuelType)} · Full-tank',
+                          ),
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
@@ -265,8 +290,10 @@ class _HeroSummaryCard extends StatelessWidget {
                       ),
                       if (delta != null)
                         InfoBadge(
-                          label:
-                              '${delta >= 0 ? '▲ +' : '▼ '}${delta.toStringAsFixed(1)} ${isEv ? 'km/kWh' : unit.label} 前回比',
+                          label: l10n.t(
+                            '${delta >= 0 ? '▲ +' : '▼ '}${delta.toStringAsFixed(1)} ${isEv ? 'km/kWh' : unit.label} 前回比',
+                            '${delta >= 0 ? '▲ +' : '▼ '}${delta.toStringAsFixed(1)} ${isEv ? 'km/kWh' : unit.label} vs prev',
+                          ),
                           color: delta >= 0
                               ? context.statusColors.ok
                               : context.statusColors.overdue,
@@ -280,8 +307,10 @@ class _HeroSummaryCard extends StatelessWidget {
                       onTap: () =>
                           context.push(Routes.vehicleKarte(vehicle.id)),
                       child: InfoBadge(
-                        label:
-                            'WLTC比 ${wltcRatio.toStringAsFixed(1)}%（基準 ${karteEntry!.wltcKmL.toStringAsFixed(1)} km/L）›',
+                        label: l10n.t(
+                          'WLTC比 ${wltcRatio.toStringAsFixed(1)}%（基準 ${karteEntry!.wltcKmL.toStringAsFixed(1)} km/L）›',
+                          'WLTC ${wltcRatio.toStringAsFixed(1)}% (Rated ${karteEntry!.wltcKmL.toStringAsFixed(1)} km/L) ›',
+                        ),
                         color: wltcRatio >= 85
                             ? context.statusColors.ok
                             : s.primary,
@@ -296,7 +325,7 @@ class _HeroSummaryCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _SubStat(
-                          label: '生涯平均',
+                          label: l10n.t('生涯平均', 'Lifetime Avg'),
                           value: Fmt.fuelEconomy(
                             summary.lifetimeKmPerLiter,
                             unit: unit,
@@ -306,7 +335,7 @@ class _HeroSummaryCard extends StatelessWidget {
                       ),
                       Expanded(
                         child: _SubStat(
-                          label: 'ベスト',
+                          label: l10n.t('ベスト', 'Best'),
                           value: Fmt.fuelEconomy(
                             summary.bestKmPerLiter,
                             unit: unit,
@@ -317,7 +346,7 @@ class _HeroSummaryCard extends StatelessWidget {
                       ),
                       Expanded(
                         child: _SubStat(
-                          label: 'ワースト',
+                          label: l10n.t('ワースト', 'Worst'),
                           value: Fmt.fuelEconomy(
                             summary.worstKmPerLiter,
                             unit: unit,
@@ -386,6 +415,7 @@ class _InlineChartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     final priceRecords = records.where((r) => r.unitPrice != null).toList();
     final values = metric == _FuelChartMetric.economy
         ? summary.segments
@@ -397,7 +427,7 @@ class _InlineChartCard extends StatelessWidget {
         : priceRecords.map((r) => Fmt.dateShort(r.filledAt)).toList();
     final suffix = metric == _FuelChartMetric.economy
         ? (isEv ? 'km/kWh' : unit.label)
-        : '円/L';
+        : l10n.t('円/L', '\$/L');
 
     return Card(
       child: Padding(
@@ -407,7 +437,9 @@ class _InlineChartCard extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  isEv ? '電費推移' : '燃費推移',
+                  isEv
+                      ? l10n.t('電費推移', 'Efficiency Trend')
+                      : l10n.t('燃費推移', 'Fuel Economy Trend'),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -418,8 +450,11 @@ class _InlineChartCard extends StatelessWidget {
                 AppSegmentedControl<_FuelChartMetric>(
                   compact: true,
                   segments: [
-                    (_FuelChartMetric.economy, isEv ? '電費' : '燃費'),
-                    (_FuelChartMetric.unitPrice, '単価'),
+                    (
+                      _FuelChartMetric.economy,
+                      isEv ? l10n.t('電費', 'Eff.') : l10n.t('燃費', 'Economy'),
+                    ),
+                    (_FuelChartMetric.unitPrice, l10n.t('単価', 'Price')),
                   ],
                   selected: metric,
                   onSelected: onMetricChanged,
@@ -432,7 +467,10 @@ class _InlineChartCard extends StatelessWidget {
               child: values.length < 2
                   ? Center(
                       child: Text(
-                        'グラフ表示には2件以上のデータが必要です',
+                        l10n.t(
+                          'グラフ表示には2件以上のデータが必要です',
+                          'At least 2 data points are required for the chart',
+                        ),
                         style: TextStyle(fontSize: 12, color: s.textSecondary),
                       ),
                     )
@@ -451,7 +489,10 @@ class _InlineChartCard extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                 ),
-                child: const Text('詳細グラフを見る ›', style: TextStyle(fontSize: 12)),
+                child: Text(
+                  l10n.t('詳細グラフを見る ›', 'Full Charts ›'),
+                  style: const TextStyle(fontSize: 12),
+                ),
               ),
             ),
           ],
@@ -592,6 +633,7 @@ class _RecordTile extends StatelessWidget {
   const _RecordTile({
     required this.record,
     required this.segment,
+    required this.distanceUnit,
     required this.unit,
     required this.isEv,
     required this.fuelUnit,
@@ -599,6 +641,7 @@ class _RecordTile extends StatelessWidget {
 
   final FuelRecord record;
   final FuelSegment? segment;
+  final DistanceUnit distanceUnit;
   final FuelEconomyUnit unit;
   final bool isEv;
   final String fuelUnit;
@@ -606,11 +649,13 @@ class _RecordTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
+    final isEn = l10n.isEnglish;
     final meta = [
-      Fmt.distance(record.odometerKm),
+      Fmt.distance(record.odometerKm, unit: distanceUnit, isEn: isEn),
       Fmt.volume(record.volume, unit: fuelUnit),
       if (record.unitPrice != null)
-        '¥${record.unitPrice!.toStringAsFixed(0)}/$fuelUnit',
+        '${l10n.currencySymbol}${record.unitPrice!.toStringAsFixed(0)}/$fuelUnit',
     ].join(' · ');
 
     return Card(
@@ -629,7 +674,7 @@ class _RecordTile extends StatelessWidget {
                     Row(
                       children: [
                         Text(
-                          Fmt.date(record.filledAt),
+                          Fmt.date(record.filledAt, isEn: isEn),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -639,12 +684,14 @@ class _RecordTile extends StatelessWidget {
                         const SizedBox(width: 8),
                         _tag(
                           context,
-                          record.isFullTank ? '満タン' : '部分給油',
+                          record.isFullTank
+                              ? l10n.t('満タン', 'Full')
+                              : l10n.t('部分給油', 'Partial'),
                           highlight: record.isFullTank,
                         ),
                         if (record.missedPrevious) ...[
                           const SizedBox(width: 4),
-                          _tag(context, '記録漏れ'),
+                          _tag(context, l10n.t('記録漏れ', 'Missed')),
                         ],
                       ],
                     ),
@@ -692,8 +739,8 @@ class _RecordTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     segment == null
-                        ? Fmt.yen(record.totalCost)
-                        : '${Fmt.yen(record.totalCost)} · ${Fmt.distance(segment!.distanceKm)}',
+                        ? Fmt.yen(record.totalCost, isEn: isEn)
+                        : '${Fmt.yen(record.totalCost, isEn: isEn)} · ${Fmt.distance(segment!.distanceKm, unit: distanceUnit, isEn: isEn)}',
                     style: TextStyle(
                       fontSize: 11,
                       color: s.textSecondary,

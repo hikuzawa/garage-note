@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../core/date_utils.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
@@ -51,6 +52,8 @@ class DashboardScreen extends ConsumerWidget {
         : ref.watch(legalEventsProvider(vehicle.id)).value;
     final hasUrgent = _hasUrgentAction(items, events);
 
+    final l10n = context.l10n;
+
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 14,
@@ -58,12 +61,12 @@ class DashboardScreen extends ConsumerWidget {
         actions: [
           if (vehicle != null) ...[
             IconButton(
-              tooltip: '車両一覧',
+              tooltip: l10n.t('車両一覧', 'Vehicles'),
               icon: const Icon(Icons.tune_rounded, size: 22),
               onPressed: () => context.push(Routes.vehicles),
             ),
             IconButton(
-              tooltip: '期限・リマインド',
+              tooltip: l10n.t('期限・リマインド', 'Deadlines & Reminders'),
               onPressed: () => context.push(Routes.reminders),
               icon: Stack(
                 clipBehavior: Clip.none,
@@ -123,20 +126,26 @@ class _WelcomeView extends StatelessWidget {
   const _WelcomeView();
 
   @override
-  Widget build(BuildContext context) => EmptyState(
-    icon: Icons.garage_outlined,
-    title: 'まずは車両を登録しましょう',
-    message: '車検やオイル交換の時期、燃費、維持費を\nまとめて管理できるようになります。',
-    action: FilledButton.icon(
-      onPressed: () => context.push(Routes.vehicleNew),
-      icon: const Icon(Icons.add),
-      label: const Text('車両を登録する'),
-      style: FilledButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return EmptyState(
+      icon: Icons.garage_outlined,
+      title: l10n.t('まずは車両を登録しましょう', 'Register Your First Vehicle'),
+      message: l10n.t(
+        '車検やオイル交換の時期、燃費、維持費を\nまとめて管理できるようになります。',
+        'Track inspections, oil changes, fuel economy,\nand ownership costs in one place.',
       ),
-    ),
-  );
+      action: FilledButton.icon(
+        onPressed: () => context.push(Routes.vehicleNew),
+        icon: const Icon(Icons.add),
+        label: Text(l10n.t('車両を登録する', 'Add Vehicle')),
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
 }
 
 class _DashboardBody extends ConsumerWidget {
@@ -151,7 +160,7 @@ class _DashboardBody extends ConsumerWidget {
     final economy = ref.watch(fuelEconomyProvider(vehicle.id)).value;
     final items = ref.watch(maintenanceItemViewsProvider(vehicle.id)).value;
     final events = ref.watch(legalEventsProvider(vehicle.id)).value;
-    final actions = _collectActions(context, items, events);
+    final actions = _collectActions(context, items, events, distanceUnit);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
@@ -174,7 +183,10 @@ class _DashboardBody extends ConsumerWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _MonthCostKpiCard(vehicleId: vehicle.id),
+              child: _MonthCostKpiCard(
+                vehicleId: vehicle.id,
+                distanceUnit: distanceUnit,
+              ),
             ),
           ],
         ),
@@ -189,16 +201,18 @@ class _DashboardBody extends ConsumerWidget {
     BuildContext context,
     List<MaintenanceItemView>? items,
     List<LegalEventView>? events,
+    DistanceUnit distanceUnit,
   ) {
+    final l10n = context.l10n;
     final actions = <UpcomingAction>[];
 
     for (final view in items ?? const <MaintenanceItemView>[]) {
       if (!_isActionable(view.status)) continue;
       actions.add(
         UpcomingAction(
-          title: view.displayName,
+          title: l10n.maintenanceItemName(view.item),
           status: view.status,
-          detail: _maintenanceDetail(view),
+          detail: _maintenanceDetail(view, distanceUnit, l10n.isEnglish),
           dueDate: view.forecast.effectiveDueDate,
           progress: view.forecast.progress,
           isRough: view.forecast.isRoughEstimate,
@@ -210,15 +224,18 @@ class _DashboardBody extends ConsumerWidget {
     for (final view in events ?? const <LegalEventView>[]) {
       final days = view.remainingDays;
       if (days == null || days > 60) continue;
+      final isEn = l10n.isEnglish;
+      final dateStr = Fmt.date(view.event.dueDate, isEn: isEn);
+      final remStr = Fmt.remainingDays(days, isEn: isEn);
       actions.add(
         UpcomingAction(
-          title: view.displayName,
+          title: l10n.legalEventName(view.event),
           status: days < 0
               ? MaintenanceStatus.overdue
               : days <= 30
               ? MaintenanceStatus.dueSoon
               : MaintenanceStatus.caution,
-          detail: '${Fmt.date(view.event.dueDate)} まで・${Fmt.remainingDays(days)}',
+          detail: isEn ? 'Due $dateStr · $remStr' : '$dateStr まで・$remStr',
           dueDate: view.event.dueDate,
           onTap: () => context.push(Routes.reminders),
         ),
@@ -241,12 +258,18 @@ class _DashboardBody extends ConsumerWidget {
       status == MaintenanceStatus.dueSoon ||
       status == MaintenanceStatus.caution;
 
-  static String _maintenanceDetail(MaintenanceItemView view) {
+  static String _maintenanceDetail(
+    MaintenanceItemView view,
+    DistanceUnit unit,
+    bool isEn,
+  ) {
     final parts = <String>[];
     final remainingKm = view.forecast.remainingKm;
-    if (remainingKm != null) parts.add(Fmt.remainingDistance(remainingKm));
+    if (remainingKm != null) {
+      parts.add(Fmt.remainingDistance(remainingKm, unit: unit, isEn: isEn));
+    }
     final days = view.forecast.remainingDays;
-    if (days != null) parts.add(Fmt.remainingDays(days));
+    if (days != null) parts.add(Fmt.remainingDays(days, isEn: isEn));
     return parts.isEmpty ? '—' : parts.join(' / ');
   }
 }
@@ -260,6 +283,7 @@ class _CockpitOdometerCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     final unit = ref.watch(distanceUnitProvider);
     final pace = ref.watch(vehiclePaceProvider(vehicle.id)).value;
     final shape =
@@ -327,7 +351,9 @@ class _CockpitOdometerCard extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          makerModel.isEmpty ? vehicle.kind.label : makerModel,
+                          makerModel.isEmpty
+                              ? l10n.vehicleKindLabel(vehicle.kind)
+                              : makerModel,
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -405,7 +431,7 @@ class _CockpitOdometerCard extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '現在総走行距離',
+                              l10n.t('現在総走行距離', 'Current Odometer'),
                               style: TextStyle(
                                 fontSize: 11,
                                 color: Colors.white.withValues(alpha: 0.8),
@@ -417,6 +443,7 @@ class _CockpitOdometerCard extends ConsumerWidget {
                               Fmt.distance(
                                 vehicle.currentOdometerKm,
                                 unit: unit,
+                                isEn: l10n.isEnglish,
                               ),
                               style: const TextStyle(
                                 fontSize: 28,
@@ -433,7 +460,7 @@ class _CockpitOdometerCard extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            '詳細',
+                            l10n.t('詳細', 'Details'),
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
@@ -471,8 +498,11 @@ class _CockpitOdometerCard extends ConsumerWidget {
                       const SizedBox(width: 4),
                       Text(
                         pace == null
-                            ? '月間ペース 算出中'
-                            : '月間ペース ${pace.kmPerMonth.round()} km/月',
+                            ? l10n.t('月間ペース 算出中', 'Estimating pace...')
+                            : l10n.t(
+                                '月間ペース ${(pace.kmPerMonth * unit.fromKm).round()} ${l10n.distanceUnitLabel(unit)}/月',
+                                '${(pace.kmPerMonth * unit.fromKm).round()} ${l10n.distanceUnitLabel(unit)}/mo',
+                              ),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -484,7 +514,10 @@ class _CockpitOdometerCard extends ConsumerWidget {
                 ),
                 const Spacer(),
                 Text(
-                  '最終更新 ${Fmt.dateShort(vehicle.updatedAt)}',
+                  l10n.t(
+                    '最終更新 ${Fmt.dateShort(vehicle.updatedAt)}',
+                    'Updated ${Fmt.dateShort(vehicle.updatedAt, isEn: true)}',
+                  ),
                   style: TextStyle(
                     fontSize: 11,
                     color: s.textSecondary,
@@ -509,6 +542,7 @@ class _QuickActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     return Row(
       children: [
         Expanded(
@@ -516,7 +550,7 @@ class _QuickActions extends ConsumerWidget {
           child: FilledButton.icon(
             onPressed: () => context.push(Routes.fuelNew),
             icon: const Icon(Icons.local_gas_station_outlined, size: 18),
-            label: Text('${vehicle.fuelType.refuelLabel}を記録'),
+            label: Text(l10n.recordRefuelLabel(vehicle.fuelType)),
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 10),
             ),
@@ -528,7 +562,7 @@ class _QuickActions extends ConsumerWidget {
           child: OutlinedButton.icon(
             onPressed: () => context.push(Routes.maintenanceRecordNew),
             icon: const Icon(Icons.build_outlined, size: 17),
-            label: const Text('整備を記録'),
+            label: Text(l10n.t('整備を記録', 'Log Service')),
             style: OutlinedButton.styleFrom(
               backgroundColor: s.card,
               side: BorderSide(color: s.primary.withValues(alpha: 0.45)),
@@ -551,7 +585,7 @@ class _QuickActions extends ConsumerWidget {
               children: [
                 Icon(Icons.speed_rounded, size: 16, color: s.textPrimary),
                 Text(
-                  '距離更新',
+                  l10n.t('距離更新', 'Odo'),
                   style: TextStyle(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w600,
@@ -567,31 +601,32 @@ class _QuickActions extends ConsumerWidget {
   }
 
   Future<void> _updateOdometer(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
     final controller = TextEditingController(
       text: vehicle.currentOdometerKm.toStringAsFixed(0),
     );
     final value = await showDialog<double>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('走行距離を更新'),
+        title: Text(l10n.t('走行距離を更新', 'Update Odometer')),
         content: TextField(
           controller: controller,
           autofocus: true,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
-            labelText: '現在の走行距離',
-            suffixText: distanceUnit.label,
+            labelText: l10n.t('現在の走行距離', 'Current Odometer'),
+            suffixText: l10n.distanceUnitLabel(distanceUnit),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('キャンセル'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.pop(context, double.tryParse(controller.text.trim())),
-            child: const Text('保存'),
+            child: Text(l10n.save),
           ),
         ],
       ),
@@ -612,15 +647,16 @@ class _UpcomingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     return SectionCard(
-      title: '次にやること',
+      title: l10n.t('次にやること', 'Up Next'),
       trailing: GestureDetector(
         onTap: () => context.go(Routes.maintenance),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'すべて見る',
+              l10n.t('すべて見る', 'View All'),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -642,7 +678,10 @@ class _UpcomingCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'いま対応が必要なものはありません。',
+                    l10n.t(
+                      'いま対応が必要なものはありません。',
+                      'Everything is up to date.',
+                    ),
                     style: TextStyle(fontSize: 13, color: s.textSecondary),
                   ),
                 ),
@@ -669,6 +708,7 @@ class _ActionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     final color = context.statusColors.forStatus(action.status);
 
     return InkWell(
@@ -711,7 +751,10 @@ class _ActionRow extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         action.isRough
-                            ? '${action.detail}（概算）'
+                            ? l10n.t(
+                                '${action.detail}（概算）',
+                                '${action.detail} (est.)',
+                              )
                             : action.detail,
                         style: TextStyle(
                           fontSize: highlight ? 13 : 12.5,
@@ -722,7 +765,10 @@ class _ActionRow extends StatelessWidget {
                       if (highlight && action.dueDate != null) ...[
                         const SizedBox(height: 2),
                         Text(
-                          '予測 ${Fmt.date(action.dueDate)}頃',
+                          l10n.t(
+                            '予測 ${Fmt.date(action.dueDate)}頃',
+                            'Est. ${Fmt.date(action.dueDate, isEn: true)}',
+                          ),
                           style: TextStyle(
                             fontSize: 11,
                             color: s.textSecondary,
@@ -756,7 +802,7 @@ class _ActionRow extends StatelessWidget {
                                 border: Border.all(color: s.border),
                               ),
                               child: Text(
-                                '確認・記録',
+                                l10n.t('確認・記録', 'Check / Log'),
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
@@ -793,6 +839,7 @@ class _FuelKpiCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     final isEv = vehicle.fuelType == FuelType.ev;
     final hasData = economy != null && economy!.hasData;
     final delta = hasData && economy!.segments.length >= 2
@@ -813,7 +860,9 @@ class _FuelKpiCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      isEv ? '直近電費' : '直近燃費',
+                      isEv
+                          ? l10n.t('直近電費', 'Recent Efficiency')
+                          : l10n.t('直近燃費', 'Recent Economy'),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -846,8 +895,10 @@ class _FuelKpiCard extends StatelessWidget {
               const SizedBox(height: 6),
               if (delta != null)
                 InfoBadge(
-                  label:
-                      '${delta >= 0 ? '▲ +' : '▼ '}${delta.toStringAsFixed(1)} 前回比',
+                  label: l10n.t(
+                    '${delta >= 0 ? '▲ +' : '▼ '}${delta.toStringAsFixed(1)} 前回比',
+                    '${delta >= 0 ? '▲ +' : '▼ '}${delta.toStringAsFixed(1)} vs prev',
+                  ),
                   color: delta >= 0
                       ? context.statusColors.ok
                       : context.statusColors.overdue,
@@ -855,14 +906,17 @@ class _FuelKpiCard extends StatelessWidget {
                 )
               else
                 Text(
-                  '2回の満タンで算出',
+                  l10n.t('2回の満タンで算出', 'Needs 2 full tanks'),
                   style: TextStyle(fontSize: 10.5, color: s.textSecondary),
                 ),
               const SizedBox(height: 6),
               Text(
                 hasData
-                    ? '生涯平均 ${Fmt.fuelEconomy(economy!.lifetimeKmPerLiter, unit: economyUnit, isEv: isEv)}'
-                    : '記録なし',
+                    ? l10n.t(
+                        '生涯平均 ${Fmt.fuelEconomy(economy!.lifetimeKmPerLiter, unit: economyUnit, isEv: isEv)}',
+                        'Avg ${Fmt.fuelEconomy(economy!.lifetimeKmPerLiter, unit: economyUnit, isEv: isEv)}',
+                      )
+                    : l10n.t('記録なし', 'No records'),
                 style: TextStyle(
                   fontSize: 11,
                   color: s.textSecondary,
@@ -877,13 +931,18 @@ class _FuelKpiCard extends StatelessWidget {
 }
 
 class _MonthCostKpiCard extends ConsumerWidget {
-  const _MonthCostKpiCard({required this.vehicleId});
+  const _MonthCostKpiCard({
+    required this.vehicleId,
+    required this.distanceUnit,
+  });
 
   final String vehicleId;
+  final DistanceUnit distanceUnit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     ref
       ..watch(fuelRecordsProvider(vehicleId))
       ..watch(maintenanceRecordsProvider(vehicleId))
@@ -923,7 +982,7 @@ class _MonthCostKpiCard extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          '今月の維持費',
+                          l10n.t('今月の維持費', 'This Month'),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -940,7 +999,9 @@ class _MonthCostKpiCard extends ConsumerWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    summary == null ? '—' : Fmt.yen(summary.total),
+                    summary == null
+                        ? '—'
+                        : Fmt.yen(summary.total, isEn: l10n.isEnglish),
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
@@ -950,8 +1011,12 @@ class _MonthCostKpiCard extends ConsumerWidget {
                   const SizedBox(height: 4),
                   Text(
                     summary?.costPerKm == null
-                        ? '走行記録で単価算出'
-                        : '¥${summary!.costPerKm!.toStringAsFixed(1)} / km',
+                        ? l10n.t('走行記録で単価算出', 'Log mileage for rate')
+                        : Fmt.costPerDistance(
+                            summary!.costPerKm,
+                            unit: distanceUnit,
+                            isEn: l10n.isEnglish,
+                          ),
                     style: TextStyle(
                       fontSize: 11,
                       color: s.textSecondary,
@@ -990,14 +1055,20 @@ class _MonthCostKpiCard extends ConsumerWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '燃料 ${(fuelRatio * 100).round()}%',
+                        l10n.t(
+                          '燃料 ${(fuelRatio * 100).round()}%',
+                          'Fuel ${(fuelRatio * 100).round()}%',
+                        ),
                         style: TextStyle(
                           fontSize: 10,
                           color: s.textSecondary,
                         ).tabular,
                       ),
                       Text(
-                        '整備 ${(maintRatio * 100).round()}%',
+                        l10n.t(
+                          '整備 ${(maintRatio * 100).round()}%',
+                          'Maint. ${(maintRatio * 100).round()}%',
+                        ),
                         style: TextStyle(
                           fontSize: 10,
                           color: s.textSecondary,

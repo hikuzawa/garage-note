@@ -12,6 +12,7 @@ class AppSettingsState {
   const AppSettingsState({
     this.selectedVehicleId,
     this.themeMode = ThemeMode.system,
+    this.appLanguage = AppLanguage.system,
     this.distanceUnit = DistanceUnit.km,
     this.fuelEconomyUnit = FuelEconomyUnit.kmPerLiter,
     this.notificationEnabled = true,
@@ -47,6 +48,7 @@ class AppSettingsState {
 
   final String? selectedVehicleId;
   final ThemeMode themeMode;
+  final AppLanguage appLanguage;
   final DistanceUnit distanceUnit;
   final FuelEconomyUnit fuelEconomyUnit;
   final bool notificationEnabled;
@@ -74,6 +76,7 @@ class AppSettingsState {
     String? selectedVehicleId,
     bool clearSelectedVehicle = false,
     ThemeMode? themeMode,
+    AppLanguage? appLanguage,
     DistanceUnit? distanceUnit,
     FuelEconomyUnit? fuelEconomyUnit,
     bool? notificationEnabled,
@@ -96,6 +99,7 @@ class AppSettingsState {
         ? null
         : (selectedVehicleId ?? this.selectedVehicleId),
     themeMode: themeMode ?? this.themeMode,
+    appLanguage: appLanguage ?? this.appLanguage,
     distanceUnit: distanceUnit ?? this.distanceUnit,
     fuelEconomyUnit: fuelEconomyUnit ?? this.fuelEconomyUnit,
     notificationEnabled: notificationEnabled ?? this.notificationEnabled,
@@ -138,6 +142,11 @@ class SettingsRepository {
         ThemeMode.values,
         raw[SettingKeys.themeMode],
         ThemeMode.system,
+      ),
+      appLanguage: _enumByName(
+        AppLanguage.values,
+        raw[SettingKeys.appLanguage],
+        AppLanguage.system,
       ),
       distanceUnit: _enumByName(
         DistanceUnit.values,
@@ -182,6 +191,9 @@ class SettingsRepository {
 
   Future<void> setThemeMode(ThemeMode mode) =>
       _dao.write(SettingKeys.themeMode, mode.name);
+
+  Future<void> setAppLanguage(AppLanguage language) =>
+      _dao.write(SettingKeys.appLanguage, language.name);
 
   Future<void> setDistanceUnit(DistanceUnit unit) =>
       _dao.write(SettingKeys.distanceUnit, unit.name);

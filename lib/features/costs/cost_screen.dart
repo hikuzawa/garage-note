@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../core/date_utils.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
@@ -21,6 +22,7 @@ class CostScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final vehicle = ref.watch(currentVehicleProvider);
 
     return Scaffold(
@@ -34,7 +36,7 @@ class CostScreen extends ConsumerWidget {
               child: FilledButton.icon(
                 onPressed: () => context.push(Routes.expenseNew),
                 icon: const Icon(Icons.add_rounded, size: 17),
-                label: const Text('費用を記録'),
+                label: Text(l10n.t('費用を記録', 'Add Expense')),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, 36),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -51,9 +53,9 @@ class CostScreen extends ConsumerWidget {
         ],
       ),
       body: vehicle == null
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.account_balance_wallet_outlined,
-              title: '車両を登録すると集計できます',
+              title: l10n.t('車両を登録すると集計できます', 'Add a vehicle to track costs'),
             )
           : _Body(vehicle: vehicle),
     );
@@ -79,6 +81,8 @@ class _BodyState extends ConsumerState<_Body> {
   Widget build(BuildContext context) {
     final vehicle = widget.vehicle;
     final s = context.surfaces;
+    final l10n = context.l10n;
+    final distanceUnit = ref.watch(distanceUnitProvider);
 
     // 支出のどれかが変われば集計し直す。
     ref
@@ -86,16 +90,16 @@ class _BodyState extends ConsumerState<_Body> {
       ..watch(maintenanceRecordsProvider(vehicle.id))
       ..watch(expensesProvider(vehicle.id));
 
-    final (from, to, titleLabel, monthCount) = _resolveRange();
+    final (from, to, titleLabel, monthCount) = _resolveRange(l10n);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
       children: [
         AppSegmentedControl<_CostRangeMode>(
-          segments: const [
-            (_CostRangeMode.yearly, '年間'),
-            (_CostRangeMode.monthly, '月別'),
-            (_CostRangeMode.all, '全期間'),
+          segments: [
+            (_CostRangeMode.yearly, l10n.t('年間', 'Yearly')),
+            (_CostRangeMode.monthly, l10n.t('月別', 'Monthly')),
+            (_CostRangeMode.all, l10n.t('全期間', 'All Time')),
           ],
           selected: _mode,
           onSelected: (m) => setState(() {
@@ -128,10 +132,16 @@ class _BodyState extends ConsumerState<_Body> {
                         Expanded(
                           child: Text(
                             _last12Months
-                                ? '直近12ヶ月'
+                                ? l10n.t('直近12ヶ月', 'Last 12 Mo')
                                 : _mode == _CostRangeMode.yearly
-                                ? '$_selectedYear年'
-                                : Fmt.yearMonth(_selectedMonth),
+                                ? Fmt.yearLabel(
+                                    _selectedYear,
+                                    isEn: l10n.isEnglish,
+                                  )
+                                : Fmt.yearMonth(
+                                    _selectedMonth,
+                                    isEn: l10n.isEnglish,
+                                  ),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13.5,
@@ -161,7 +171,10 @@ class _BodyState extends ConsumerState<_Body> {
                 const SizedBox(width: 8),
                 ChoiceChip(
                   selected: _last12Months,
-                  label: const Text('直近12ヶ月', style: TextStyle(fontSize: 11.5)),
+                  label: Text(
+                    l10n.t('直近12ヶ月', 'Last 12 Mo'),
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
                   selectedColor: s.primarySoft,
                   side: BorderSide(
                     color: _last12Months ? s.primary : s.border,
@@ -186,12 +199,15 @@ class _BodyState extends ConsumerState<_Body> {
               );
             }
             if (summary.isEmpty) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 36),
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 36),
                 child: EmptyState(
                   icon: Icons.account_balance_wallet_outlined,
-                  title: 'この期間の支出はありません',
-                  message: '給油や整備を記録すると、ここに集計されます。',
+                  title: l10n.t('この期間の支出はありません', 'No expenses in this period'),
+                  message: l10n.t(
+                    '給油や整備を記録すると、ここに集計されます。',
+                    'Fuel, maintenance, and other expenses will appear here.',
+                  ),
                 ),
               );
             }
@@ -201,6 +217,7 @@ class _BodyState extends ConsumerState<_Body> {
                   titleLabel: titleLabel,
                   summary: summary,
                   monthCount: monthCount,
+                  distanceUnit: distanceUnit,
                 ),
                 const SizedBox(height: 14),
                 _BreakdownCard(titleLabel: titleLabel, summary: summary),
@@ -220,24 +237,34 @@ class _BodyState extends ConsumerState<_Body> {
     );
   }
 
-  (DateTime, DateTime, String, int) _resolveRange() {
+  (DateTime, DateTime, String, int) _resolveRange(AppL10n l10n) {
     final now = DateTime.now();
     if (_mode == _CostRangeMode.all) {
-      return (DateTime(1990), now, '全期間', 12);
+      return (DateTime(1990), now, l10n.t('全期間', 'All Time'), 12);
     }
     if (_mode == _CostRangeMode.monthly) {
       final start = startOfMonth(_selectedMonth);
       final end = DateTime(start.year, start.month + 1, 0);
-      return (start, end, Fmt.yearMonth(start), 1);
+      return (start, end, Fmt.yearMonth(start, isEn: l10n.isEnglish), 1);
     }
     if (_last12Months) {
-      return (addMonths(dateOnly(now), -12), now, '直近12ヶ月', 12);
+      return (
+        addMonths(dateOnly(now), -12),
+        now,
+        l10n.t('直近12ヶ月', 'Last 12 Mo'),
+        12,
+      );
     }
     final isCurrentYear = _selectedYear == now.year;
     final start = DateTime(_selectedYear);
     final end = isCurrentYear ? now : DateTime(_selectedYear, 12, 31);
     final months = isCurrentYear ? now.month : 12;
-    return (start, end, '$_selectedYear年', months);
+    return (
+      start,
+      end,
+      Fmt.yearLabel(_selectedYear, isEn: l10n.isEnglish),
+      months,
+    );
   }
 }
 
@@ -246,15 +273,19 @@ class _KpiCard extends StatelessWidget {
     required this.titleLabel,
     required this.summary,
     required this.monthCount,
+    required this.distanceUnit,
   });
 
   final String titleLabel;
   final CostSummary summary;
   final int monthCount;
+  final DistanceUnit distanceUnit;
 
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
+    final isEn = l10n.isEnglish;
     final monthlyAvg = monthCount > 0 ? (summary.total / monthCount).round() : 0;
 
     return Card(
@@ -268,7 +299,7 @@ class _KpiCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '$titleLabel 維持費合計',
+                    l10n.t('$titleLabel 維持費合計', '$titleLabel Total'),
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -277,7 +308,7 @@ class _KpiCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    Fmt.yen(summary.total),
+                    Fmt.yen(summary.total, isEn: isEn),
                     style: TextStyle(
                       fontSize: 25,
                       fontWeight: FontWeight.w700,
@@ -288,7 +319,10 @@ class _KpiCard extends StatelessWidget {
                   if (monthCount > 1) ...[
                     const SizedBox(height: 3),
                     Text(
-                      '月平均 ${Fmt.yen(monthlyAvg)}',
+                      l10n.t(
+                        '月平均 ${Fmt.yen(monthlyAvg)}',
+                        'Avg ${Fmt.yen(monthlyAvg, isEn: true)}/mo',
+                      ),
                       style: TextStyle(
                         fontSize: 11,
                         color: s.textSecondary,
@@ -311,7 +345,10 @@ class _KpiCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '1kmあたり走行コスト',
+                      l10n.t(
+                        '1${l10n.distanceUnitLabel(distanceUnit)}あたり走行コスト',
+                        'Cost per ${l10n.distanceUnitLabel(distanceUnit)}',
+                      ),
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
@@ -320,9 +357,11 @@ class _KpiCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      summary.costPerKm == null
-                          ? '—'
-                          : '¥${summary.costPerKm!.toStringAsFixed(1)} / km',
+                      Fmt.costPerDistance(
+                        summary.costPerKm,
+                        unit: distanceUnit,
+                        isEn: isEn,
+                      ),
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -332,8 +371,11 @@ class _KpiCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       summary.distanceKm == null
-                          ? '走行記録不足'
-                          : '走行 ${Fmt.distance(summary.distanceKm)}',
+                          ? l10n.t('走行記録不足', 'Not enough mileage')
+                          : l10n.t(
+                              '走行 ${Fmt.distance(summary.distanceKm, unit: distanceUnit)}',
+                              'Driven ${Fmt.distance(summary.distanceKm, unit: distanceUnit, isEn: true)}',
+                            ),
                       style: TextStyle(
                         fontSize: 10.5,
                         color: s.textSecondary,
@@ -383,6 +425,7 @@ class _BreakdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     final entries = summary.byCategory.entries.toList();
 
     return Card(
@@ -394,7 +437,7 @@ class _BreakdownCard extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  'カテゴリ別内訳',
+                  l10n.t('カテゴリ別内訳', 'Breakdown by Category'),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -403,7 +446,7 @@ class _BreakdownCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 Text(
-                  '${entries.length}項目',
+                  l10n.t('${entries.length}項目', '${entries.length} categories'),
                   style: TextStyle(
                     fontSize: 11.5,
                     color: s.textSecondary,
@@ -436,7 +479,7 @@ class _BreakdownCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '$titleLabel合計',
+                        l10n.t('$titleLabel合計', '$titleLabel'),
                         style: TextStyle(
                           fontSize: 10.5,
                           color: s.textSecondary,
@@ -444,7 +487,7 @@ class _BreakdownCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        Fmt.yen(summary.total),
+                        Fmt.yen(summary.total, isEn: l10n.isEnglish),
                         style: TextStyle(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w700,
@@ -460,7 +503,7 @@ class _BreakdownCard extends StatelessWidget {
             for (var i = 0; i < entries.length; i++) ...[
               if (i > 0) const SizedBox(height: 10),
               _CategoryRow(
-                label: entries[i].key.label,
+                label: l10n.costCategoryLabel(entries[i].key),
                 amount: entries[i].value,
                 ratio: summary.total > 0 ? entries[i].value / summary.total : 0,
                 color: _colorFor(entries[i].key, i),
@@ -510,7 +553,7 @@ class _CategoryRow extends StatelessWidget {
               ),
             ),
             Text(
-              Fmt.yen(amount),
+              Fmt.yen(amount, isEn: context.l10n.isEnglish),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -554,6 +597,7 @@ class _MonthlyChartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     final months = summary.byMonth.entries.toList();
     final maxValue = months
         .map((e) => e.value)
@@ -568,7 +612,7 @@ class _MonthlyChartCard extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  '月別の支出推移',
+                  l10n.t('月別の支出推移', 'Monthly Spending'),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -577,7 +621,7 @@ class _MonthlyChartCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 Text(
-                  '単位：円',
+                  l10n.t('単位：円', 'Currency: \$'),
                   style: TextStyle(fontSize: 11, color: s.textSecondary),
                 ),
               ],
@@ -603,9 +647,7 @@ class _MonthlyChartCard extends StatelessWidget {
                         showTitles: true,
                         reservedSize: 40,
                         getTitlesWidget: (value, meta) => Text(
-                          value >= 10000
-                              ? '${(value / 10000).toStringAsFixed(0)}万'
-                              : value.toStringAsFixed(0),
+                          Fmt.chartAmountAxis(value, isEn: l10n.isEnglish),
                           style: TextStyle(
                             fontSize: 10.5,
                             color: s.textSecondary,
@@ -674,11 +716,12 @@ class _ExpenseList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     final expenses = ref.watch(expensesProvider(vehicleId)).value ?? const [];
     if (expenses.isEmpty) return const SizedBox.shrink();
 
     return SectionCard(
-      title: 'その他の費用',
+      title: l10n.t('その他の費用', 'Other Expenses'),
       icon: Icons.receipt_outlined,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
       child: Column(
@@ -698,14 +741,14 @@ class _ExpenseList extends ConsumerWidget {
                 ),
               ),
               subtitle: Text(
-                '${Fmt.date(expenses[i].spentAt)} · ${expenses[i].category.label}',
+                '${Fmt.date(expenses[i].spentAt, isEn: l10n.isEnglish)} · ${l10n.expenseCategoryLabel(expenses[i].category)}',
                 style: TextStyle(
                   fontSize: 11.5,
                   color: s.textSecondary,
                 ).tabular,
               ),
               trailing: Text(
-                Fmt.yen(expenses[i].amount),
+                Fmt.yen(expenses[i].amount, isEn: l10n.isEnglish),
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
@@ -724,6 +767,7 @@ class _CompareSisterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -754,7 +798,10 @@ class _CompareSisterCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '他車種の維持費・WLTC燃費と比較',
+                      l10n.t(
+                        '他車種の維持費・WLTC燃費と比較',
+                        'Compare Ownership Costs & WLTC Economy',
+                      ),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -762,7 +809,10 @@ class _CompareSisterCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'クルマ点検カルテ（Web）で50型式を比較 ↗',
+                      l10n.t(
+                        'クルマ点検カルテ（Web）で50型式を比較 ↗',
+                        'Compare 50 JDM models on Kuruma Karte (Web) ↗',
+                      ),
                       style: TextStyle(fontSize: 11, color: s.textSecondary),
                     ),
                   ],

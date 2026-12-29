@@ -16,7 +16,7 @@ class BackupService {
   final AppDatabase _db;
 
   static const formatVersion = 1;
-  static const appVersion = '1.1.0';
+  static const appVersion = '1.2.0';
 
   Future<String> exportJson() async {
     final tables = <String, List<Map<String, Object?>>>{};
@@ -37,24 +37,31 @@ class BackupService {
   Future<ImportResult> importJson(
     String json, {
     required ImportMode mode,
+    bool isEn = false,
   }) async {
     final Map<String, Object?> decoded;
     try {
       decoded = jsonDecode(json) as Map<String, Object?>;
     } on Object {
-      return const ImportResult.failure('ファイルの形式が読み取れませんでした');
+      return ImportResult.failure(
+        isEn ? 'Could not read the backup format.' : 'ファイルの形式が読み取れませんでした',
+      );
     }
 
     final version = decoded['format_version'];
     if (version is! int || version > formatVersion) {
-      return const ImportResult.failure(
-        'このファイルは新しいバージョンで作成されています。アプリを更新してください',
+      return ImportResult.failure(
+        isEn
+            ? 'This backup was created with a newer version. Please update the app.'
+            : 'このファイルは新しいバージョンで作成されています。アプリを更新してください',
       );
     }
 
     final tables = decoded['tables'];
     if (tables is! Map) {
-      return const ImportResult.failure('データが含まれていません');
+      return ImportResult.failure(
+        isEn ? 'No data found in backup.' : 'データが含まれていません',
+      );
     }
 
     var imported = 0;

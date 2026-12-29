@@ -6,14 +6,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../shared/widgets.dart';
 
 /// 「この消耗品にはこれを使う」の登録。
-///
-/// 「普段はこれ、冬場はこれ」のように複数登録でき、
-/// 第一候補にした1つが消耗品一覧に表示される。
 class PartPresetsScreen extends ConsumerWidget {
   const PartPresetsScreen({
     required this.vehicleId,
@@ -24,68 +22,72 @@ class PartPresetsScreen extends ConsumerWidget {
 
   final String vehicleId;
   final String maintenanceItemId;
-
-  /// 消耗品の表示名。
   final String title;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(
-      title: const Text('使う部品・購入先'),
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(24),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              title,
-              style: context.texts.bodySmall?.copyWith(
-                color: context.colors.onSurfaceVariant,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.t('使う部品・購入先', 'Saved Parts & Links')),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(24),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                title,
+                style: context.texts.bodySmall?.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
               ),
             ),
           ),
         ),
       ),
-    ),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: () => _edit(context, ref, null),
-      icon: const Icon(Icons.add),
-      label: const Text('部品を登録'),
-    ),
-    body: AsyncBuilder(
-      value: ref.watch(partPresetsProvider(maintenanceItemId)),
-      builder: (presets) {
-        if (presets.isEmpty) {
-          return EmptyState(
-            icon: Icons.bookmark_border,
-            title: 'まだ登録がありません',
-            message:
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _edit(context, ref, null),
+        icon: const Icon(Icons.add),
+        label: Text(l10n.t('部品を登録', 'Add Part')),
+      ),
+      body: AsyncBuilder(
+        value: ref.watch(partPresetsProvider(maintenanceItemId)),
+        builder: (presets) {
+          if (presets.isEmpty) {
+            return EmptyState(
+              icon: Icons.bookmark_border,
+              title: l10n.t('まだ登録がありません', 'No saved parts yet'),
+              message: l10n.t(
                 'いつも使っている部品や購入先を登録しておくと、\n'
                 '交換時期が来たときにすぐ買いに行けます。\n'
                 '「冬場はこれ」のような使い分けも残せます。',
-            action: FilledButton.icon(
-              onPressed: () => _edit(context, ref, null),
-              icon: const Icon(Icons.add),
-              label: const Text('部品を登録する'),
-            ),
-          );
-        }
-
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-          children: [
-            for (final preset in presets)
-              _PresetCard(
-                preset: preset,
-                maintenanceItemId: maintenanceItemId,
-                onEdit: () => _edit(context, ref, preset),
+                'Save your preferred parts, part numbers, and store links\n'
+                'so reordering is effortless when service is due.',
               ),
-          ],
-        );
-      },
-    ),
-  );
+              action: FilledButton.icon(
+                onPressed: () => _edit(context, ref, null),
+                icon: const Icon(Icons.add),
+                label: Text(l10n.t('部品を登録する', 'Add Part')),
+              ),
+            );
+          }
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+            children: [
+              for (final preset in presets)
+                _PresetCard(
+                  preset: preset,
+                  maintenanceItemId: maintenanceItemId,
+                  onEdit: () => _edit(context, ref, preset),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 
   Future<void> _edit(
     BuildContext context,
@@ -138,11 +140,12 @@ class _PresetCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final subtitle = [
       preset.shopName,
       preset.partNumber,
-      if (preset.price != null) Fmt.yen(preset.price),
-    ].whereType<String>().where((s) => s.isNotEmpty).join(' ・ ');
+      if (preset.price != null) Fmt.yen(preset.price, isEn: l10n.isEnglish),
+    ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -210,9 +213,9 @@ class _PresetCard extends ConsumerWidget {
                           maintenanceItemId: maintenanceItemId,
                         ),
                     icon: const Icon(Icons.star_border, size: 18),
-                    label: const Text('第一候補にする'),
+                    label: Text(l10n.t('第一候補にする', 'Set Primary')),
                   ),
-                TextButton(onPressed: onEdit, child: const Text('編集')),
+                TextButton(onPressed: onEdit, child: Text(l10n.edit)),
                 if (preset.url != null && preset.url!.isNotEmpty)
                   _OpenLinkButton(url: preset.url!),
               ],
@@ -224,10 +227,6 @@ class _PresetCard extends ConsumerWidget {
   }
 }
 
-/// 保存したリンクを外部ブラウザで開く。
-///
-/// ユーザーが登録した URL は **一切加工せず、そのまま開く**。
-/// アフィリエイトタグの付与は行わない（`docs/06-アフィリエイト設計.md` §8）。
 class _OpenLinkButton extends StatelessWidget {
   const _OpenLinkButton({required this.url});
 
@@ -240,12 +239,12 @@ class _OpenLinkButton extends StatelessWidget {
       if (target == null) return;
       await launchUrl(target, mode: LaunchMode.externalApplication);
     },
-    child: const Row(
+    child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('開く'),
-        SizedBox(width: 4),
-        Icon(Icons.open_in_new, size: 15),
+        Text(context.l10n.open),
+        const SizedBox(width: 4),
+        const Icon(Icons.open_in_new, size: 15),
       ],
     ),
   );
@@ -306,125 +305,139 @@ class _PresetSheetState extends State<_PresetSheet> {
       c.text.trim().isEmpty ? null : c.text.trim();
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(
-      left: 20,
-      right: 20,
-      top: 20,
-      bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
-    ),
-    child: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            widget.preset == null ? '部品を登録' : '部品を編集',
-            style: context.texts.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              widget.preset == null
+                  ? l10n.t('部品を登録', 'Add Part')
+                  : l10n.t('部品を編集', 'Edit Part'),
+              style: context.texts.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-          TextField(
-            controller: _title,
-            autofocus: widget.preset == null,
-            decoration: const InputDecoration(
-              labelText: '部品名 *',
-              hintText: 'モービル1 0W-20',
+            const SizedBox(height: 20),
+            TextField(
+              controller: _title,
+              autofocus: widget.preset == null,
+              decoration: InputDecoration(
+                labelText: l10n.t('部品名 *', 'Part Name *'),
+                hintText: l10n.t('モービル1 0W-20', 'Mobil 1 0W-20'),
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _note,
-            decoration: const InputDecoration(
-              labelText: 'メモ',
-              hintText: '冬場はこれを使う / オイル交換2回に1回はエレメントも',
-            ),
-            maxLines: 3,
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _url,
-            decoration: const InputDecoration(
-              labelText: '購入先のURL',
-              hintText: 'https://...',
-              helperText: '商品ページのリンクを貼っておけます',
-            ),
-            keyboardType: TextInputType.url,
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _shop,
-                  decoration: const InputDecoration(
-                    labelText: '購入先',
-                    hintText: 'オートバックス',
-                  ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _note,
+              decoration: InputDecoration(
+                labelText: l10n.notes,
+                hintText: l10n.t(
+                  '冬場はこれを使う / オイル交換2回に1回はエレメントも',
+                  'e.g. Winter grade / replace filter every 2nd change',
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextField(
-                  controller: _price,
-                  decoration: const InputDecoration(
-                    labelText: '価格',
-                    prefixText: '¥',
-                  ),
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              maxLines: 3,
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _url,
+              decoration: InputDecoration(
+                labelText: l10n.t('購入先のURL', 'Store Link URL'),
+                hintText: 'https://...',
+                helperText: l10n.t(
+                  '商品ページのリンクを貼っておけます',
+                  'Paste a direct product page link',
                 ),
+              ),
+              keyboardType: TextInputType.url,
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _shop,
+                    decoration: InputDecoration(
+                      labelText: l10n.t('購入先', 'Store / Shop'),
+                      hintText: l10n.t('オートバックス', 'AutoZone / Amazon'),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    controller: _price,
+                    decoration: InputDecoration(
+                      labelText: l10n.t('価格', 'Price'),
+                      prefixText: l10n.currencySymbol,
+                    ),
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _partNumber,
+              decoration: InputDecoration(
+                labelText: l10n.t('品番・型番', 'Part Number'),
+                hintText: 'V9111-0105',
+              ),
+            ),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: () {
+                if (_title.text.trim().isEmpty) return;
+                Navigator.pop(
+                  context,
+                  _PresetInput(
+                    title: _title.text.trim(),
+                    url: _text(_url),
+                    shopName: _text(_shop),
+                    partNumber: _text(_partNumber),
+                    price: int.tryParse(_price.text.trim()),
+                    note: _text(_note),
+                  ),
+                );
+              },
+              child: Text(l10n.save),
+            ),
+            if (widget.preset != null) ...[
+              const SizedBox(height: 8),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: context.colors.error,
+                ),
+                onPressed: () async {
+                  final ok = await confirmDelete(
+                    context,
+                    title: l10n.t('この部品の登録を削除しますか？', 'Delete this saved part?'),
+                    message: l10n.t(
+                      '整備の記録は消えません。',
+                      'Your maintenance history will not be affected.',
+                    ),
+                  );
+                  if (ok && context.mounted) {
+                    Navigator.pop(context, const _PresetInput.delete());
+                  }
+                },
+                child: Text(l10n.delete),
               ),
             ],
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _partNumber,
-            decoration: const InputDecoration(
-              labelText: '品番・型番',
-              hintText: 'V9111-0105',
-            ),
-          ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: () {
-              if (_title.text.trim().isEmpty) return;
-              Navigator.pop(
-                context,
-                _PresetInput(
-                  title: _title.text.trim(),
-                  url: _text(_url),
-                  shopName: _text(_shop),
-                  partNumber: _text(_partNumber),
-                  price: int.tryParse(_price.text.trim()),
-                  note: _text(_note),
-                ),
-              );
-            },
-            child: const Text('保存'),
-          ),
-          if (widget.preset != null) ...[
-            const SizedBox(height: 8),
-            TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: context.colors.error,
-              ),
-              onPressed: () async {
-                final ok = await confirmDelete(
-                  context,
-                  title: 'この部品の登録を削除しますか？',
-                  message: '整備の記録は消えません。',
-                );
-                if (ok && context.mounted) {
-                  Navigator.pop(context, const _PresetInput.delete());
-                }
-              },
-              child: const Text('削除'),
-            ),
           ],
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

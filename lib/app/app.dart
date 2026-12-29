@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/app_l10n.dart';
 import '../features/obd/obd_controller.dart';
 import 'providers.dart';
 import 'router.dart';
@@ -40,6 +40,10 @@ class _GarageNoteAppState extends ConsumerState<GarageNoteApp> {
   @override
   Widget build(BuildContext context) {
     final themeMode = ref.watch(settingsProvider.select((s) => s.themeMode));
+    final appLanguage = ref.watch(
+      settingsProvider.select((s) => s.appLanguage),
+    );
+    final code = appLanguage.languageCode;
 
     return MaterialApp.router(
       title: 'GarageNote',
@@ -48,13 +52,9 @@ class _GarageNoteAppState extends ConsumerState<GarageNoteApp> {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
-      locale: const Locale('ja'),
-      supportedLocales: const [Locale('ja'), Locale('en')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      locale: code == null ? null : Locale(code),
+      supportedLocales: AppL10n.supportedLocales,
+      localizationsDelegates: AppL10n.localizationsDelegates,
     );
   }
 }

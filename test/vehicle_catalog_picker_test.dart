@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:garage_note/app/providers.dart';
+import 'package:garage_note/core/app_l10n.dart';
 import 'package:garage_note/data/database/database.dart';
 import 'package:garage_note/data/repositories/settings_repository.dart';
 import 'package:garage_note/domain/models/vehicle_catalog.dart';
@@ -38,6 +39,9 @@ void main() {
           vehicleCatalogProvider.overrideWith((ref) => catalog),
         ],
         child: MaterialApp(
+          locale: const Locale('ja'),
+          supportedLocales: AppL10n.supportedLocales,
+          localizationsDelegates: AppL10n.localizationsDelegates,
           home: _PickerHost(kind: kind),
         ),
       ),

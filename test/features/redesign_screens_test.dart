@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:garage_note/app/providers.dart';
 import 'package:garage_note/app/theme.dart';
+import 'package:garage_note/core/app_l10n.dart';
 import 'package:garage_note/data/database/database.dart';
 import 'package:garage_note/data/repositories/settings_repository.dart';
 import 'package:garage_note/data/repositories/vehicle_repository.dart';
@@ -50,12 +50,8 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light(),
           locale: const Locale('ja'),
-          supportedLocales: const [Locale('ja')],
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
+          supportedLocales: AppL10n.supportedLocales,
+          localizationsDelegates: AppL10n.localizationsDelegates,
           home: screen,
         ),
       ),

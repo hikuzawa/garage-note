@@ -6,8 +6,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../data/database/database.dart';
-import '../../domain/models/maintenance_catalog.dart';
 import '../../services/affiliate/amazon_search_link_resolver.dart';
 import '../../services/affiliate/parts_link_resolver.dart';
 
@@ -16,10 +16,6 @@ final partsLinkResolverProvider = Provider<PartsLinkResolver>(
 );
 
 /// 「パーツを探す」ボタン。
-///
-/// アプリ外へ出ることを明示（↗）し、アフィリエイトのときは PR バッジを出す。
-/// 誤タップで気づかないうちに外部サイトへ飛ばすことがないよう、
-/// 初回は確認ダイアログを挟む。
 class PartsLinkButton extends ConsumerWidget {
   const PartsLinkButton({
     required this.vehicle,
@@ -36,6 +32,7 @@ class PartsLinkButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final resolver = ref.watch(partsLinkResolverProvider);
 
     return OutlinedButton(
@@ -43,7 +40,11 @@ class PartsLinkButton extends ConsumerWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(dense ? 'パーツを探す' : resolver.providerLabel),
+          Text(
+            dense
+                ? l10n.t('パーツを探す', 'Find Parts')
+                : l10n.amazonProviderLabel,
+          ),
           const SizedBox(width: 4),
           const Icon(Icons.open_in_new, size: 15),
           if (resolver.isAffiliate) ...[
@@ -67,13 +68,13 @@ class PartsLinkButton extends ConsumerWidget {
     WidgetRef ref,
     PartsLinkResolver resolver,
   ) async {
+    final l10n = context.l10n;
     final spec = await ref
         .read(vehicleRepositoryProvider)
         .getPartSpec(vehicle.id);
     if (!context.mounted) return;
 
-    // 精度に効くスペックが未登録なら、先に登録を勧める。ただし強制はしない。
-    final hint = MaintenanceCatalog.requiredSpecHint(category);
+    final hint = l10n.requiredSpecHint(category);
     if (hint != null && !_hasSpecFor(spec)) {
       final action = await _promptForSpec(context, hint);
       if (action == _SpecPromptAction.cancel) return;
@@ -98,6 +99,7 @@ class PartsLinkButton extends ConsumerWidget {
       spec: spec,
       category: category,
       customName: customName,
+      isEnglish: l10n.isEnglish,
     );
     if (url == null) return;
 
@@ -105,11 +107,9 @@ class PartsLinkButton extends ConsumerWidget {
         .read(settingsRepositoryProvider)
         .incrementPartsLinkTap(category);
 
-    // アプリ内 WebView ではなく外部ブラウザで開く。
     await launchUrl(url, mode: LaunchMode.externalApplication);
   }
 
-  /// このカテゴリに必要なスペックが登録されているか。
   bool _hasSpecFor(VehiclePartSpec? spec) {
     if (spec == null) return false;
     return switch (category) {
@@ -127,24 +127,28 @@ class PartsLinkButton extends ConsumerWidget {
     BuildContext context,
     String hint,
   ) async {
+    final l10n = context.l10n;
     final result = await showDialog<_SpecPromptAction>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('もっと正確に探せます'),
+        title: Text(l10n.t('もっと正確に探せます', 'Get Better Part Matches')),
         content: Text(
-          'この車の「$hint」を登録しておくと、'
-          '合うパーツを絞り込んで探せるようになります。',
+          l10n.t(
+            'この車の「$hint」を登録しておくと、'
+            '合うパーツを絞り込んで探せるようになります。',
+            'Adding your vehicle\'s $hint helps narrow down compatible parts.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () =>
                 Navigator.pop(context, _SpecPromptAction.proceed),
-            child: const Text('このまま探す'),
+            child: Text(l10n.t('このまま探す', 'Search Anyway')),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.pop(context, _SpecPromptAction.register),
-            child: const Text('登録する'),
+            child: Text(l10n.t('登録する', 'Add Spec')),
           ),
         ],
       ),
@@ -156,38 +160,43 @@ class PartsLinkButton extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
   ) async {
+    final l10n = context.l10n;
     var suppress = false;
 
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: const Text('Amazonを開きます'),
+          title: Text(l10n.t('Amazonを開きます', 'Open Amazon')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'ブラウザでAmazonの検索結果を開きます。\n'
-                'このリンクからの購入は、アプリの運営費に充てられます。',
+              Text(
+                l10n.t(
+                  'ブラウザでAmazonの検索結果を開きます。\n'
+                  'このリンクからの購入は、アプリの運営費に充てられます。',
+                  'This opens Amazon search results in your browser.\n'
+                  'Qualifying purchases help support GarageNote.',
+                ),
               ),
               const SizedBox(height: 12),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: suppress,
                 onChanged: (v) => setState(() => suppress = v ?? false),
-                title: const Text('次回から表示しない'),
+                title: Text(l10n.t('次回から表示しない', 'Don\'t show again')),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('キャンセル'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('開く'),
+              child: Text(l10n.open),
             ),
           ],
         ),
@@ -216,7 +225,7 @@ class AffiliateDisclosure extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Text(
-        'Amazonのアソシエイトとして、GarageNoteは適格販売により収入を得ています。',
+        context.l10n.affiliateDisclosure,
         style: context.texts.bodySmall?.copyWith(
           color: context.colors.onSurfaceVariant,
         ),

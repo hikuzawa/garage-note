@@ -189,11 +189,13 @@ class MaintenanceRepository {
     String? shopName,
     bool isDiy = false,
     String? note,
+    String? titleOverride,
   }) async {
     final item = await _db.maintenanceDao.getItem(itemId);
-    final title = item == null
-        ? '交換'
-        : '${item.category == MaintenanceCategory.custom ? (item.customName ?? 'その他') : MaintenanceCatalog.label(item.category)} 交換';
+    final title = titleOverride ??
+        (item == null
+            ? '交換'
+            : '${item.category == MaintenanceCategory.custom ? (item.customName ?? 'その他') : MaintenanceCatalog.label(item.category)} 交換');
 
     final recordId = appUuid.v4();
 

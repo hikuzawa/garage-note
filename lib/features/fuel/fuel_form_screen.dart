@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../../data/repositories/fuel_repository.dart';
@@ -161,7 +162,7 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
     _refresh();
   }
 
-  List<FuelInputWarning> get _warnings {
+  List<FuelInputWarning> _warnings(bool isEn) {
     final odo = double.tryParse(_odometer.text.trim());
     final volume = double.tryParse(_volume.text.trim());
     if (odo == null || volume == null || volume <= 0) return const [];
@@ -173,6 +174,7 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
       previousOdometerKm: _missedPrevious ? null : _previous?.odometerKm,
       tankCapacityL: _vehicle?.tankCapacityL,
       economyUnit: _vehicle?.fuelType.economyUnit ?? 'km/L',
+      isEn: isEn,
     );
   }
 
@@ -223,10 +225,14 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
   }
 
   Future<void> _delete() async {
+    final l10n = context.l10n;
     final ok = await confirmDelete(
       context,
-      title: 'この記録を削除しますか？',
-      message: '削除すると燃費の計算からも除かれます。',
+      title: l10n.t('この記録を削除しますか？', 'Delete this record?'),
+      message: l10n.t(
+        '削除すると燃費の計算からも除かれます。',
+        'It will also be excluded from fuel economy calculations.',
+      ),
     );
     if (!ok) return;
     await ref.read(fuelRepositoryProvider).delete(widget.recordId!);
@@ -239,26 +245,29 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
+    final l10n = context.l10n;
     final fuelType = _vehicle?.fuelType ?? FuelType.regular;
     final unit = fuelType.unit;
-    final warnings = _warnings;
+    final warnings = _warnings(l10n.isEnglish);
     final preview = _previewEconomy;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.isNew ? '${fuelType.refuelLabel}を記録' : '記録を編集',
+          widget.isNew
+              ? l10n.recordRefuelLabel(fuelType)
+              : l10n.t('記録を編集', 'Edit Record'),
         ),
         actions: [
           if (!widget.isNew)
             IconButton(
-              tooltip: '削除',
+              tooltip: l10n.delete,
               icon: const Icon(Icons.delete_outline),
               onPressed: _delete,
             ),
           TextButton(
             onPressed: _saving ? null : _save,
-            child: const Text('保存'),
+            child: Text(l10n.save),
           ),
           const SizedBox(width: 8),
         ],
@@ -269,35 +278,37 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             SectionCard(
-              title: '入力',
+              title: l10n.t('入力', 'Details'),
               icon: Icons.local_gas_station,
               child: Column(
                 children: [
-                  _dateTimeField(),
+                  _dateTimeField(l10n),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _odometer,
                     autofocus: widget.isNew,
                     decoration: InputDecoration(
-                      labelText: '走行距離 *',
+                      labelText: l10n.t('走行距離 *', 'Odometer *'),
                       suffixText: 'km',
                       helperText: _previous == null
                           ? null
-                          : '前回：${Fmt.distance(_previous!.odometerKm)}',
+                          : l10n.t(
+                              '前回：${Fmt.distance(_previous!.odometerKm)}',
+                              'Previous: ${Fmt.distance(_previous!.odometerKm, isEn: true)}',
+                            ),
                     ),
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     validator: (v) =>
                         (v == null || double.tryParse(v.trim()) == null)
-                        ? '走行距離を入力してください'
+                        ? l10n.t('走行距離を入力してください', 'Please enter odometer reading')
                         : null,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _volume,
                     decoration: InputDecoration(
-                      labelText:
-                          '${fuelType == FuelType.ev ? "充電量" : "給油量"} *',
+                      labelText: '${l10n.fuelVolumeLabel(fuelType)} *',
                       suffixText: unit,
                     ),
                     keyboardType: const TextInputType.numberWithOptions(
@@ -305,8 +316,15 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
                     ),
                     validator: (v) {
                       final parsed = double.tryParse(v?.trim() ?? '');
-                      if (parsed == null) return '数値を入力してください';
-                      return parsed <= 0 ? '0より大きい値を入力してください' : null;
+                      if (parsed == null) {
+                        return l10n.t('数値を入力してください', 'Please enter a number');
+                      }
+                      return parsed <= 0
+                          ? l10n.t(
+                              '0より大きい値を入力してください',
+                              'Must be greater than 0',
+                            )
+                          : null;
                     },
                   ),
                   const SizedBox(height: 16),
@@ -315,9 +333,9 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
                       Expanded(
                         child: TextFormField(
                           controller: _totalCost,
-                          decoration: const InputDecoration(
-                            labelText: '金額',
-                            prefixText: '¥',
+                          decoration: InputDecoration(
+                            labelText: l10n.t('金額', 'Total Cost'),
+                            prefixText: l10n.currencySymbol,
                           ),
                           keyboardType: TextInputType.number,
                           inputFormatters: [
@@ -330,14 +348,13 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
                         child: TextFormField(
                           controller: _unitPrice,
                           decoration: InputDecoration(
-                            labelText: '単価',
-                            prefixText: '¥',
+                            labelText: l10n.t('単価', 'Unit Price'),
+                            prefixText: l10n.currencySymbol,
                             suffixText: '/$unit',
                           ),
-                          keyboardType:
-                              const TextInputType.numberWithOptions(
-                                decimal: true,
-                              ),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                         ),
                       ),
                     ],
@@ -346,7 +363,10 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      'どちらか入力すると、もう一方を自動計算します',
+                      l10n.t(
+                        'どちらか入力すると、もう一方を自動計算します',
+                        'Enter either value to calculate the other automatically',
+                      ),
                       style: context.texts.bodySmall?.copyWith(
                         color: context.colors.onSurfaceVariant,
                       ),
@@ -370,8 +390,10 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'この区間の燃費：'
-                          '${Fmt.fuelEconomy(preview, isEv: fuelType == FuelType.ev)}',
+                          l10n.t(
+                            'この区間の燃費：${Fmt.fuelEconomy(preview, isEv: fuelType == FuelType.ev)}',
+                            'Trip economy: ${Fmt.fuelEconomy(preview, isEv: fuelType == FuelType.ev)}',
+                          ),
                           style: context.texts.titleMedium?.copyWith(
                             color: context.colors.onPrimaryContainer,
                             fontWeight: FontWeight.w700,
@@ -410,7 +432,7 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
                         ),
                       const SizedBox(height: 4),
                       Text(
-                        'このまま保存もできます。',
+                        l10n.t('このまま保存もできます。', 'You can still save as-is.'),
                         style: context.texts.bodySmall?.copyWith(
                           color: context.colors.onSurfaceVariant,
                         ),
@@ -422,7 +444,7 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
             ],
             const SizedBox(height: 16),
             SectionCard(
-              title: '詳細',
+              title: l10n.t('詳細', 'Options'),
               icon: Icons.tune,
               child: Column(
                 children: [
@@ -430,25 +452,37 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
                     contentPadding: EdgeInsets.zero,
                     value: _isFullTank,
                     onChanged: (v) => setState(() => _isFullTank = v),
-                    title: const Text('満タンにした'),
-                    subtitle: const Text('燃費の計算はこれを基準にします'),
+                    title: Text(l10n.t('満タンにした', 'Full Tank')),
+                    subtitle: Text(
+                      l10n.t(
+                        '燃費の計算はこれを基準にします',
+                        'Used as baseline for fuel economy calculations',
+                      ),
+                    ),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: _missedPrevious,
                     onChanged: (v) => setState(() => _missedPrevious = v),
-                    title: const Text('前回の記録を忘れた'),
-                    subtitle: const Text('この区間を燃費の計算から外します'),
+                    title: Text(l10n.t('前回の記録を忘れた', 'Missed Previous Fill-Up')),
+                    subtitle: Text(
+                      l10n.t(
+                        'この区間を燃費の計算から外します',
+                        'Excludes this segment from fuel economy averages',
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   TextFormField(
                     controller: _station,
-                    decoration: const InputDecoration(labelText: 'スタンド名'),
+                    decoration: InputDecoration(
+                      labelText: l10n.t('スタンド名', 'Station Name'),
+                    ),
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _note,
-                    decoration: const InputDecoration(labelText: 'メモ'),
+                    decoration: InputDecoration(labelText: l10n.notes),
                     maxLines: 2,
                   ),
                 ],
@@ -460,7 +494,7 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
     );
   }
 
-  Widget _dateTimeField() => InkWell(
+  Widget _dateTimeField(AppL10n l10n) => InkWell(
     onTap: () async {
       final date = await showDatePicker(
         context: context,
@@ -484,11 +518,11 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
       });
     },
     child: InputDecorator(
-      decoration: const InputDecoration(
-        labelText: '日時',
-        suffixIcon: Icon(Icons.calendar_today, size: 18),
+      decoration: InputDecoration(
+        labelText: l10n.t('日時', 'Date & Time'),
+        suffixIcon: const Icon(Icons.calendar_today, size: 18),
       ),
-      child: Text(Fmt.dateTime(_filledAt)),
+      child: Text(Fmt.dateTime(_filledAt, isEn: l10n.isEnglish)),
     ),
   );
 }

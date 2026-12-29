@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../../data/repositories/legal_event_repository.dart';
@@ -28,6 +29,7 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final vehicle = ref.watch(currentVehicleProvider);
 
     return Scaffold(
@@ -37,7 +39,7 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen> {
         actions: [
           if (vehicle != null) ...[
             IconButton(
-              tooltip: '消耗品の設定',
+              tooltip: l10n.t('消耗品の設定', 'Service Items'),
               icon: const Icon(Icons.tune_rounded, size: 22),
               onPressed: () => context.push(Routes.maintenanceItems),
             ),
@@ -46,7 +48,7 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen> {
               child: FilledButton.icon(
                 onPressed: () => context.push(Routes.maintenanceRecordNew),
                 icon: const Icon(Icons.add_rounded, size: 17),
-                label: const Text('整備を記録'),
+                label: Text(l10n.t('整備を記録', 'Log Service')),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, 36),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -64,18 +66,21 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen> {
         ],
       ),
       body: vehicle == null
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.build_outlined,
-              title: '車両を登録すると管理できます',
+              title: l10n.t('車両を登録すると管理できます', 'Add a vehicle to track service'),
             )
           : Column(
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                   child: AppSegmentedControl<_MaintenanceTab>(
-                    segments: const [
-                      (_MaintenanceTab.itemsAndLegal, '消耗品・法定'),
-                      (_MaintenanceTab.records, '整備履歴'),
+                    segments: [
+                      (
+                        _MaintenanceTab.itemsAndLegal,
+                        l10n.t('消耗品・法定', 'Items & Deadlines'),
+                      ),
+                      (_MaintenanceTab.records, l10n.t('整備履歴', 'History')),
                     ],
                     selected: _tab,
                     onSelected: (v) => setState(() => _tab = v),
@@ -100,6 +105,8 @@ class _ItemsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.surfaces;
+    final l10n = context.l10n;
+    final unit = ref.watch(distanceUnitProvider);
     final pace = ref.watch(vehiclePaceProvider(vehicle.id)).value;
     final events = ref.watch(legalEventsProvider(vehicle.id)).value ?? const [];
 
@@ -109,11 +116,11 @@ class _ItemsTab extends ConsumerWidget {
         if (views.isEmpty && events.isEmpty) {
           return EmptyState(
             icon: Icons.build_outlined,
-            title: '管理する消耗品がありません',
+            title: l10n.t('管理する消耗品がありません', 'No tracked maintenance items'),
             action: FilledButton.icon(
               onPressed: () => context.push(Routes.maintenanceItems),
               icon: const Icon(Icons.tune),
-              label: const Text('消耗品を設定する'),
+              label: Text(l10n.t('消耗品を設定する', 'Configure Items')),
             ),
           );
         }
@@ -125,7 +132,7 @@ class _ItemsTab extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '消耗品交換予測（走行ペース連動）',
+                    l10n.t('消耗品交換予測（走行ペース連動）', 'Replacement Forecast'),
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
@@ -135,7 +142,10 @@ class _ItemsTab extends ConsumerWidget {
                 ),
                 if (pace != null)
                   Text(
-                    '月間 ${pace.kmPerMonth.round()} km 算出',
+                    l10n.t(
+                      '月間 ${(pace.kmPerMonth * unit.fromKm).round()} ${l10n.distanceUnitLabel(unit)} 算出',
+                      '~${(pace.kmPerMonth * unit.fromKm).round()} ${l10n.distanceUnitLabel(unit)}/mo',
+                    ),
                     style: TextStyle(
                       fontSize: 11,
                       color: s.textSecondary,
@@ -151,7 +161,10 @@ class _ItemsTab extends ConsumerWidget {
             ],
             const SizedBox(height: 12),
             Text(
-              '交換間隔は一般的な目安です。メーカーの整備手帳に記載がある場合はそちらを優先してください。',
+              l10n.t(
+                '交換間隔は一般的な目安です。メーカーの整備手帳に記載がある場合はそちらを優先してください。',
+                'Intervals are general guidelines. Always follow your manufacturer\'s maintenance schedule.',
+              ),
               style: TextStyle(fontSize: 11.5, color: s.textSecondary),
             ),
             const AffiliateDisclosure(),
@@ -171,8 +184,11 @@ class _ItemCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.surfaces;
+    final l10n = context.l10n;
+    final unit = ref.watch(distanceUnitProvider);
     final forecast = view.forecast;
     final item = view.item;
+    final displayName = l10n.maintenanceItemName(item);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -185,7 +201,7 @@ class _ItemCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    view.displayName,
+                    displayName,
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -198,7 +214,7 @@ class _ItemCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 10),
-            _buildProgressSection(context, forecast),
+            _buildProgressSection(context, forecast, unit),
             _PreferredPartLine(item: item),
             const SizedBox(height: 10),
             Wrap(
@@ -213,7 +229,7 @@ class _ItemCard extends ConsumerWidget {
                       builder: (_) => PartPresetsScreen(
                         vehicleId: vehicle.id,
                         maintenanceItemId: item.id,
-                        title: view.displayName,
+                        title: displayName,
                       ),
                     ),
                   ),
@@ -226,7 +242,7 @@ class _ItemCard extends ConsumerWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  child: const Text('型番を見る'),
+                  child: Text(l10n.t('型番を見る', 'Parts')),
                 ),
                 if (forecast.shouldSuggestParts)
                   PartsLinkButton(
@@ -236,7 +252,7 @@ class _ItemCard extends ConsumerWidget {
                     dense: true,
                   ),
                 FilledButton(
-                  onPressed: () => _markReplaced(context, ref),
+                  onPressed: () => _markReplaced(context, ref, displayName),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(0, 36),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -245,7 +261,7 @@ class _ItemCard extends ConsumerWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  child: const Text('交換した'),
+                  child: Text(l10n.t('交換した', 'Replaced')),
                 ),
               ],
             ),
@@ -258,17 +274,23 @@ class _ItemCard extends ConsumerWidget {
   Widget _buildProgressSection(
     BuildContext context,
     MaintenanceForecast forecast,
+    DistanceUnit unit,
   ) {
     final s = context.surfaces;
+    final l10n = context.l10n;
+    final isEn = l10n.isEnglish;
     if (view.status == MaintenanceStatus.unknown) {
       return Text(
-        '前回の交換を登録すると、次回の時期がわかります',
+        l10n.t(
+          '前回の交換を登録すると、次回の時期がわかります',
+          'Log the last replacement to predict the next due date.',
+        ),
         style: TextStyle(fontSize: 12.5, color: s.textSecondary),
       );
     }
     if (view.status == MaintenanceStatus.noSchedule) {
       return Text(
-        '交換間隔が未設定です（記録のみ）',
+        l10n.t('交換間隔が未設定です（記録のみ）', 'No interval set (log only)'),
         style: TextStyle(fontSize: 12.5, color: s.textSecondary),
       );
     }
@@ -282,11 +304,12 @@ class _ItemCard extends ConsumerWidget {
       );
       final intervalStr = forecast.intervalKm == null
           ? ''
-          : ' / ${Fmt.distance(forecast.intervalKm)}';
+          : ' / ${Fmt.distance(forecast.intervalKm, unit: unit, isEn: isEn)}';
       bars.add(
         DualMetricProgressBar(
-          label: '走行距離',
-          valueText: '${Fmt.remainingDistance(forecast.remainingKm)}$intervalStr',
+          label: l10n.t('走行距離', 'Distance'),
+          valueText:
+              '${Fmt.remainingDistance(forecast.remainingKm, unit: unit, isEn: isEn)}$intervalStr',
           progress: forecast.progressKm!,
           color: kmColor,
         ),
@@ -301,17 +324,23 @@ class _ItemCard extends ConsumerWidget {
       );
       final intervalStr = forecast.intervalMonths == null
           ? ''
-          : ' / ${forecast.intervalMonths}ヶ月';
+          : l10n.t(
+              ' / ${forecast.intervalMonths}ヶ月',
+              ' / ${forecast.intervalMonths} mo',
+            );
       bars.add(
         DualMetricProgressBar(
-          label: '経過期間',
+          label: l10n.t('経過期間', 'Time'),
           valueText:
-              '${Fmt.remainingDays(forecast.remainingTimeDays)}$intervalStr',
+              '${Fmt.remainingDays(forecast.remainingTimeDays, isEn: isEn)}$intervalStr',
           progress: forecast.progressTime!,
           color: timeColor,
           caption: view.item.lastReplacedDate == null
               ? null
-              : '前回 ${Fmt.date(view.item.lastReplacedDate)}',
+              : l10n.t(
+                  '前回 ${Fmt.date(view.item.lastReplacedDate)}',
+                  'Last ${Fmt.date(view.item.lastReplacedDate, isEn: true)}',
+                ),
         ),
       );
     }
@@ -319,9 +348,9 @@ class _ItemCard extends ConsumerWidget {
     if (bars.isEmpty) {
       final parts = <String>[
         if (forecast.remainingKm != null)
-          Fmt.remainingDistance(forecast.remainingKm),
+          Fmt.remainingDistance(forecast.remainingKm, unit: unit, isEn: isEn),
         if (forecast.remainingDays != null)
-          Fmt.remainingDays(forecast.remainingDays),
+          Fmt.remainingDays(forecast.remainingDays, isEn: isEn),
       ];
       return Text(
         parts.join(' / '),
@@ -360,12 +389,17 @@ class _ItemCard extends ConsumerWidget {
     return st.ok;
   }
 
-  Future<void> _markReplaced(BuildContext context, WidgetRef ref) async {
+  Future<void> _markReplaced(
+    BuildContext context,
+    WidgetRef ref,
+    String displayName,
+  ) async {
+    final l10n = context.l10n;
     final result = await showModalBottomSheet<_ReplacementInput>(
       context: context,
       isScrollControlled: true,
       builder: (context) => _ReplacementSheet(
-        title: view.displayName,
+        title: displayName,
         defaultOdometerKm: vehicle.currentOdometerKm,
       ),
     );
@@ -381,6 +415,7 @@ class _ItemCard extends ConsumerWidget {
           cost: result.cost,
           shopName: result.shopName,
           isDiy: result.isDiy,
+          titleOverride: l10n.t('$displayName 交換', '$displayName Replacement'),
         );
   }
 }
@@ -398,6 +433,7 @@ class _LegalEventsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -405,7 +441,7 @@ class _LegalEventsSection extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                '法定イベント（車検・点検・保険・税）',
+                l10n.t('法定イベント（車検・点検・保険・税）', 'Deadlines (Inspection, Insurance & Tax)'),
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
@@ -419,7 +455,10 @@ class _LegalEventsSection extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 6),
               ),
-              child: const Text('編集 ›', style: TextStyle(fontSize: 12.5)),
+              child: Text(
+                l10n.t('編集 ›', 'Edit ›'),
+                style: const TextStyle(fontSize: 12.5),
+              ),
             ),
           ],
         ),
@@ -447,6 +486,8 @@ class _LegalEventRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
+    final isEn = l10n.isEnglish;
     final days = view.remainingDays;
     final status = days == null
         ? MaintenanceStatus.unknown
@@ -469,7 +510,7 @@ class _LegalEventRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    view.displayName,
+                    l10n.legalEventName(view.event),
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
@@ -479,8 +520,8 @@ class _LegalEventRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     view.event.dueDate == null
-                        ? '期限未設定'
-                        : '${Fmt.date(view.event.dueDate)}・${Fmt.remainingDays(days)}',
+                        ? l10n.t('期限未設定', 'Due date not set')
+                        : '${Fmt.date(view.event.dueDate, isEn: isEn)} · ${Fmt.remainingDays(days, isEn: isEn)}',
                     style: TextStyle(
                       fontSize: 11.5,
                       color: s.textSecondary,
@@ -507,6 +548,7 @@ class _PreferredPartLine extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     final presets = ref.watch(partPresetsProvider(item.id)).value;
     if (presets == null || presets.isEmpty) return const SizedBox.shrink();
 
@@ -530,7 +572,10 @@ class _PreferredPartLine extends ConsumerWidget {
             Expanded(
               child: Text(
                 others > 0
-                    ? '${preferred.title}  ほか$others件'
+                    ? l10n.t(
+                        '${preferred.title}  ほか$others件',
+                        '${preferred.title} (+$others more)',
+                      )
                     : preferred.title,
                 style: TextStyle(
                   fontSize: 11.5,
@@ -595,102 +640,110 @@ class _ReplacementSheetState extends State<_ReplacementSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(
-      left: 20,
-      right: 20,
-      top: 20,
-      bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          '${widget.title} を交換',
-          style: context.texts.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 16),
-        InkWell(
-          onTap: () async {
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: _date,
-              firstDate: DateTime(2000),
-              lastDate: DateTime.now(),
-            );
-            if (picked != null) setState(() => _date = picked);
-          },
-          child: InputDecorator(
-            decoration: const InputDecoration(
-              labelText: '交換日',
-              suffixIcon: Icon(Icons.calendar_today, size: 18),
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.t('${widget.title} を交換', 'Replace ${widget.title}'),
+            style: context.texts.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
             ),
-            child: Text(Fmt.date(_date), style: const TextStyle().tabular),
           ),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _odometer,
-          decoration: const InputDecoration(
-            labelText: '走行距離',
-            suffixText: 'km',
+          const SizedBox(height: 16),
+          InkWell(
+            onTap: () async {
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: _date,
+                firstDate: DateTime(2000),
+                lastDate: DateTime.now(),
+              );
+              if (picked != null) setState(() => _date = picked);
+            },
+            child: InputDecorator(
+              decoration: InputDecoration(
+                labelText: l10n.t('交換日', 'Replacement Date'),
+                suffixIcon: const Icon(Icons.calendar_today, size: 18),
+              ),
+              child: Text(
+                Fmt.date(_date, isEn: l10n.isEnglish),
+                style: const TextStyle().tabular,
+              ),
+            ),
           ),
-          keyboardType: TextInputType.number,
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _cost,
-                decoration: const InputDecoration(
-                  labelText: '費用',
-                  prefixText: '¥',
+          const SizedBox(height: 16),
+          TextField(
+            controller: _odometer,
+            decoration: InputDecoration(
+              labelText: l10n.t('走行距離', 'Odometer'),
+              suffixText: 'km',
+            ),
+            keyboardType: TextInputType.number,
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _cost,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('費用', 'Cost'),
+                    prefixText: l10n.currencySymbol,
+                  ),
+                  keyboardType: TextInputType.number,
                 ),
-                keyboardType: TextInputType.number,
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(
-                controller: _shop,
-                decoration: const InputDecoration(labelText: 'ショップ'),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: _shop,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('ショップ', 'Shop'),
+                  ),
+                ),
               ),
-            ),
-          ],
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _isDiy,
-          onChanged: (v) => setState(() => _isDiy = v),
-          title: const Text('自分で作業した（DIY）'),
-        ),
-        const SizedBox(height: 8),
-        FilledButton(
-          onPressed: () {
-            final odo = double.tryParse(_odometer.text.trim());
-            if (odo == null) return;
-            Navigator.pop(
-              context,
-              _ReplacementInput(
-                date: _date,
-                odometerKm: odo,
-                cost: int.tryParse(_cost.text.trim()),
-                shopName: _shop.text.trim().isEmpty
-                    ? null
-                    : _shop.text.trim(),
-                isDiy: _isDiy,
-              ),
-            );
-          },
-          child: const Text('記録する'),
-        ),
-      ],
-    ),
-  );
+            ],
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _isDiy,
+            onChanged: (v) => setState(() => _isDiy = v),
+            title: Text(l10n.t('自分で作業した（DIY）', 'Did it myself (DIY)')),
+          ),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: () {
+              final odo = double.tryParse(_odometer.text.trim());
+              if (odo == null) return;
+              Navigator.pop(
+                context,
+                _ReplacementInput(
+                  date: _date,
+                  odometerKm: odo,
+                  cost: int.tryParse(_cost.text.trim()),
+                  shopName: _shop.text.trim().isEmpty
+                      ? null
+                      : _shop.text.trim(),
+                  isDiy: _isDiy,
+                ),
+              );
+            },
+            child: Text(l10n.t('記録する', 'Save Record')),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _RecordsTab extends ConsumerWidget {
@@ -701,18 +754,24 @@ class _RecordsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.surfaces;
+    final l10n = context.l10n;
+    final isEn = l10n.isEnglish;
+    final unit = ref.watch(distanceUnitProvider);
     return AsyncBuilder(
       value: ref.watch(maintenanceRecordsProvider(vehicle.id)),
       builder: (records) {
         if (records.isEmpty) {
           return EmptyState(
             icon: Icons.receipt_long_outlined,
-            title: '整備の記録がありません',
-            message: 'オイル交換や修理の履歴を残しておくと、\n次の時期の判断に使えます。',
+            title: l10n.t('整備の記録がありません', 'No maintenance records yet'),
+            message: l10n.t(
+              'オイル交換や修理の履歴を残しておくと、\n次の時期の判断に使えます。',
+              'Keep a history of oil changes and repairs\nto track upcoming maintenance.',
+            ),
             action: FilledButton.icon(
               onPressed: () => context.push(Routes.maintenanceRecordNew),
               icon: const Icon(Icons.add),
-              label: const Text('整備を記録する'),
+              label: Text(l10n.t('整備を記録する', 'Log Service')),
             ),
           );
         }
@@ -736,8 +795,8 @@ class _RecordsTab extends ConsumerWidget {
                   ),
                 ),
                 subtitle: Text(
-                  '${Fmt.date(record.performedAt)} · '
-                  '${Fmt.distance(record.odometerKm)}'
+                  '${Fmt.date(record.performedAt, isEn: isEn)} · '
+                  '${Fmt.distance(record.odometerKm, unit: unit, isEn: isEn)}'
                   '${record.shopName == null ? '' : ' · ${record.shopName}'}',
                   style: TextStyle(
                     fontSize: 11.5,
@@ -749,7 +808,7 @@ class _RecordsTab extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      Fmt.yen(record.cost),
+                      Fmt.yen(record.cost, isEn: isEn),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,

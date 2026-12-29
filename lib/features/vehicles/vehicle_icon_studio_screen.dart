@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../../services/vehicle_icon_service.dart';
@@ -149,9 +150,13 @@ class _VehicleIconStudioScreenState
       }
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('写真を取得できませんでした')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.l10n.t('写真を取得できませんでした', 'Could not load photo'),
+          ),
+        ),
+      );
     }
   }
 
@@ -184,10 +189,15 @@ class _VehicleIconStudioScreenState
   }
 
   Future<void> _apply() async {
+    final l10n = context.l10n;
     if (_originalBytes == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('先に愛車の写真を選択してください')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.t('先に愛車の写真を選択してください', 'Please select a vehicle photo first'),
+          ),
+        ),
+      );
       return;
     }
 
@@ -234,9 +244,13 @@ class _VehicleIconStudioScreenState
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('アイコンの保存に失敗しました（$e）')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.t('アイコンの保存に失敗しました（$e）', 'Failed to save icon ($e)'),
+          ),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -252,6 +266,7 @@ class _VehicleIconStudioScreenState
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     return Scaffold(
       backgroundColor: s.canvas,
       appBar: AppBar(
@@ -259,7 +274,7 @@ class _VehicleIconStudioScreenState
         leading: TextButton(
           onPressed: _saving ? null : () => Navigator.pop(context),
           child: Text(
-            'キャンセル',
+            l10n.cancel,
             style: TextStyle(
               color: s.textSecondary,
               fontWeight: FontWeight.w500,
@@ -268,7 +283,7 @@ class _VehicleIconStudioScreenState
           ),
         ),
         centerTitle: true,
-        title: const Text('愛車アイコンを作成'),
+        title: Text(l10n.t('愛車アイコンを作成', 'Vehicle Icon Studio')),
         actions: [
           TextButton(
             onPressed: _saving ? null : _apply,
@@ -279,7 +294,7 @@ class _VehicleIconStudioScreenState
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : Text(
-                    '保存',
+                    l10n.save,
                     style: TextStyle(
                       color: s.primary,
                       fontWeight: FontWeight.w700,
@@ -306,7 +321,9 @@ class _VehicleIconStudioScreenState
                   height: 48,
                   child: FilledButton(
                     onPressed: _saving ? null : _apply,
-                    child: const Text('この愛車アイコンを適用する'),
+                    child: Text(
+                      l10n.t('この愛車アイコンを適用する', 'Apply Vehicle Icon'),
+                    ),
                   ),
                 ),
               ],
@@ -316,6 +333,7 @@ class _VehicleIconStudioScreenState
 
   Widget _buildPreviewCard(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
@@ -335,7 +353,6 @@ class _VehicleIconStudioScreenState
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      // 1:1 の正方形エクスポート領域。
                       RepaintBoundary(
                         key: _exportKey,
                         child: _buildIconCanvas(
@@ -352,18 +369,18 @@ class _VehicleIconStudioScreenState
                             color: Colors.black.withValues(alpha: 0.25),
                             borderRadius: _shape.borderRadiusFor(180),
                           ),
-                          child: const Center(
+                          child: Center(
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                CircularProgressIndicator(
+                                const CircularProgressIndicator(
                                   color: Colors.white,
                                   strokeWidth: 2.5,
                                 ),
-                                SizedBox(height: 8),
+                                const SizedBox(height: 8),
                                 Text(
-                                  '背景を切り抜き中…',
-                                  style: TextStyle(
+                                  l10n.t('背景を切り抜き中…', 'Removing background...'),
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
@@ -415,7 +432,7 @@ class _VehicleIconStudioScreenState
                   child: OutlinedButton.icon(
                     onPressed: () => _pickPhoto(ImageSource.gallery),
                     icon: const Icon(Icons.photo_library_outlined, size: 18),
-                    label: const Text('写真を変更'),
+                    label: Text(l10n.t('写真を変更', 'Library')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -423,7 +440,7 @@ class _VehicleIconStudioScreenState
                   child: OutlinedButton.icon(
                     onPressed: () => _pickPhoto(ImageSource.camera),
                     icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                    label: const Text('撮影する'),
+                    label: Text(l10n.t('撮影する', 'Camera')),
                   ),
                 ),
               ],
@@ -519,6 +536,7 @@ class _VehicleIconStudioScreenState
 
   Widget _buildStyleCard(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -528,7 +546,7 @@ class _VehicleIconStudioScreenState
             Row(
               children: [
                 Text(
-                  '表現スタイル',
+                  l10n.t('表現スタイル', 'Style'),
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
@@ -537,7 +555,9 @@ class _VehicleIconStudioScreenState
                 ),
                 const Spacer(),
                 Text(
-                  _cutoutSupported ? '端末内で処理' : 'フレーム合成モード',
+                  _cutoutSupported
+                      ? l10n.t('端末内で処理', 'On-device processing')
+                      : l10n.t('フレーム合成モード', 'Studio frame mode'),
                   style: TextStyle(fontSize: 11, color: s.textSecondary),
                 ),
               ],
@@ -567,7 +587,10 @@ class _VehicleIconStudioScreenState
             if (!_cutoutSupported && _style == VehicleIconStyle.cutout) ...[
               const SizedBox(height: 10),
               Text(
-                '※ 自動背景切り抜きは iOS 17 以降の端末で利用できます。未対応環境ではスタジオフレーム合成として保存されます。',
+                l10n.t(
+                  '※ 自動背景切り抜きは iOS 17 以降の端末で利用できます。未対応環境ではスタジオフレーム合成として保存されます。',
+                  'Automatic background cutout requires iOS 17+. On unsupported devices, a studio frame is applied.',
+                ),
                 style: TextStyle(fontSize: 11, color: s.textSecondary),
               ),
             ],
@@ -579,6 +602,7 @@ class _VehicleIconStudioScreenState
 
   Widget _buildShapeAndBackdropCard(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -586,7 +610,7 @@ class _VehicleIconStudioScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '形状',
+              l10n.t('形状', 'Shape'),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -597,14 +621,14 @@ class _VehicleIconStudioScreenState
             AppSegmentedControl<VehicleIconShape>(
               segments: [
                 for (final shape in VehicleIconShape.values)
-                  (shape, shape.label),
+                  (shape, l10n.vehicleIconShapeLabel(shape)),
               ],
               selected: _shape,
               onSelected: (v) => setState(() => _shape = v),
             ),
             const SizedBox(height: 14),
             Text(
-              '背景カラー',
+              l10n.t('背景カラー', 'Backdrop Color'),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -650,6 +674,7 @@ class _VehicleIconStudioScreenState
 
   Widget _buildLiveUsageCard(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -657,7 +682,7 @@ class _VehicleIconStudioScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'アプリ内での見え方',
+              l10n.t('アプリ内での見え方', 'In-App Preview'),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -669,7 +694,7 @@ class _VehicleIconStudioScreenState
               children: [
                 Expanded(
                   child: _PreviewBox(
-                    label: '切替ピル',
+                    label: l10n.t('切替ピル', 'Switcher'),
                     child: Container(
                       padding: const EdgeInsets.fromLTRB(4, 3, 6, 3),
                       decoration: BoxDecoration(
@@ -704,7 +729,7 @@ class _VehicleIconStudioScreenState
                 const SizedBox(width: 8),
                 Expanded(
                   child: _PreviewBox(
-                    label: 'ホーム',
+                    label: l10n.t('ホーム', 'Home'),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -741,14 +766,14 @@ class _VehicleIconStudioScreenState
                 const SizedBox(width: 8),
                 Expanded(
                   child: _PreviewBox(
-                    label: '車両一覧',
+                    label: l10n.t('車両一覧', 'Garage'),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         _buildIconCanvas(size: 30, shape: _shape),
                         const SizedBox(height: 3),
                         Text(
-                          Fmt.distance(_odometerKm),
+                          Fmt.distance(_odometerKm, isEn: l10n.isEnglish),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -808,7 +833,7 @@ class _StyleTile extends StatelessWidget {
                 thumbnail,
                 const SizedBox(height: 6),
                 Text(
-                  style.label,
+                  context.l10n.vehicleIconStyleLabel(style),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -830,9 +855,9 @@ class _StyleTile extends StatelessWidget {
                   color: s.primary,
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: const Text(
-                  'おすすめ',
-                  style: TextStyle(
+                child: Text(
+                  context.l10n.t('おすすめ', 'Best'),
+                  style: const TextStyle(
                     fontSize: 9,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,

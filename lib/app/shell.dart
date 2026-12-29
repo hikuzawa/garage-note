@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/app_l10n.dart';
 import 'theme.dart';
 
 /// Apple HIG 準拠のクリーンな iOS 風5タブボトムバー。
@@ -10,37 +11,38 @@ class AppShell extends StatelessWidget {
 
   final StatefulNavigationShell shell;
 
-  static const _items = [
-    _NavItem(
-      icon: Icons.home_outlined,
-      selectedIcon: Icons.home_rounded,
-      label: 'ホーム',
-    ),
-    _NavItem(
-      icon: Icons.local_gas_station_outlined,
-      selectedIcon: Icons.local_gas_station_rounded,
-      label: '給油',
-    ),
-    _NavItem(
-      icon: Icons.build_outlined,
-      selectedIcon: Icons.build_rounded,
-      label: '整備',
-    ),
-    _NavItem(
-      icon: Icons.account_balance_wallet_outlined,
-      selectedIcon: Icons.account_balance_wallet_rounded,
-      label: 'コスト',
-    ),
-    _NavItem(
-      icon: Icons.settings_outlined,
-      selectedIcon: Icons.settings_rounded,
-      label: '設定',
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
+    final items = [
+      _NavItem(
+        icon: Icons.home_outlined,
+        selectedIcon: Icons.home_rounded,
+        label: l10n.t('ホーム', 'Home'),
+      ),
+      _NavItem(
+        icon: Icons.local_gas_station_outlined,
+        selectedIcon: Icons.local_gas_station_rounded,
+        label: l10n.t('給油', 'Fuel'),
+      ),
+      _NavItem(
+        icon: Icons.build_outlined,
+        selectedIcon: Icons.build_rounded,
+        label: l10n.t('整備', 'Service'),
+      ),
+      _NavItem(
+        icon: Icons.account_balance_wallet_outlined,
+        selectedIcon: Icons.account_balance_wallet_rounded,
+        label: l10n.t('コスト', 'Costs'),
+      ),
+      _NavItem(
+        icon: Icons.settings_outlined,
+        selectedIcon: Icons.settings_rounded,
+        label: l10n.t('設定', 'Settings'),
+      ),
+    ];
+
     return Scaffold(
       body: shell,
       bottomNavigationBar: DecoratedBox(
@@ -54,10 +56,10 @@ class AppShell extends StatelessWidget {
             height: 58,
             child: Row(
               children: [
-                for (var i = 0; i < _items.length; i++)
+                for (var i = 0; i < items.length; i++)
                   Expanded(
                     child: _TabButton(
-                      item: _items[i],
+                      item: items[i],
                       selected: shell.currentIndex == i,
                       onTap: () => shell.goBranch(
                         i,

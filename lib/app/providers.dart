@@ -83,6 +83,11 @@ class SettingsController extends Notifier<AppSettingsState> {
     state = state.copyWith(themeMode: mode);
   }
 
+  Future<void> setAppLanguage(AppLanguage language) async {
+    await _repo.setAppLanguage(language);
+    state = state.copyWith(appLanguage: language);
+  }
+
   Future<void> setDistanceUnit(DistanceUnit unit) async {
     await _repo.setDistanceUnit(unit);
     state = state.copyWith(distanceUnit: unit);

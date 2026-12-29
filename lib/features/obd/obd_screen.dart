@@ -5,6 +5,8 @@ import 'package:universal_ble/universal_ble.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
+import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../../services/obd/obd_protocol.dart';
 import '../shared/widgets.dart';
@@ -24,8 +26,6 @@ class _ObdScreenState extends ConsumerState<ObdScreen> {
   @override
   void initState() {
     super.initState();
-    // 画面を開いた時点で、記録先の車と自動接続を仕込む。
-    // build の中でやると再描画のたびに走ってしまう。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final controller = ref.read(obdControllerProvider.notifier);
@@ -36,10 +36,9 @@ class _ObdScreenState extends ConsumerState<ObdScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final state = ref.watch(obdControllerProvider);
 
-    // 通知はスナックバーで出して状態からは消す。
-    // 状態に残したままだと画面を戻ってきたときにまた出てしまう。
     ref.listen(obdControllerProvider, (_, next) {
       if (next is ObdConnected && next.notice != null) {
         ScaffoldMessenger.of(context)
@@ -57,7 +56,7 @@ class _ObdScreenState extends ConsumerState<ObdScreen> {
             TextButton(
               onPressed: () =>
                   ref.read(obdControllerProvider.notifier).disconnect(),
-              child: const Text('切断'),
+              child: Text(l10n.t('切断', 'Disconnect')),
             ),
         ],
       ),
@@ -74,154 +73,184 @@ class _ObdScreenState extends ConsumerState<ObdScreen> {
   }
 }
 
-/// 未接続。ここから検索を始める。
 class _Idle extends ConsumerWidget {
   const _Idle({this.error});
 
   final String? error;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-    children: [
-      if (error != null) ...[
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      children: [
+        if (error != null) ...[
+          Card(
+            color: context.colors.errorContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    color: context.colors.onErrorContainer,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      error!,
+                      style: context.texts.bodyMedium?.copyWith(
+                        color: context.colors.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        SectionCard(
+          title: l10n.t('OBD2アダプタと接続', 'Connect OBD2 Adapter'),
+          icon: Icons.bluetooth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.t(
+                  '車のOBD2ポートに挿したアダプタ（ELM327）と接続すると、'
+                  '走行距離やエンジンの状態、故障コードを読み取れます。',
+                  'Connect a Bluetooth ELM327 adapter plugged into your vehicle\'s OBD2 port '
+                  'to read live telemetry, odometer, and diagnostic trouble codes.',
+                ),
+                style: context.texts.bodySmall?.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () =>
+                    ref.read(obdControllerProvider.notifier).startScan(),
+                icon: const Icon(Icons.search),
+                label: Text(l10n.t('アダプタを探す', 'Scan for Adapters')),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
         Card(
-          color: context.colors.errorContainer,
+          color: context.colors.surfaceContainerHighest,
           child: Padding(
             padding: const EdgeInsets.all(14),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.error_outline, color: context.colors.onErrorContainer),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    error!,
-                    style: context.texts.bodyMedium?.copyWith(
-                      color: context.colors.onErrorContainer,
+                Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      size: 20,
+                      color: context.colors.primary,
                     ),
+                    const SizedBox(width: 8),
+                    Text(
+                      l10n.t('使う前に', 'Before Connecting'),
+                      style: context.texts.titleSmall,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.t(
+                    '・Bluetooth対応のOBD2アダプタが必要です\n'
+                    '・アダプタを車のOBD2ポートに挿してください\n'
+                    '・エンジンをかける（またはキーをONにする）と読み取れます\n'
+                    '・車種によっては読み取れない項目があります',
+                    '• Requires a Bluetooth BLE OBD2 (ELM327) adapter\n'
+                    '• Plug the adapter into your vehicle\'s OBD2 port\n'
+                    '• Start the engine or turn the ignition ON\n'
+                    '• Available parameters vary by vehicle',
+                  ),
+                  style: context.texts.bodySmall?.copyWith(
+                    color: context.colors.onSurfaceVariant,
+                    height: 1.6,
                   ),
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 16),
       ],
-      SectionCard(
-        title: 'OBD2アダプタと接続',
-        icon: Icons.bluetooth,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              '車のOBD2ポートに挿したアダプタ（ELM327）と接続すると、'
-              '走行距離やエンジンの状態、故障コードを読み取れます。',
-              style: context.texts.bodySmall?.copyWith(
-                color: context.colors.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: () =>
-                  ref.read(obdControllerProvider.notifier).startScan(),
-              icon: const Icon(Icons.search),
-              label: const Text('アダプタを探す'),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 16),
-      Card(
-        color: context.colors.surfaceContainerHighest,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    size: 20,
-                    color: context.colors.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Text('使う前に', style: context.texts.titleSmall),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '・Bluetooth対応のOBD2アダプタが必要です\n'
-                '・アダプタを車のOBD2ポートに挿してください\n'
-                '・エンジンをかける（またはキーをONにする）と読み取れます\n'
-                '・車種によっては読み取れない項目があります',
-                style: context.texts.bodySmall?.copyWith(
-                  color: context.colors.onSurfaceVariant,
-                  height: 1.6,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ],
-  );
+    );
+  }
 }
 
-/// 見つかったアダプタの一覧。
 class _DeviceList extends ConsumerWidget {
   const _DeviceList({required this.devices});
 
   final List<BleDevice> devices;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Column(
-    children: [
-      const LinearProgressIndicator(),
-      Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                '検索中… 電波の強い順に並んでいます',
-                style: context.texts.bodyMedium,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return Column(
+      children: [
+        const LinearProgressIndicator(),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.t(
+                    '検索中… 電波の強い順に並んでいます',
+                    'Scanning... sorted by signal strength',
+                  ),
+                  style: context.texts.bodyMedium,
+                ),
               ),
-            ),
-            TextButton(
-              onPressed: () =>
-                  ref.read(obdControllerProvider.notifier).stopScan(),
-              child: const Text('中止'),
-            ),
-          ],
+              TextButton(
+                onPressed: () =>
+                    ref.read(obdControllerProvider.notifier).stopScan(),
+                child: Text(l10n.t('中止', 'Stop')),
+              ),
+            ],
+          ),
         ),
-      ),
-      Expanded(
-        child: devices.isEmpty
-            ? const EmptyState(
-                icon: Icons.bluetooth_searching,
-                title: 'まだ見つかりません',
-                message: 'アダプタの電源が入っているか確認してください。'
+        Expanded(
+          child: devices.isEmpty
+              ? EmptyState(
+                  icon: Icons.bluetooth_searching,
+                  title: l10n.t('まだ見つかりません', 'No adapters found yet'),
+                  message: l10n.t(
+                    'アダプタの電源が入っているか確認してください。'
                     '車のキーをONにすると起動するタイプもあります。'
                     '一度つないだアダプタは、見つからなくても一覧の先頭から選べます。',
-              )
-            : ListView.separated(
-                itemCount: devices.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (context, i) {
-                  final device = devices[i];
-                  return ListTile(
-                    leading: const Icon(Icons.bluetooth),
-                    title: Text(device.name ?? '不明なデバイス'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () =>
-                        ref.read(obdControllerProvider.notifier).connect(device),
-                  );
-                },
-              ),
-      ),
-    ],
-  );
+                    'Make sure the adapter is powered on (some require ignition ON). '
+                    'Previously paired adapters appear at the top of the list.',
+                  ),
+                )
+              : ListView.separated(
+                  itemCount: devices.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (context, i) {
+                    final device = devices[i];
+                    return ListTile(
+                      leading: const Icon(Icons.bluetooth),
+                      title: Text(
+                        device.name ?? l10n.t('不明なデバイス', 'Unknown Device'),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => ref
+                          .read(obdControllerProvider.notifier)
+                          .connect(device),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
 }
 
 class _Connecting extends StatelessWidget {
@@ -230,19 +259,24 @@ class _Connecting extends StatelessWidget {
   final String deviceName;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const CircularProgressIndicator(),
-        const SizedBox(height: 16),
-        Text('$deviceName に接続しています…', style: context.texts.bodyLarge),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: 16),
+          Text(
+            l10n.t('$deviceName に接続しています…', 'Connecting to $deviceName...'),
+            style: context.texts.bodyLarge,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-/// 接続後の本画面。計器・走行距離・故障コード。
 class _Dashboard extends ConsumerWidget {
   const _Dashboard({required this.state, required this.vehicleId});
 
@@ -251,6 +285,7 @@ class _Dashboard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final controller = ref.read(obdControllerProvider.notifier);
     final codes = ref.watch(activeTroubleCodesProvider(vehicleId));
 
@@ -259,11 +294,18 @@ class _Dashboard extends ConsumerWidget {
       children: [
         Row(
           children: [
-            Icon(Icons.bluetooth_connected, size: 18, color: context.statusColors.ok),
+            Icon(
+              Icons.bluetooth_connected,
+              size: 18,
+              color: context.statusColors.ok,
+            ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                '${state.deviceName} に接続中',
+                l10n.t(
+                  '${state.deviceName} に接続中',
+                  'Connected to ${state.deviceName}',
+                ),
                 style: context.texts.bodySmall?.copyWith(
                   color: context.colors.onSurfaceVariant,
                 ),
@@ -274,14 +316,18 @@ class _Dashboard extends ConsumerWidget {
         const SizedBox(height: 12),
 
         SectionCard(
-          title: 'リアルタイム',
+          title: l10n.t('リアルタイム', 'Live Gauges'),
           icon: Icons.speed,
           child: state.values.isEmpty
               ? Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(
-                    'データを読み取っています…\n'
-                    '表示されない場合は、エンジンをかけるかキーをONにしてください。',
+                    l10n.t(
+                      'データを読み取っています…\n'
+                      '表示されない場合は、エンジンをかけるかキーをONにしてください。',
+                      'Reading telemetry...\n'
+                      'If values do not appear, start the engine or turn ignition ON.',
+                    ),
                     style: context.texts.bodySmall?.copyWith(
                       color: context.colors.onSurfaceVariant,
                     ),
@@ -300,9 +346,9 @@ class _Dashboard extends ConsumerWidget {
                         for (final pid in ObdPid.liveGauges)
                           if (state.values[pid] case final value?)
                             _Gauge(
-                              label: pid.label,
+                              label: l10n.obdPidLabel(pid),
                               value: value,
-                              unit: pid.unit,
+                              unit: l10n.obdPidUnit(pid),
                             ),
                       ],
                     ),
@@ -312,7 +358,7 @@ class _Dashboard extends ConsumerWidget {
                     OutlinedButton.icon(
                       onPressed: () => controller.saveSnapshot(vehicleId),
                       icon: const Icon(Icons.save_alt),
-                      label: const Text('今すぐ記録する'),
+                      label: Text(l10n.t('今すぐ記録する', 'Save Snapshot Now')),
                     ),
                   ],
                 ),
@@ -323,17 +369,21 @@ class _Dashboard extends ConsumerWidget {
         const SizedBox(height: 16),
 
         SectionCard(
-          title: '走行距離',
+          title: l10n.t('走行距離', 'Odometer Sync'),
           icon: Icons.route,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                '車から総走行距離を読み取って記録します。'
-                'ただし多くの車は対応していません。'
-                '総走行距離は標準の規格にほぼ含まれておらず、'
-                'メーカー独自の通信が必要なためです。'
-                '取れない場合は手入力してください。',
+                l10n.t(
+                  '車から総走行距離を読み取って記録します。'
+                  'ただし多くの車は対応していません。'
+                  '総走行距離は標準の規格にほぼ含まれておらず、'
+                  'メーカー独自の通信が必要なためです。'
+                  '取れない場合は手入力してください。',
+                  'Reads total odometer from your vehicle. '
+                  'Many vehicles do not support standard OBD2 odometer PIDs—enter manually if unavailable.',
+                ),
                 style: context.texts.bodySmall?.copyWith(
                   color: context.colors.onSurfaceVariant,
                 ),
@@ -342,7 +392,7 @@ class _Dashboard extends ConsumerWidget {
               FilledButton.icon(
                 onPressed: () => controller.syncOdometer(vehicleId),
                 icon: const Icon(Icons.sync),
-                label: const Text('走行距離を取り込む'),
+                label: Text(l10n.t('走行距離を取り込む', 'Import Odometer')),
               ),
             ],
           ),
@@ -350,7 +400,7 @@ class _Dashboard extends ConsumerWidget {
         const SizedBox(height: 16),
 
         SectionCard(
-          title: '故障コード',
+          title: l10n.t('故障コード', 'Diagnostic Trouble Codes'),
           icon: Icons.warning_amber,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -358,7 +408,10 @@ class _Dashboard extends ConsumerWidget {
               codes.when(
                 data: (list) => list.isEmpty
                     ? Text(
-                        '未消去の故障コードはありません。',
+                        l10n.t(
+                          '未消去の故障コードはありません。',
+                          'No active trouble codes.',
+                        ),
                         style: context.texts.bodySmall?.copyWith(
                           color: context.colors.onSurfaceVariant,
                         ),
@@ -373,7 +426,8 @@ class _Dashboard extends ConsumerWidget {
                   height: 40,
                   child: Center(child: CircularProgressIndicator()),
                 ),
-                error: (_, _) => const Text('読み込みに失敗しました'),
+                error: (_, _) =>
+                    Text(l10n.t('読み込みに失敗しました', 'Failed to load codes')),
               ),
               const SizedBox(height: 12),
               FilledButton.icon(
@@ -387,7 +441,7 @@ class _Dashboard extends ConsumerWidget {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.search),
-                label: const Text('故障コードを読み取る'),
+                label: Text(l10n.t('故障コードを読み取る', 'Read Trouble Codes')),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
@@ -396,12 +450,16 @@ class _Dashboard extends ConsumerWidget {
                 ),
                 onPressed: () => _confirmClear(context, controller),
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('故障コードを消去する'),
+                label: Text(l10n.t('故障コードを消去する', 'Clear Trouble Codes')),
               ),
               const SizedBox(height: 8),
               Text(
-                '消去すると警告灯は消えますが、不具合そのものは直りません。'
-                '原因が残っていれば再び点灯します。',
+                l10n.t(
+                  '消去すると警告灯は消えますが、不具合そのものは直りません。'
+                  '原因が残っていれば再び点灯します。',
+                  'Clearing resets the warning light but does not fix the underlying issue. '
+                  'The light will return if the fault persists.',
+                ),
                 style: context.texts.bodySmall?.copyWith(
                   color: context.colors.onSurfaceVariant,
                 ),
@@ -417,20 +475,21 @@ class _Dashboard extends ConsumerWidget {
     BuildContext context,
     ObdController controller,
   ) async {
+    final l10n = context.l10n;
     final ok = await confirmDelete(
       context,
-      title: '故障コードを消去しますか？',
-      message: '警告灯は消えますが、不具合の原因は直りません。'
-          '整備の前に消すと、原因の特定が難しくなることがあります。',
+      title: l10n.t('故障コードを消去しますか？', 'Clear trouble codes?'),
+      message: l10n.t(
+        '警告灯は消えますが、不具合の原因は直りません。'
+        '整備の前に消すと、原因の特定が難しくなることがあります。',
+        'This turns off the warning light without repairing the fault. '
+        'Clearing before a mechanic inspects the vehicle may make diagnosis harder.',
+      ),
     );
     if (ok) await controller.clearTroubleCodes(vehicleId);
   }
 }
 
-/// 自動記録が動いていることを示す一行。
-///
-/// 保存は数十秒に1回なので、**何も出さないと「記録されていない」と見える**。
-/// 件数と最終時刻を出して、動いているかどうかを判断できるようにする。
 class _AutoLogStatus extends ConsumerWidget {
   const _AutoLogStatus({required this.state});
 
@@ -438,6 +497,7 @@ class _AutoLogStatus extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final enabled = ref.watch(settingsProvider.select((s) => s.obdAutoLog));
     final interval = ref.watch(
       settingsProvider.select((s) => s.obdLogIntervalSeconds),
@@ -454,7 +514,10 @@ class _AutoLogStatus extends ConsumerWidget {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              '自動記録はオフです（設定から変えられます）',
+              l10n.t(
+                '自動記録はオフです（設定から変えられます）',
+                'Auto-logging is off (enable in Settings)',
+              ),
               style: context.texts.bodySmall?.copyWith(
                 color: context.colors.onSurfaceVariant,
               ),
@@ -466,8 +529,11 @@ class _AutoLogStatus extends ConsumerWidget {
 
     final last = state.lastLoggedAt;
     final detail = last == null
-        ? '$interval秒ごとに記録します'
-        : '${DateFormat('H:mm:ss').format(last)} に記録（この接続で${state.loggedCount}回）';
+        ? l10n.t('$interval秒ごとに記録します', 'Logging every ${interval}s')
+        : l10n.t(
+            '${DateFormat('H:mm:ss').format(last)} に記録（この接続で${state.loggedCount}回）',
+            'Logged at ${DateFormat('H:mm:ss').format(last)} (${state.loggedCount} saved)',
+          );
 
     return Row(
       children: [
@@ -479,7 +545,7 @@ class _AutoLogStatus extends ConsumerWidget {
         const SizedBox(width: 6),
         Expanded(
           child: Text(
-            '自動記録中 · $detail',
+            l10n.t('自動記録中 · $detail', 'Auto-logging · $detail'),
             style: context.texts.bodySmall?.copyWith(
               color: context.colors.onSurfaceVariant,
             ),
@@ -490,10 +556,6 @@ class _AutoLogStatus extends ConsumerWidget {
   }
 }
 
-/// この車で取れる項目の一覧。
-///
-/// **何が取れるかは車種ごとに違う**ので、車に問い合わせた結果を出す。
-/// 一覧を出さないと「取れないのは不具合なのか仕様なのか」が分からない。
 class _SupportedPids extends StatelessWidget {
   const _SupportedPids({required this.state});
 
@@ -501,9 +563,10 @@ class _SupportedPids extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     if (state.isCheckingSupport) {
       return SectionCard(
-        title: 'この車で取れる項目',
+        title: l10n.t('この車で取れる項目', 'Supported Parameters'),
         icon: Icons.checklist,
         child: Row(
           children: [
@@ -513,7 +576,10 @@ class _SupportedPids extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
             const SizedBox(width: 12),
-            Text('車に問い合わせています…', style: context.texts.bodySmall),
+            Text(
+              l10n.t('車に問い合わせています…', 'Querying vehicle...'),
+              style: context.texts.bodySmall,
+            ),
           ],
         ),
       );
@@ -521,11 +587,14 @@ class _SupportedPids extends StatelessWidget {
 
     if (state.supported.isEmpty) {
       return SectionCard(
-        title: 'この車で取れる項目',
+        title: l10n.t('この車で取れる項目', 'Supported Parameters'),
         icon: Icons.checklist,
         child: Text(
-          '対応項目を判定できませんでした。'
-          'この場合でも値そのものは取得できることがあります。',
+          l10n.t(
+            '対応項目を判定できませんでした。'
+            'この場合でも値そのものは取得できることがあります。',
+            'Could not determine supported PIDs. Values may still be readable.',
+          ),
           style: context.texts.bodySmall?.copyWith(
             color: context.colors.onSurfaceVariant,
           ),
@@ -541,14 +610,17 @@ class _SupportedPids extends StatelessWidget {
         .toList();
 
     return SectionCard(
-      title: 'この車で取れる項目',
+      title: l10n.t('この車で取れる項目', 'Supported Parameters'),
       icon: Icons.checklist,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            '${available.length}項目に対応しています。'
-            '取れる項目は車種ごとに違い、規格にあっても未対応の車があります。',
+            l10n.t(
+              '${available.length}項目に対応しています。'
+              '取れる項目は車種ごとに違い、規格にあっても未対応の車があります。',
+              '${available.length} parameters supported by this vehicle.',
+            ),
             style: context.texts.bodySmall?.copyWith(
               color: context.colors.onSurfaceVariant,
             ),
@@ -560,7 +632,10 @@ class _SupportedPids extends StatelessWidget {
             children: [
               for (final pid in available)
                 Chip(
-                  label: Text(pid.label, style: context.texts.bodySmall),
+                  label: Text(
+                    l10n.obdPidLabel(pid),
+                    style: context.texts.bodySmall,
+                  ),
                   avatar: Icon(
                     Icons.check,
                     size: 16,
@@ -576,7 +651,10 @@ class _SupportedPids extends StatelessWidget {
               tilePadding: EdgeInsets.zero,
               childrenPadding: const EdgeInsets.only(bottom: 8),
               title: Text(
-                '取れない項目（${unavailable.length}）',
+                l10n.t(
+                  '取れない項目（${unavailable.length}）',
+                  'Unsupported (${unavailable.length})',
+                ),
                 style: context.texts.bodySmall?.copyWith(
                   color: context.colors.onSurfaceVariant,
                 ),
@@ -585,7 +663,9 @@ class _SupportedPids extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    unavailable.map((p) => p.label).join('、'),
+                    unavailable
+                        .map(l10n.obdPidLabel)
+                        .join(l10n.isJapanese ? '、' : ', '),
                     style: context.texts.bodySmall?.copyWith(
                       color: context.colors.onSurfaceVariant,
                     ),
@@ -652,41 +732,45 @@ class _CodeTile extends StatelessWidget {
   final ObdTroubleCode code;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(Icons.error_outline, size: 18, color: context.colors.error),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                code.code,
-                style: context.texts.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.error_outline, size: 18, color: context.colors.error),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  code.code,
+                  style: context.texts.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              Text(
-                // 辞書に無いコードは正直に「調べてください」と出す。
-                // 適当な推測を書くと整備の判断を誤らせる。
-                code.description ?? 'コードの意味は整備工場や検索でご確認ください',
-                style: context.texts.bodySmall?.copyWith(
-                  color: context.colors.onSurfaceVariant,
+                Text(
+                  l10n.obdTroubleCodeDescription(code.code, code.description),
+                  style: context.texts.bodySmall?.copyWith(
+                    color: context.colors.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              Text(
-                '検出: ${DateFormat('yyyy/MM/dd HH:mm').format(code.detectedAt)}',
-                style: context.texts.bodySmall?.copyWith(
-                  color: context.colors.onSurfaceVariant,
+                Text(
+                  l10n.t(
+                    '検出: ${Fmt.dateTime(code.detectedAt)}',
+                    'Detected: ${Fmt.dateTime(code.detectedAt, isEn: true)}',
+                  ),
+                  style: context.texts.bodySmall?.copyWith(
+                    color: context.colors.onSurfaceVariant,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }

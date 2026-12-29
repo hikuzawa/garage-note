@@ -56,6 +56,36 @@ abstract final class MaintenanceCatalog {
     MaintenanceCategory.custom => 'その他',
   };
 
+  /// English display name.
+  static String labelEn(MaintenanceCategory category) => switch (category) {
+    MaintenanceCategory.engineOil => 'Engine Oil',
+    MaintenanceCategory.oilFilter => 'Oil Filter',
+    MaintenanceCategory.tire => 'Tires',
+    MaintenanceCategory.tireRotation => 'Tire Rotation',
+    MaintenanceCategory.tireFront => 'Front Tire',
+    MaintenanceCategory.tireRear => 'Rear Tire',
+    MaintenanceCategory.battery => 'Battery',
+    MaintenanceCategory.wiperRubber => 'Wiper Refill',
+    MaintenanceCategory.wiperBlade => 'Wiper Blades',
+    MaintenanceCategory.brakePad => 'Brake Pads',
+    MaintenanceCategory.brakePadFront => 'Front Brake Pads',
+    MaintenanceCategory.brakePadRear => 'Rear Brake Pads',
+    MaintenanceCategory.brakeFluid => 'Brake Fluid',
+    MaintenanceCategory.coolant => 'Coolant',
+    MaintenanceCategory.engineAirFilter => 'Engine Air Filter',
+    MaintenanceCategory.cabinAirFilter => 'Cabin Air Filter',
+    MaintenanceCategory.sparkPlug => 'Spark Plugs',
+    MaintenanceCategory.transmissionFluid => 'ATF / CVTF',
+    MaintenanceCategory.timingBelt => 'Timing Belt',
+    MaintenanceCategory.emergencyFlare => 'Emergency Flare',
+    MaintenanceCategory.differentialOil => 'Differential Oil',
+    MaintenanceCategory.powerSteeringFluid => 'Power Steering Fluid',
+    MaintenanceCategory.chainLube => 'Chain Clean & Lube',
+    MaintenanceCategory.chain => 'Drive Chain',
+    MaintenanceCategory.sprocket => 'Sprocket',
+    MaintenanceCategory.custom => 'Other',
+  };
+
   /// 既定の交換間隔。車両種別によって変わるものがあるため [kind] を取る。
   static MaintenanceDefaults defaults(
     MaintenanceCategory category,
@@ -196,6 +226,110 @@ abstract final class MaintenanceCatalog {
           '{custom_name} {maker} {model} {model_code}',
           '{custom_name} {maker} {model}',
         ],
+      };
+
+  /// English Amazon search query templates, in priority order.
+  static List<String> searchTemplatesEn(MaintenanceCategory category) =>
+      switch (category) {
+        MaintenanceCategory.engineOil => const [
+          'engine oil {oil_viscosity} {oil_spec}',
+          'engine oil {oil_viscosity}',
+          'engine oil synthetic',
+        ],
+        MaintenanceCategory.oilFilter => const [
+          'oil filter {maker} {model} {model_code}',
+          'oil filter {maker} {model} {year}',
+          'oil filter {maker} {model}',
+        ],
+        MaintenanceCategory.tire => const [
+          'car tire {tire_size}',
+          'car tire {maker} {model}',
+        ],
+        MaintenanceCategory.tireFront => const [
+          'motorcycle front tire {maker} {model}',
+        ],
+        MaintenanceCategory.tireRear => const [
+          'motorcycle rear tire {maker} {model}',
+        ],
+        MaintenanceCategory.tireRotation => const ['car torque wrench jack'],
+        MaintenanceCategory.battery => const [
+          'car battery {battery_model}',
+          'car battery {maker} {model} {model_code}',
+          'car battery {maker} {model}',
+        ],
+        MaintenanceCategory.wiperRubber => const [
+          'wiper blade refill {wiper_driver_mm} {wiper_passenger_mm}',
+          'wiper blade refill {wiper_driver_mm}',
+          'wiper blade refill {maker} {model} {model_code}',
+          'wiper blade refill {maker} {model}',
+        ],
+        MaintenanceCategory.wiperBlade => const [
+          'wiper blades {maker} {model} {model_code}',
+          'wiper blades {maker} {model} {year}',
+          'wiper blades {maker} {model}',
+        ],
+        MaintenanceCategory.brakePad => const [
+          'brake pads {maker} {model} {model_code}',
+          'brake pads {maker} {model} {year}',
+          'brake pads {maker} {model}',
+        ],
+        MaintenanceCategory.brakePadFront => const [
+          'front brake pads {maker} {model}',
+        ],
+        MaintenanceCategory.brakePadRear => const [
+          'rear brake pads {maker} {model}',
+        ],
+        MaintenanceCategory.brakeFluid => const ['brake fluid DOT4'],
+        MaintenanceCategory.coolant => const ['engine coolant antifreeze'],
+        MaintenanceCategory.engineAirFilter => const [
+          'engine air filter {maker} {model} {model_code}',
+          'engine air filter {maker} {model}',
+        ],
+        MaintenanceCategory.cabinAirFilter => const [
+          'cabin air filter {maker} {model} {model_code}',
+          'cabin air filter {maker} {model}',
+        ],
+        MaintenanceCategory.sparkPlug => const [
+          'spark plug {spark_plug_model}',
+          'spark plug {maker} {model} {model_code}',
+          'spark plug {maker} {model}',
+        ],
+        MaintenanceCategory.transmissionFluid => const [
+          'ATF CVT transmission fluid {maker}',
+          'ATF CVT transmission fluid',
+        ],
+        MaintenanceCategory.timingBelt => const [
+          'timing belt kit {maker} {model} {model_code}',
+          'timing belt kit {maker} {model}',
+        ],
+        MaintenanceCategory.emergencyFlare => const ['car emergency LED road flare'],
+        MaintenanceCategory.differentialOil => const ['differential gear oil'],
+        MaintenanceCategory.powerSteeringFluid => const [
+          'power steering fluid',
+        ],
+        MaintenanceCategory.chainLube => const ['motorcycle chain lube'],
+        MaintenanceCategory.chain => const [
+          'motorcycle drive chain {maker} {model}',
+        ],
+        MaintenanceCategory.sprocket => const [
+          'motorcycle sprocket {maker} {model}',
+        ],
+        MaintenanceCategory.custom => const [
+          '{custom_name} {maker} {model} {model_code}',
+          '{custom_name} {maker} {model}',
+        ],
+      };
+
+  /// English spec hint when encouraging spec registration.
+  static String? requiredSpecHintEn(MaintenanceCategory category) =>
+      switch (category) {
+        MaintenanceCategory.wiperRubber ||
+        MaintenanceCategory.wiperBlade => 'wiper size',
+        MaintenanceCategory.battery => 'battery model',
+        MaintenanceCategory.tire => 'tire size',
+        MaintenanceCategory.engineOil => 'oil viscosity',
+        MaintenanceCategory.sparkPlug => 'spark plug model',
+        _ => null,
       };
 
   /// 検索精度を上げるために登録しておきたいスペック。

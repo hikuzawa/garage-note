@@ -48,29 +48,47 @@ class CsvExportService {
   ///
   /// [vehicleId] を渡すとその車両だけに絞る。null なら全車両
   /// （行頭に車両名が入るので、表計算側で絞り込める）。
-  Future<String> buildCsv(CsvExportKind kind, {String? vehicleId}) async {
+  Future<String> buildCsv(
+    CsvExportKind kind, {
+    String? vehicleId,
+    bool isEn = false,
+  }) async {
     final where = vehicleId == null ? '' : 'AND v.id = ?';
     final args = vehicleId == null ? const <Object>[] : <Object>[vehicleId];
+    final boolMark = isEn ? 'Yes' : '〇';
 
     final (header, sql) = switch (kind) {
       CsvExportKind.fuel => (
-        [
-          '車両',
-          '給油日',
-          '走行距離(km)',
-          '給油量',
-          '単価(円)',
-          '金額(円)',
-          '満タン',
-          '前回記録漏れ',
-          'スタンド',
-          'メモ',
-        ],
+        isEn
+            ? [
+                'Vehicle',
+                'Date',
+                'Odometer (km)',
+                'Volume',
+                'Unit Price',
+                'Total Cost',
+                'Full Tank',
+                'Missed Previous',
+                'Station',
+                'Notes',
+              ]
+            : [
+                '車両',
+                '給油日',
+                '走行距離(km)',
+                '給油量',
+                '単価(円)',
+                '金額(円)',
+                '満タン',
+                '前回記録漏れ',
+                'スタンド',
+                'メモ',
+              ],
         '''
         SELECT v.name AS vehicle, ${_date('f.filled_at')} AS filled_at,
                f.odometer_km, f.volume, f.unit_price, f.total_cost,
-               CASE WHEN f.is_full_tank = 1 THEN '〇' ELSE '' END AS is_full_tank,
-               CASE WHEN f.missed_previous = 1 THEN '〇' ELSE '' END AS missed_previous,
+               CASE WHEN f.is_full_tank = 1 THEN '$boolMark' ELSE '' END AS is_full_tank,
+               CASE WHEN f.missed_previous = 1 THEN '$boolMark' ELSE '' END AS missed_previous,
                f.station_name, f.note
         FROM fuel_records f
         JOIN vehicles v ON v.id = f.vehicle_id
@@ -79,11 +97,23 @@ class CsvExportService {
         ''',
       ),
       CsvExportKind.maintenance => (
-        ['車両', '実施日', '走行距離(km)', '内容', '詳細', '費用(円)', '店舗', 'DIY', 'メモ'],
+        isEn
+            ? [
+                'Vehicle',
+                'Date',
+                'Odometer (km)',
+                'Title',
+                'Details',
+                'Cost',
+                'Shop',
+                'DIY',
+                'Notes',
+              ]
+            : ['車両', '実施日', '走行距離(km)', '内容', '詳細', '費用(円)', '店舗', 'DIY', 'メモ'],
         '''
         SELECT v.name AS vehicle, ${_date('m.performed_at')} AS performed_at,
                m.odometer_km, m.title, m.detail, m.cost, m.shop_name,
-               CASE WHEN m.is_diy = 1 THEN '〇' ELSE '' END AS is_diy,
+               CASE WHEN m.is_diy = 1 THEN '$boolMark' ELSE '' END AS is_diy,
                m.note
         FROM maintenance_records m
         JOIN vehicles v ON v.id = m.vehicle_id
@@ -92,7 +122,9 @@ class CsvExportService {
         ''',
       ),
       CsvExportKind.expense => (
-        ['車両', '支出日', '区分', '項目', '金額(円)', 'メモ'],
+        isEn
+            ? ['Vehicle', 'Date', 'Category', 'Title', 'Amount', 'Notes']
+            : ['車両', '支出日', '区分', '項目', '金額(円)', 'メモ'],
         '''
         SELECT v.name AS vehicle, ${_date('e.spent_at')} AS spent_at,
                e.category, e.title, e.amount, e.note
@@ -103,7 +135,9 @@ class CsvExportService {
         ''',
       ),
       CsvExportKind.odometer => (
-        ['車両', '記録日時', '走行距離(km)', '出所'],
+        isEn
+            ? ['Vehicle', 'Recorded At', 'Odometer (km)', 'Source']
+            : ['車両', '記録日時', '走行距離(km)', '出所'],
         '''
         SELECT v.name AS vehicle, ${_date('o.recorded_at')} AS recorded_at,
                o.odometer_km, o.source
@@ -114,7 +148,9 @@ class CsvExportService {
         ''',
       ),
       CsvExportKind.obd => (
-        ['車両', '記録日時', '項目', '値', '単位'],
+        isEn
+            ? ['Vehicle', 'Recorded At', 'Parameter', 'Value', 'Unit']
+            : ['車両', '記録日時', '項目', '値', '単位'],
         '''
         SELECT v.name AS vehicle, ${_date('r.recorded_at')} AS recorded_at,
                r.pid_label, r.value, r.unit
@@ -130,7 +166,7 @@ class CsvExportService {
 
     final buffer = StringBuffer()..writeln(_line(header));
     for (final row in rows) {
-      buffer.writeln(_line(row.data.values.map(_cell).toList()));
+      buffer.writeln(_line(row.data.values.map((v) => _cell(v, isEn: isEn)).toList()));
     }
     return buffer.toString();
   }
@@ -142,13 +178,14 @@ class CsvExportService {
   Future<List<String>> writeFiles(
     List<CsvExportKind> selected, {
     String? vehicleId,
+    bool isEn = false,
   }) async {
     final dir = await getTemporaryDirectory();
     final stamp = DateFormat('yyyyMMdd').format(DateTime.now());
     final paths = <String>[];
 
     for (final kind in selected) {
-      final csv = await buildCsv(kind, vehicleId: vehicleId);
+      final csv = await buildCsv(kind, vehicleId: vehicleId, isEn: isEn);
       // ヘッダ行しかない＝記録がないので、空ファイルを共有しても混乱するだけ。
       if ('\n'.allMatches(csv).length <= 1) continue;
 
@@ -173,19 +210,38 @@ class CsvExportService {
   ///
   /// bool 列は SQL 側で `CASE WHEN ... THEN '〇'` に変換済みなので、
   /// ここには来ない（0/1 のまま出さないため）。
-  static String _cell(Object? value) => switch (value) {
+  static String _cell(Object? value, {bool isEn = false}) => switch (value) {
     null => '',
     DateTime v => DateFormat('yyyy/MM/dd HH:mm').format(v),
     // 整数で表せる距離や金額に不要な小数点以下を付けない。
     double v => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString(),
-    String v => _label(v),
+    String v => _label(v, isEn: isEn),
     _ => value.toString(),
   };
 
-  /// enum 名（`carWash` など）を日本語ラベルに直す。
+  /// enum 名（`carWash` など）を表示ラベルに直す。
   ///
   /// 該当しない普通の文字列（車両名やメモ）はそのまま返す。
-  static String _label(String raw) => _enumLabels[raw] ?? raw;
+  static String _label(String raw, {bool isEn = false}) =>
+      (isEn ? _enumLabelsEn : _enumLabels)[raw] ?? raw;
+
+  static const _enumLabelsEn = <String, String>{
+    // OdometerSource
+    'manual': 'Manual',
+    'fuel': 'Fuel Log',
+    'maintenance': 'Maintenance',
+    'obd': 'OBD2',
+    // ExpenseCategory
+    'tax': 'Tax',
+    'insurance': 'Insurance',
+    'shaken': 'Inspection',
+    'parking': 'Parking',
+    'toll': 'Tolls',
+    'carWash': 'Car Wash',
+    'accessory': 'Parts & Accessories',
+    'loan': 'Loan',
+    'other': 'Other',
+  };
 
   static const _enumLabels = <String, String>{
     // OdometerSource

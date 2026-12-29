@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 
 /// Pro（買い切り）へのアップグレードを促すシート。
 ///
@@ -22,6 +23,7 @@ class _ProUpgradeSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final isPro = ref.watch(settingsProvider.select((s) => s.isPro));
     final purchase = ref.watch(proPurchaseControllerProvider);
     final productAsync = ref.watch(proProductProvider);
@@ -59,11 +61,16 @@ class _ProUpgradeSheet extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                'GarageNote Pro（買い切り）',
-                style: context.texts.titleLarge?.copyWith(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: Text(
+                  l10n.t(
+                    'GarageNote Pro（買い切り）',
+                    'GarageNote Pro (One-Time)',
+                  ),
+                  style: context.texts.titleLarge?.copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -79,15 +86,32 @@ class _ProUpgradeSheet extends ConsumerWidget {
           ],
           const SizedBox(height: 20),
           if (isPro)
-            const _BenefitRow(text: 'Pro版をご利用中です。ご購入ありがとうございます。')
+            _BenefitRow(
+              text: l10n.t(
+                'Pro版をご利用中です。ご購入ありがとうございます。',
+                'You have GarageNote Pro. Thank you for your support!',
+              ),
+            )
           else ...[
-            const _BenefitRow(text: '広告が表示されなくなります'),
-            const _BenefitRow(text: '登録できる車両の台数が無制限になります'),
+            _BenefitRow(
+              text: l10n.t('広告が表示されなくなります', 'Remove all ads permanently'),
+            ),
+            _BenefitRow(
+              text: l10n.t(
+                '登録できる車両の台数が無制限になります',
+                'Register unlimited cars and motorcycles',
+              ),
+            ),
             const SizedBox(height: 20),
             productAsync.when(
               data: (product) {
                 if (product == null) {
-                  return const Text('ストアから商品情報を取得できませんでした。時間を置いて再度お試しください。');
+                  return Text(
+                    l10n.t(
+                      'ストアから商品情報を取得できませんでした。時間を置いて再度お試しください。',
+                      'Could not load product details from the store. Please try again later.',
+                    ),
+                  );
                 }
                 final purchasing = purchase.isPurchasing;
                 return Column(
@@ -105,7 +129,12 @@ class _ProUpgradeSheet extends ConsumerWidget {
                               height: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : Text('${product.price} で購入する（買い切り）'),
+                          : Text(
+                              l10n.t(
+                                '${product.price} で購入する（買い切り）',
+                                'Buy for ${product.price} (One-Time)',
+                              ),
+                            ),
                     ),
                     const SizedBox(height: 8),
                     TextButton(
@@ -114,23 +143,25 @@ class _ProUpgradeSheet extends ConsumerWidget {
                           : () => ref
                                 .read(proPurchaseControllerProvider.notifier)
                                 .restore(),
-                      child: const Text('購入を復元する'),
+                      child: Text(l10n.t('購入を復元する', 'Restore Purchase')),
                     ),
                   ],
                 );
               },
-              loading: () =>
-                  const Center(child: CircularProgressIndicator()),
-              error: (_, _) => const Text('ストアに接続できませんでした。'),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (_, _) => Text(
+                l10n.t('ストアに接続できませんでした。', 'Could not connect to the store.'),
+              ),
             ),
             if (purchase.hasError) ...[
               const SizedBox(height: 8),
               Text(
-                '購入処理でエラーが発生しました。もう一度お試しください。',
+                l10n.t(
+                  '購入処理でエラーが発生しました。もう一度お試しください。',
+                  'An error occurred during purchase. Please try again.',
+                ),
                 style: TextStyle(color: context.colors.error),
               ),
-              // ストアが返した理由も出す。英語のことがあるが、
-              // 「何も分からない」よりは問い合わせのときに役に立つ。
               if (purchase.message case final message?) ...[
                 const SizedBox(height: 4),
                 Text(

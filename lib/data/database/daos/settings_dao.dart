@@ -10,6 +10,7 @@ part 'settings_dao.g.dart';
 abstract final class SettingKeys {
   static const selectedVehicleId = 'selected_vehicle_id';
   static const themeMode = 'theme_mode';
+  static const appLanguage = 'app_language';
   static const distanceUnit = 'distance_unit';
   static const fuelEconomyUnit = 'fuel_economy_unit';
   static const notificationEnabled = 'notification_enabled';

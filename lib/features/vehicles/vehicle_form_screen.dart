@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../../domain/services/shaken_calculator.dart';
@@ -272,6 +273,8 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
+    final l10n = context.l10n;
+
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, _) async {
@@ -282,7 +285,11 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.isNew ? '車両を登録' : '車両を編集'),
+          title: Text(
+            widget.isNew
+                ? l10n.t('車両を登録', 'Add Vehicle')
+                : l10n.t('車両を編集', 'Edit Vehicle'),
+          ),
           actions: [
             TextButton(
               onPressed: _saving ? null : _save,
@@ -292,7 +299,7 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('保存'),
+                  : Text(l10n.save),
             ),
             const SizedBox(width: 8),
           ],
@@ -310,7 +317,12 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
                 OutlinedButton.icon(
                   onPressed: () => setState(() => _showDetails = true),
                   icon: const Icon(Icons.expand_more),
-                  label: const Text('詳しい情報を入力する（あとからでも編集できます）'),
+                  label: Text(
+                    l10n.t(
+                      '詳しい情報を入力する（あとからでも編集できます）',
+                      'Add more details (optional, editable anytime)',
+                    ),
+                  ),
                 )
               else ...[
                 _identitySection(),
@@ -326,92 +338,112 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
     );
   }
 
-  Widget _basicSection() => SectionCard(
-    title: '基本',
-    icon: Icons.directions_car,
-    child: Column(
-      children: [
-        Center(child: _photoPicker()),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _name,
-          decoration: const InputDecoration(
-            labelText: '愛称 *',
-            hintText: '通勤号、パパの車 など',
-          ),
-          textInputAction: TextInputAction.next,
-          validator: (v) =>
-              (v == null || v.trim().isEmpty) ? '愛称を入力してください' : null,
-        ),
-        const SizedBox(height: 16),
-        _kindSelector(),
-        const SizedBox(height: 16),
-        _catalogPickerTile(),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _currentOdometer,
-          decoration: const InputDecoration(
-            labelText: '現在の走行距離 *',
-            suffixText: 'km',
-            helperText: '交換時期の予測に使います',
-          ),
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          validator: (v) {
-            if (v == null || v.trim().isEmpty) return '走行距離を入力してください';
-            return double.tryParse(v.trim()) == null ? '数値を入力してください' : null;
-          },
-        ),
-        const SizedBox(height: 16),
-        DropdownButtonFormField<FuelType>(
-          initialValue: _fuelType,
-          decoration: const InputDecoration(labelText: '燃料'),
-          items: [
-            for (final type in FuelType.values)
-              DropdownMenuItem(value: type, child: Text(type.label)),
-          ],
-          onChanged: (v) => setState(() {
-            _fuelType = v ?? FuelType.regular;
-            _dirty = true;
-          }),
-        ),
-        const SizedBox(height: 16),
-        _dateField(
-          label: '初度登録年月',
-          helper: '車検証に記載。車検の満了日を自動で見積もります',
-          value: _firstRegistration,
-          onChanged: (v) => setState(() {
-            _firstRegistration = v;
-            _dirty = true;
-          }),
-        ),
-        if (_kind == VehicleKind.motorcycle) ...[
+  Widget _basicSection() {
+    final l10n = context.l10n;
+    return SectionCard(
+      title: l10n.t('基本', 'Basic Info'),
+      icon: Icons.directions_car,
+      child: Column(
+        children: [
+          Center(child: _photoPicker()),
           const SizedBox(height: 16),
           TextFormField(
-            controller: _displacement,
-            decoration: const InputDecoration(
-              labelText: '排気量',
-              suffixText: 'cc',
-              helperText: '250cc以下は車検がないため、期限の項目を作りません',
+            controller: _name,
+            decoration: InputDecoration(
+              labelText: l10n.t('愛称 *', 'Nickname *'),
+              hintText: l10n.t('通勤号、パパの車 など', 'e.g. Daily Driver, Family SUV'),
+            ),
+            textInputAction: TextInputAction.next,
+            validator: (v) => (v == null || v.trim().isEmpty)
+                ? l10n.t('愛称を入力してください', 'Please enter a vehicle name')
+                : null,
+          ),
+          const SizedBox(height: 16),
+          _kindSelector(),
+          const SizedBox(height: 16),
+          _catalogPickerTile(),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _currentOdometer,
+            decoration: InputDecoration(
+              labelText: l10n.t('現在の走行距離 *', 'Current Odometer *'),
+              suffixText: 'km',
+              helperText: l10n.t(
+                '交換時期の予測に使います',
+                'Used to forecast upcoming maintenance',
+              ),
             ),
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            validator: (v) {
+              if (v == null || v.trim().isEmpty) {
+                return l10n.t('走行距離を入力してください', 'Please enter odometer reading');
+              }
+              return double.tryParse(v.trim()) == null
+                  ? l10n.t('数値を入力してください', 'Please enter a valid number')
+                  : null;
+            },
           ),
+          const SizedBox(height: 16),
+          DropdownButtonFormField<FuelType>(
+            initialValue: _fuelType,
+            decoration: InputDecoration(
+              labelText: l10n.t('燃料', 'Fuel Type'),
+            ),
+            items: [
+              for (final type in FuelType.values)
+                DropdownMenuItem(
+                  value: type,
+                  child: Text(l10n.fuelTypeLabel(type)),
+                ),
+            ],
+            onChanged: (v) => setState(() {
+              _fuelType = v ?? FuelType.regular;
+              _dirty = true;
+            }),
+          ),
+          const SizedBox(height: 16),
+          _dateField(
+            label: l10n.t('初度登録年月', 'First Registration'),
+            helper: l10n.t(
+              '車検証に記載。車検の満了日を自動で見積もります',
+              'Used to estimate inspection renewal cycles',
+            ),
+            value: _firstRegistration,
+            onChanged: (v) => setState(() {
+              _firstRegistration = v;
+              _dirty = true;
+            }),
+          ),
+          if (_kind == VehicleKind.motorcycle) ...[
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _displacement,
+              decoration: InputDecoration(
+                labelText: l10n.t('排気量', 'Displacement'),
+                suffixText: 'cc',
+                helperText: l10n.t(
+                  '250cc以下は車検がないため、期限の項目を作りません',
+                  'Motorcycles 250cc or under skip periodic inspection items',
+                ),
+              ),
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            ),
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 
-  /// メーカー・車種の選択入口。
-  ///
-  /// ここで選んだ内容は下の入力欄に反映されるだけで、あとから自由に直せる。
-  /// カタログに無い車もあるので、選択を必須にはしない。
   Widget _catalogPickerTile() {
+    final l10n = context.l10n;
     final selected = _maker.text.isNotEmpty || _model.text.isNotEmpty;
     final detail = [
       if (_generationCode.text.isNotEmpty) _generationCode.text,
       if (_generationPhase.text.isNotEmpty) _generationPhase.text,
-      if (_modelCode.text.isNotEmpty) '型式 ${_modelCode.text}',
+      if (_modelCode.text.isNotEmpty)
+        l10n.t('型式 ${_modelCode.text}', 'Code ${_modelCode.text}'),
     ].join(' / ');
 
     return Card(
@@ -429,7 +461,7 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
                   _maker.text,
                   _model.text,
                 ].where((s) => s.isNotEmpty).join(' ')
-              : 'メーカー・車種を選ぶ',
+              : l10n.t('メーカー・車種を選ぶ', 'Select Make & Model'),
           style: context.texts.titleSmall?.copyWith(
             fontWeight: FontWeight.w700,
             color: selected ? context.colors.onPrimaryContainer : null,
@@ -437,8 +469,13 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
         ),
         subtitle: Text(
           selected
-              ? (detail.isEmpty ? 'タップして選び直す' : detail)
-              : 'リストから選ぶと、適合するパーツを探しやすくなります',
+              ? (detail.isEmpty
+                    ? l10n.t('タップして選び直す', 'Tap to change')
+                    : detail)
+              : l10n.t(
+                  'リストから選ぶと、適合するパーツを探しやすくなります',
+                  'Choose from catalog for easier part lookup',
+                ),
           style: context.texts.bodySmall?.copyWith(
             color: selected ? context.colors.onPrimaryContainer : null,
           ),
@@ -508,6 +545,7 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
   );
 
   Future<void> _choosePhoto() async {
+    final l10n = context.l10n;
     final action = await showModalBottomSheet<_PhotoAction>(
       context: context,
       builder: (context) => SafeArea(
@@ -516,24 +554,29 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.auto_awesome_outlined),
-              title: const Text('アイコンスタジオで作成'),
-              subtitle: const Text('背景切り抜き・カラー背景で仕上げる'),
+              title: Text(l10n.t('アイコンスタジオで作成', 'Create in Icon Studio')),
+              subtitle: Text(
+                l10n.t(
+                  '背景切り抜き・カラー背景で仕上げる',
+                  'Cut out subject & customize backdrop',
+                ),
+              ),
               onTap: () => Navigator.pop(context, _PhotoAction.studio),
             ),
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('写真を撮る'),
+              title: Text(l10n.t('写真を撮る', 'Take Photo')),
               onTap: () => Navigator.pop(context, _PhotoAction.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('ギャラリーから選ぶ'),
+              title: Text(l10n.t('ギャラリーから選ぶ', 'Choose from Library')),
               onTap: () => Navigator.pop(context, _PhotoAction.gallery),
             ),
             if (_photoPath != null)
               ListTile(
                 leading: const Icon(Icons.delete_outline),
-                title: const Text('写真を削除'),
+                title: Text(l10n.t('写真を削除', 'Remove Photo')),
                 onTap: () => Navigator.pop(context, _PhotoAction.remove),
               ),
           ],
@@ -554,7 +597,9 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
           builder: (_) => VehicleIconStudioScreen(
             initialPhotoPath: _photoPath,
             vehicleKind: _kind,
-            vehicleName: _name.text.trim().isEmpty ? '愛車' : _name.text.trim(),
+            vehicleName: _name.text.trim().isEmpty
+                ? l10n.t('愛車', 'My Vehicle')
+                : _name.text.trim(),
             odometerKm: _toDouble(_currentOdometer) ?? 0,
           ),
         ),
@@ -575,9 +620,11 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
       if (path != null) _replacePhoto(path);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('写真を取得できませんでした')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.t('写真を取得できませんでした', 'Could not load photo')),
+        ),
+      );
     }
   }
 
@@ -592,31 +639,31 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
     }
   }
 
-  Widget _kindSelector() => Align(
-    alignment: Alignment.centerLeft,
-    child: Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final kind in VehicleKind.values)
-          ChoiceChip(
-            selected: _kind == kind,
-            avatar: Icon(vehicleIcon(kind), size: 18),
-            label: Text(kind.label),
-            onSelected: (_) => setState(() {
-              _kind = kind;
-              _dirty = true;
-            }),
-          ),
-      ],
-    ),
-  );
+  Widget _kindSelector() {
+    final l10n = context.l10n;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final kind in VehicleKind.values)
+            ChoiceChip(
+              selected: _kind == kind,
+              avatar: Icon(vehicleIcon(kind), size: 18),
+              label: Text(l10n.vehicleKindLabel(kind)),
+              onSelected: (_) => setState(() {
+                _kind = kind;
+                _dirty = true;
+              }),
+            ),
+        ],
+      ),
+    );
+  }
 
-  /// 入力した初度登録年月から、車検満了日の見積もりをその場で見せる。
-  ///
-  /// 「アプリが勝手に決めた値」ではなく「これで合っていますか？」と
-  /// 確認してもらうために、保存前に見せる。
   Widget _shakenPreview() {
+    final l10n = context.l10n;
     final due = ShakenCalculator.nextDueDate(
       kind: _kind,
       firstRegistrationDate: _firstRegistration,
@@ -652,8 +699,14 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
                 children: [
                   Text(
                     rule == null
-                        ? 'この車両には車検の項目を作りません'
-                        : '次回の車検満了日（見込み）：${Fmt.date(due)}',
+                        ? l10n.t(
+                            'この車両には車検の項目を作りません',
+                            'No periodic inspection item will be created',
+                          )
+                        : l10n.t(
+                            '次回の車検満了日（見込み）：${Fmt.date(due)}',
+                            'Estimated Next Inspection: ${Fmt.date(due, isEn: true)}',
+                          ),
                     style: context.texts.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
@@ -661,8 +714,14 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
                   const SizedBox(height: 4),
                   Text(
                     rule == null
-                        ? '車検が必要な場合は、登録後に「期限」から手動で追加できます。'
-                        : '一般的な周期からの見積もりです。登録後、車検証を見て正しい満了日に修正してください。',
+                        ? l10n.t(
+                            '車検が必要な場合は、登録後に「期限」から手動で追加できます。',
+                            'You can add an inspection deadline manually later from Deadlines.',
+                          )
+                        : l10n.t(
+                            '一般的な周期からの見積もりです。登録後、車検証を見て正しい満了日に修正してください。',
+                            'Estimated from standard cycles. Adjust to match your official documents after saving.',
+                          ),
                     style: context.texts.bodySmall?.copyWith(
                       color: context.colors.onSurfaceVariant,
                     ),
@@ -676,266 +735,314 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
     );
   }
 
-  Widget _identitySection() => SectionCard(
-    title: '車両情報',
-    icon: Icons.badge_outlined,
-    child: Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: _maker,
-                decoration: const InputDecoration(labelText: 'メーカー'),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextFormField(
-                controller: _model,
-                decoration: const InputDecoration(labelText: '車種'),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: _generationCode,
-                decoration: const InputDecoration(
-                  labelText: '世代',
-                  hintText: 'DE系(3代目)',
+  Widget _identitySection() {
+    final l10n = context.l10n;
+    return SectionCard(
+      title: l10n.t('車両情報', 'Vehicle Info'),
+      icon: Icons.badge_outlined,
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _maker,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('メーカー', 'Make'),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextFormField(
-                controller: _generationPhase,
-                decoration: const InputDecoration(
-                  labelText: '前期・後期',
-                  hintText: '前期',
-                  helperText: '部品はここで変わることがあります',
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextFormField(
+                  controller: _model,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('車種', 'Model'),
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: _modelCode,
-                decoration: const InputDecoration(
-                  labelText: '型式',
-                  hintText: 'DE3FS',
-                  helperText: '車検証の「型式」欄',
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextFormField(
-                controller: _modelYear,
-                decoration: const InputDecoration(
-                  labelText: '年式',
-                  suffixText: '年',
-                ),
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: _grade,
-                decoration: const InputDecoration(labelText: 'グレード'),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextFormField(
-                controller: _color,
-                decoration: const InputDecoration(labelText: '色'),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Text('ナンバー', style: context.texts.labelMedium),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              flex: 3,
-              child: TextFormField(
-                controller: _plateRegion,
-                decoration: const InputDecoration(labelText: '地域'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 2,
-              child: TextFormField(
-                controller: _plateClass,
-                decoration: const InputDecoration(labelText: '分類'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 2,
-              child: TextFormField(
-                controller: _plateKana,
-                decoration: const InputDecoration(labelText: 'かな'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 3,
-              child: TextFormField(
-                controller: _plateNumber,
-                decoration: const InputDecoration(labelText: '番号'),
-              ),
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
-
-  Widget _purchaseSection() => SectionCard(
-    title: '購入時の情報',
-    icon: Icons.receipt_long_outlined,
-    child: Column(
-      children: [
-        _dateField(
-          label: '購入日',
-          helper: '走行ペースの推定に使います',
-          value: _purchaseDate,
-          onChanged: (v) => setState(() {
-            _purchaseDate = v;
-            _dirty = true;
-          }),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: _purchaseOdometer,
-                decoration: const InputDecoration(
-                  labelText: '購入時の走行距離',
-                  suffixText: 'km',
-                ),
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextFormField(
-                controller: _purchasePrice,
-                decoration: const InputDecoration(
-                  labelText: '購入価格',
-                  prefixText: '¥',
-                ),
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _tankCapacity,
-          decoration: InputDecoration(
-            labelText: 'タンク容量',
-            suffixText: _fuelType.unit,
-            helperText: '給油量の入力ミスを検出するのに使います',
+            ],
           ),
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        ),
-      ],
-    ),
-  );
-
-  Widget _conditionSection() => SectionCard(
-    title: '使い方',
-    icon: Icons.tune,
-    child: Column(
-      children: [
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _isSevereCondition,
-          onChanged: (v) => setState(() {
-            _isSevereCondition = v;
-            _dirty = true;
-          }),
-          title: const Text('シビアコンディションで使っている'),
-          subtitle: const Text(
-            '短距離の繰り返し、悪路、山道、渋滞が多い場合。'
-            '消耗品の交換間隔を通常の半分で作成します（登録時のみ反映）',
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _generationCode,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('世代', 'Generation'),
+                    hintText: l10n.t('DE系(3代目)', 'e.g. Gen 3'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextFormField(
+                  controller: _generationPhase,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('前期・後期', 'Phase / Facelift'),
+                    hintText: l10n.t('前期', 'e.g. Pre-facelift'),
+                    helperText: l10n.t(
+                      '部品はここで変わることがあります',
+                      'Parts often vary by facelift',
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-          isThreeLine: true,
-        ),
-        if (_kind == VehicleKind.car || _kind == VehicleKind.kei)
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _isCargo,
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _modelCode,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('型式', 'Model Code'),
+                    hintText: 'DE3FS',
+                    helperText: l10n.t('車検証の「型式」欄', 'Chassis / model code'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextFormField(
+                  controller: _modelYear,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('年式', 'Model Year'),
+                    suffixText: l10n.t('年', ''),
+                  ),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _grade,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('グレード', 'Trim / Grade'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextFormField(
+                  controller: _color,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('色', 'Color'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            l10n.t('ナンバー', 'License Plate'),
+            style: context.texts.labelMedium,
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: TextFormField(
+                  controller: _plateRegion,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('地域', 'Region'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: TextFormField(
+                  controller: _plateClass,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('分類', 'Class'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: TextFormField(
+                  controller: _plateKana,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('かな', 'Code'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 3,
+                child: TextFormField(
+                  controller: _plateNumber,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('番号', 'Number'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _purchaseSection() {
+    final l10n = context.l10n;
+    return SectionCard(
+      title: l10n.t('購入時の情報', 'Purchase Info'),
+      icon: Icons.receipt_long_outlined,
+      child: Column(
+        children: [
+          _dateField(
+            label: l10n.t('購入日', 'Purchase Date'),
+            helper: l10n.t('走行ペースの推定に使います', 'Used to estimate driving pace'),
+            value: _purchaseDate,
             onChanged: (v) => setState(() {
-              _isCargo = v;
+              _purchaseDate = v;
               _dirty = true;
             }),
-            title: const Text('貨物登録（4ナンバーなど）'),
-            subtitle: const Text('乗用車と車検の周期が異なります'),
           ),
-        const SizedBox(height: 8),
-        TextFormField(
-          controller: _note,
-          decoration: const InputDecoration(labelText: 'メモ'),
-          maxLines: 3,
-        ),
-      ],
-    ),
-  );
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _purchaseOdometer,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('購入時の走行距離', 'Odometer at Purchase'),
+                    suffixText: 'km',
+                  ),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextFormField(
+                  controller: _purchasePrice,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('購入価格', 'Purchase Price'),
+                    prefixText: l10n.currencySymbol,
+                  ),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _tankCapacity,
+            decoration: InputDecoration(
+              labelText: l10n.t('タンク容量', 'Tank Capacity'),
+              suffixText: _fuelType.unit,
+              helperText: l10n.t(
+                '給油量の入力ミスを検出するのに使います',
+                'Helps detect fuel volume typos',
+              ),
+            ),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _conditionSection() {
+    final l10n = context.l10n;
+    return SectionCard(
+      title: l10n.t('使い方', 'Driving Conditions'),
+      icon: Icons.tune,
+      child: Column(
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _isSevereCondition,
+            onChanged: (v) => setState(() {
+              _isSevereCondition = v;
+              _dirty = true;
+            }),
+            title: Text(l10n.t('シビアコンディションで使っている', 'Severe Driving Conditions')),
+            subtitle: Text(
+              l10n.t(
+                '短距離の繰り返し、悪路、山道、渋滞が多い場合。'
+                '消耗品の交換間隔を通常の半分で作成します（登録時のみ反映）',
+                'Frequent short trips, rough roads, hills, or heavy traffic. '
+                'Halves default maintenance intervals (applied when creating vehicle).',
+              ),
+            ),
+            isThreeLine: true,
+          ),
+          if (_kind == VehicleKind.car || _kind == VehicleKind.kei)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _isCargo,
+              onChanged: (v) => setState(() {
+                _isCargo = v;
+                _dirty = true;
+              }),
+              title: Text(l10n.t('貨物登録（4ナンバーなど）', 'Commercial / Cargo Registration')),
+              subtitle: Text(
+                l10n.t(
+                  '乗用車と車検の周期が異なります',
+                  'Uses commercial inspection schedule',
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: _note,
+            decoration: InputDecoration(labelText: l10n.notes),
+            maxLines: 3,
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _dateField({
     required String label,
     required DateTime? value,
     required ValueChanged<DateTime?> onChanged,
     String? helper,
-  }) => InkWell(
-    onTap: () async {
-      final picked = await showDatePicker(
-        context: context,
-        initialDate: value ?? DateTime.now(),
-        firstDate: DateTime(1950),
-        lastDate: DateTime.now().add(const Duration(days: 365)),
-        initialDatePickerMode: DatePickerMode.year,
-      );
-      if (picked != null) onChanged(picked);
-    },
-    child: InputDecorator(
-      decoration: InputDecoration(
-        labelText: label,
-        helperText: helper,
-        suffixIcon: value == null
-            ? const Icon(Icons.calendar_today, size: 18)
-            : IconButton(
-                icon: const Icon(Icons.clear, size: 18),
-                onPressed: () => onChanged(null),
-              ),
+  }) {
+    final l10n = context.l10n;
+    return InkWell(
+      onTap: () async {
+        final picked = await showDatePicker(
+          context: context,
+          initialDate: value ?? DateTime.now(),
+          firstDate: DateTime(1950),
+          lastDate: DateTime.now().add(const Duration(days: 365)),
+          initialDatePickerMode: DatePickerMode.year,
+        );
+        if (picked != null) onChanged(picked);
+      },
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          helperText: helper,
+          suffixIcon: value == null
+              ? const Icon(Icons.calendar_today, size: 18)
+              : IconButton(
+                  icon: const Icon(Icons.clear, size: 18),
+                  onPressed: () => onChanged(null),
+                ),
+        ),
+        child: Text(
+          value == null ? l10n.notSet : Fmt.date(value, isEn: l10n.isEnglish),
+        ),
       ),
-      child: Text(value == null ? '未設定' : Fmt.date(value)),
-    ),
-  );
+    );
+  }
 }
 
 enum _PhotoAction { studio, camera, gallery, remove }

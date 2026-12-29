@@ -199,6 +199,20 @@ enum PaceSource {
   bool get isRough => this == PaceSource.fallbackDefault;
 }
 
+/// アプリの表示言語設定。
+enum AppLanguage {
+  system,
+  ja,
+  en;
+
+  /// `null` は端末のシステム設定に従う。
+  String? get languageCode => switch (this) {
+    AppLanguage.system => null,
+    AppLanguage.ja => 'ja',
+    AppLanguage.en => 'en',
+  };
+}
+
 /// 距離の表示単位。内部は常に km で保持する。
 enum DistanceUnit {
   km('km', 1),

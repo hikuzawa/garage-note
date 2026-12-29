@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../data/database/database.dart';
 import '../../services/vehicle_icon_service.dart';
 import '../pro/pro_upgrade_sheet.dart';
@@ -46,7 +47,7 @@ class StatusChip extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Text(
-            status.label,
+            context.l10n.maintenanceStatusLabel(status),
             style: TextStyle(
               fontSize: compact ? 10.5 : 11.5,
               fontWeight: FontWeight.w700,
@@ -486,17 +487,18 @@ class VehicleSelector extends ConsumerWidget {
     final vehicles = ref.watch(vehiclesProvider).value ?? const <Vehicle>[];
     final current = ref.watch(currentVehicleProvider);
     final s = context.surfaces;
+    final l10n = context.l10n;
 
     if (current == null) {
       return TextButton.icon(
         onPressed: () => addVehicleOrShowPaywall(context, ref),
         icon: const Icon(Icons.add),
-        label: const Text('車両を登録'),
+        label: Text(l10n.t('車両を登録', 'Add Vehicle')),
       );
     }
 
     final selectorPill = PopupMenuButton<String>(
-      tooltip: '車両の切り替え・追加',
+      tooltip: l10n.t('車両の切り替え・追加', 'Switch or add vehicle'),
       position: PopupMenuPosition.under,
       color: s.card,
       shape: RoundedRectangleBorder(
@@ -546,7 +548,7 @@ class VehicleSelector extends ConsumerWidget {
               Icon(Icons.add_circle_outline, size: 20, color: s.primary),
               const SizedBox(width: 10),
               Text(
-                '車両を追加',
+                l10n.t('車両を追加', 'Add Vehicle'),
                 style: TextStyle(color: s.primary, fontWeight: FontWeight.w600),
               ),
             ],
@@ -558,7 +560,10 @@ class VehicleSelector extends ConsumerWidget {
             children: [
               Icon(Icons.garage_outlined, size: 20, color: s.textSecondary),
               const SizedBox(width: 10),
-              Text('車両を管理', style: TextStyle(color: s.textPrimary)),
+              Text(
+                l10n.t('車両を管理', 'Manage Vehicles'),
+                style: TextStyle(color: s.textPrimary),
+              ),
             ],
           ),
         ),
@@ -741,9 +746,13 @@ Future<void> addVehicleOrShowPaywall(BuildContext context, WidgetRef ref) async 
     final count = await ref.read(vehicleRepositoryProvider).count();
     if (count >= freeVehicleLimit) {
       if (context.mounted) {
+        final l10n = context.l10n;
         await showProUpgradeSheet(
           context,
-          reason: '無料版で登録できる車両は$freeVehicleLimit台までです。Proにすると台数無制限になります。',
+          reason: l10n.t(
+            '無料版で登録できる車両は$freeVehicleLimit台までです。Proにすると台数無制限になります。',
+            'The free plan supports up to $freeVehicleLimit vehicles. Upgrade to Pro for unlimited vehicles.',
+          ),
         );
       }
       return;
@@ -837,7 +846,10 @@ class AsyncBuilder<T> extends StatelessWidget {
           children: [
             Icon(Icons.error_outline, color: context.colors.error, size: 40),
             const SizedBox(height: 12),
-            Text('読み込みに失敗しました', style: context.texts.titleSmall),
+            Text(
+              context.l10n.t('読み込みに失敗しました', 'Failed to load data'),
+              style: context.texts.titleSmall,
+            ),
             const SizedBox(height: 4),
             Text(
               '$error',
@@ -855,19 +867,22 @@ class AsyncBuilder<T> extends StatelessWidget {
 
 /// 破棄確認のダイアログ。フォームで共通利用する。
 Future<bool> confirmDiscard(BuildContext context) async {
+  final l10n = context.l10n;
   final result = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('編集内容を破棄しますか？'),
-      content: const Text('保存していない変更は失われます。'),
+      title: Text(l10n.t('編集内容を破棄しますか？', 'Discard changes?')),
+      content: Text(
+        l10n.t('保存していない変更は失われます。', 'Unsaved changes will be lost.'),
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('編集を続ける'),
+          child: Text(l10n.t('編集を続ける', 'Keep Editing')),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, true),
-          child: const Text('破棄する'),
+          child: Text(l10n.t('破棄する', 'Discard')),
         ),
       ],
     ),
@@ -881,6 +896,7 @@ Future<bool> confirmDelete(
   required String title,
   required String message,
 }) async {
+  final l10n = context.l10n;
   final result = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -889,7 +905,7 @@ Future<bool> confirmDelete(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('キャンセル'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           style: FilledButton.styleFrom(
@@ -897,7 +913,7 @@ Future<bool> confirmDelete(
             foregroundColor: context.colors.onError,
           ),
           onPressed: () => Navigator.pop(context, true),
-          child: const Text('削除'),
+          child: Text(l10n.delete),
         ),
       ],
     ),

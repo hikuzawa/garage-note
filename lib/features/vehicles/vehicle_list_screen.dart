@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../../services/vehicle_icon_service.dart';
@@ -15,20 +16,21 @@ class VehicleListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final vehicles = ref.watch(vehiclesProvider);
     final archived = ref.watch(archivedVehiclesProvider).value ?? const [];
     final currentId = ref.watch(currentVehicleIdProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('車両'),
+        title: Text(l10n.t('車両', 'Vehicles')),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 14),
             child: FilledButton.icon(
               onPressed: () => addVehicleOrShowPaywall(context, ref),
               icon: const Icon(Icons.add_rounded, size: 17),
-              label: const Text('車両を追加'),
+              label: Text(l10n.t('車両を追加', 'Add Vehicle')),
               style: FilledButton.styleFrom(
                 minimumSize: const Size(0, 36),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -50,11 +52,11 @@ class VehicleListScreen extends ConsumerWidget {
           if (list.isEmpty && archived.isEmpty) {
             return EmptyState(
               icon: Icons.garage_outlined,
-              title: '登録された車両がありません',
+              title: l10n.t('登録された車両がありません', 'No vehicles registered'),
               action: FilledButton.icon(
                 onPressed: () => context.push(Routes.vehicleNew),
                 icon: const Icon(Icons.add),
-                label: const Text('車両を登録する'),
+                label: Text(l10n.t('車両を登録する', 'Add Vehicle')),
               ),
             );
           }
@@ -72,7 +74,7 @@ class VehicleListScreen extends ConsumerWidget {
               if (archived.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Text(
-                  'アーカイブ済み',
+                  l10n.t('アーカイブ済み', 'Archived'),
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -105,6 +107,7 @@ class _VehicleCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     final unit = ref.watch(distanceUnitProvider);
     final shape =
         ref.watch(vehicleIconShapeProvider(vehicle.id)).value ??
@@ -175,7 +178,11 @@ class _VehicleCard extends ConsumerWidget {
                       ),
                     const SizedBox(height: 4),
                     Text(
-                      Fmt.distance(vehicle.currentOdometerKm, unit: unit),
+                      Fmt.distance(
+                        vehicle.currentOdometerKm,
+                        unit: unit,
+                        isEn: l10n.isEnglish,
+                      ),
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
@@ -194,7 +201,10 @@ class _VehicleCard extends ConsumerWidget {
                     minimumSize: const Size(0, 34),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
-                  child: const Text('選択', style: TextStyle(fontSize: 12)),
+                  child: Text(
+                    l10n.t('選択', 'Select'),
+                    style: const TextStyle(fontSize: 12),
+                  ),
                 ),
             ],
           ),

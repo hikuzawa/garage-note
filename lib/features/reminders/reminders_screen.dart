@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../../data/repositories/legal_event_repository.dart';
@@ -15,21 +16,22 @@ class RemindersScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final vehicle = ref.watch(currentVehicleProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('期限')),
+      appBar: AppBar(title: Text(l10n.t('期限', 'Deadlines'))),
       floatingActionButton: vehicle == null
           ? null
           : FloatingActionButton.extended(
               onPressed: () => _addCustom(context, ref, vehicle.id),
               icon: const Icon(Icons.add),
-              label: const Text('期限を追加'),
+              label: Text(l10n.t('期限を追加', 'Add Deadline')),
             ),
       body: vehicle == null
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.event_outlined,
-              title: '車両を登録すると管理できます',
+              title: l10n.t('車両を登録すると管理できます', 'Add a vehicle to manage deadlines'),
             )
           : AsyncBuilder(
               value: ref.watch(legalEventsProvider(vehicle.id)),
@@ -51,8 +53,12 @@ class RemindersScreen extends ConsumerWidget {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              '初期値は一般的な周期からの見積もりです。'
-                              '車検証や保険証券を確認して、正しい日付に修正してください。',
+                              l10n.t(
+                                '初期値は一般的な周期からの見積もりです。'
+                                '車検証や保険証券を確認して、正しい日付に修正してください。',
+                                'Initial dates are estimates based on standard cycles. '
+                                'Please check your registration or policy documents and adjust as needed.',
+                              ),
                               style: context.texts.bodySmall,
                             ),
                           ),
@@ -74,27 +80,31 @@ class RemindersScreen extends ConsumerWidget {
     WidgetRef ref,
     String vehicleId,
   ) async {
+    final l10n = context.l10n;
     final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('期限を追加'),
+        title: Text(l10n.t('期限を追加', 'Add Deadline')),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: '名称',
-            hintText: '駐車場の更新、ETCカードの有効期限 など',
+          decoration: InputDecoration(
+            labelText: l10n.t('名称', 'Title'),
+            hintText: l10n.t(
+              '駐車場の更新、ETCカードの有効期限 など',
+              'e.g. Parking permit, registration renewal',
+            ),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('キャンセル'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('追加'),
+            child: Text(l10n.add),
           ),
         ],
       ),
@@ -122,6 +132,9 @@ class _EventCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final isEn = l10n.isEnglish;
+    final name = l10n.legalEventName(view.event);
     final days = view.remainingDays;
     final status = days == null
         ? MaintenanceStatus.unknown
@@ -144,7 +157,7 @@ class _EventCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    view.displayName,
+                    name,
                     style: context.texts.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -156,9 +169,10 @@ class _EventCard extends ConsumerWidget {
             const SizedBox(height: 6),
             Text(
               view.event.dueDate == null
-                  ? '期限が未設定です'
-                  : '${Fmt.date(view.event.dueDate)}  '
-                        '（${Fmt.remainingDays(days)}）',
+                  ? l10n.t('期限が未設定です', 'Due date not set')
+                  : isEn
+                  ? '${Fmt.date(view.event.dueDate, isEn: true)} (${Fmt.remainingDays(days, isEn: true)})'
+                  : '${Fmt.date(view.event.dueDate)}  （${Fmt.remainingDays(days)}）',
               style: context.texts.bodyLarge?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: view.event.dueDate == null
@@ -168,8 +182,10 @@ class _EventCard extends ConsumerWidget {
             ),
             if (view.event.lastDoneDate != null)
               Text(
-                '前回：${Fmt.date(view.event.lastDoneDate)}'
-                '${view.event.lastCost == null ? "" : " / ${Fmt.yen(view.event.lastCost)}"}',
+                l10n.t(
+                  '前回：${Fmt.date(view.event.lastDoneDate)}${view.event.lastCost == null ? "" : " / ${Fmt.yen(view.event.lastCost)}"}',
+                  'Last: ${Fmt.date(view.event.lastDoneDate, isEn: true)}${view.event.lastCost == null ? "" : " / ${Fmt.yen(view.event.lastCost, isEn: true)}"}',
+                ),
                 style: context.texts.bodySmall?.copyWith(
                   color: context.colors.onSurfaceVariant,
                 ),
@@ -186,12 +202,12 @@ class _EventCard extends ConsumerWidget {
               children: [
                 TextButton(
                   onPressed: () => _edit(context, ref),
-                  child: const Text('編集'),
+                  child: Text(l10n.edit),
                 ),
                 const SizedBox(width: 4),
                 FilledButton(
-                  onPressed: () => _markDone(context, ref),
-                  child: const Text('完了した'),
+                  onPressed: () => _markDone(context, ref, name),
+                  child: Text(l10n.t('完了した', 'Mark Done')),
                 ),
               ],
             ),
@@ -221,7 +237,12 @@ class _EventCard extends ConsumerWidget {
         );
   }
 
-  Future<void> _markDone(BuildContext context, WidgetRef ref) async {
+  Future<void> _markDone(
+    BuildContext context,
+    WidgetRef ref,
+    String name,
+  ) async {
+    final l10n = context.l10n;
     final costController = TextEditingController(
       text: view.event.lastCost?.toString() ?? '',
     );
@@ -231,14 +252,14 @@ class _EventCard extends ConsumerWidget {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: Text('${view.displayName} を完了'),
+          title: Text(l10n.t('$name を完了', 'Complete $name')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('実施日'),
-                subtitle: Text(Fmt.date(date)),
+                title: Text(l10n.t('実施日', 'Date Completed')),
+                subtitle: Text(Fmt.date(date, isEn: l10n.isEnglish)),
                 trailing: const Icon(Icons.calendar_today, size: 18),
                 onTap: () async {
                   final picked = await showDatePicker(
@@ -252,10 +273,13 @@ class _EventCard extends ConsumerWidget {
               ),
               TextField(
                 controller: costController,
-                decoration: const InputDecoration(
-                  labelText: 'かかった費用',
-                  prefixText: '¥',
-                  helperText: '維持費の集計に反映されます',
+                decoration: InputDecoration(
+                  labelText: l10n.t('かかった費用', 'Cost'),
+                  prefixText: l10n.currencySymbol,
+                  helperText: l10n.t(
+                    '維持費の集計に反映されます',
+                    'Added to your ownership cost summary',
+                  ),
                 ),
                 keyboardType: TextInputType.number,
               ),
@@ -264,11 +288,11 @@ class _EventCard extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('キャンセル'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('完了にする'),
+              child: Text(l10n.t('完了にする', 'Confirm')),
             ),
           ],
         ),
@@ -319,76 +343,89 @@ class _EventSheetState extends State<_EventSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(
-      left: 20,
-      right: 20,
-      top: 20,
-      bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
-    ),
-    child: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            widget.view.displayName,
-            style: context.texts.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 20),
-          InkWell(
-            onTap: () async {
-              final picked = await showDatePicker(
-                context: context,
-                initialDate: _dueDate ?? DateTime.now(),
-                firstDate: DateTime(2000),
-                lastDate: DateTime(2100),
-              );
-              if (picked != null) setState(() => _dueDate = picked);
-            },
-            child: InputDecorator(
-              decoration: const InputDecoration(
-                labelText: '次回の期限',
-                suffixIcon: Icon(Icons.calendar_today, size: 18),
-              ),
-              child: Text(_dueDate == null ? '未設定' : Fmt.date(_dueDate)),
-            ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _recurrence,
-            decoration: const InputDecoration(
-              labelText: '更新の周期',
-              suffixText: 'ヶ月',
-              helperText: '「完了した」を押したときの、次回日の計算に使います',
-            ),
-            keyboardType: TextInputType.number,
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _note,
-            decoration: const InputDecoration(
-              labelText: 'メモ',
-              hintText: '保険会社、証券番号 など',
-            ),
-            maxLines: 2,
-          ),
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: () => Navigator.pop(
-              context,
-              _EventInput(
-                dueDate: _dueDate,
-                recurrenceMonths: int.tryParse(_recurrence.text.trim()),
-                note: _note.text.trim().isEmpty ? null : _note.text.trim(),
-              ),
-            ),
-            child: const Text('保存'),
-          ),
-        ],
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
       ),
-    ),
-  );
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.legalEventName(widget.view.event),
+              style: context.texts.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 20),
+            InkWell(
+              onTap: () async {
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: _dueDate ?? DateTime.now(),
+                  firstDate: DateTime(2000),
+                  lastDate: DateTime(2100),
+                );
+                if (picked != null) setState(() => _dueDate = picked);
+              },
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  labelText: l10n.t('次回の期限', 'Next Due Date'),
+                  suffixIcon: const Icon(Icons.calendar_today, size: 18),
+                ),
+                child: Text(
+                  _dueDate == null
+                      ? l10n.notSet
+                      : Fmt.date(_dueDate, isEn: l10n.isEnglish),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _recurrence,
+              decoration: InputDecoration(
+                labelText: l10n.t('更新の周期', 'Renewal Cycle'),
+                suffixText: l10n.t('ヶ月', 'months'),
+                helperText: l10n.t(
+                  '「完了した」を押したときの、次回日の計算に使います',
+                  'Used to calculate the next due date when marked done',
+                ),
+              ),
+              keyboardType: TextInputType.number,
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _note,
+              decoration: InputDecoration(
+                labelText: l10n.notes,
+                hintText: l10n.t(
+                  '保険会社、証券番号 など',
+                  'e.g. Insurer, policy number',
+                ),
+              ),
+              maxLines: 2,
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () => Navigator.pop(
+                context,
+                _EventInput(
+                  dueDate: _dueDate,
+                  recurrenceMonths: int.tryParse(_recurrence.text.trim()),
+                  note: _note.text.trim().isEmpty ? null : _note.text.trim(),
+                ),
+              ),
+              child: Text(l10n.save),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

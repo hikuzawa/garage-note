@@ -16,8 +16,9 @@ import 'services/reminder_scheduler.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 日本語の日付書式（曜日など）を使うために必要。
+  // 日本語・英語の日付書式（曜日など）を使うために必要。
   await initializeDateFormatting('ja');
+  await initializeDateFormatting('en');
 
   // google_mobile_ads は Web 未対応。
   if (!kIsWeb) {

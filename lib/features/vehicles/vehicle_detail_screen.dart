@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../../services/obd/obd_protocol.dart';
@@ -27,16 +28,17 @@ class VehicleDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final vehicleAsync = ref.watch(vehicleProvider(vehicleId));
 
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        title: const Text('車両詳細'),
+        title: Text(l10n.t('車両詳細', 'Vehicle Details')),
         actions: [
           TextButton(
             onPressed: () => context.push(Routes.vehicleEdit(vehicleId)),
-            child: const Text('編集'),
+            child: Text(l10n.edit),
           ),
           _menu(context, ref),
         ],
@@ -45,9 +47,9 @@ class VehicleDetailScreen extends ConsumerWidget {
         value: vehicleAsync,
         builder: (vehicle) {
           if (vehicle == null) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.help_outline,
-              title: 'この車両は見つかりませんでした',
+              title: l10n.t('この車両は見つかりませんでした', 'Vehicle not found'),
             );
           }
           return _Body(vehicle: vehicle);
@@ -58,6 +60,7 @@ class VehicleDetailScreen extends ConsumerWidget {
 
   Widget _menu(BuildContext context, WidgetRef ref) => Consumer(
     builder: (context, ref, _) {
+      final l10n = context.l10n;
       final vehicle = ref.watch(vehicleProvider(vehicleId)).value;
       if (vehicle == null) return const SizedBox.shrink();
 
@@ -78,8 +81,14 @@ class VehicleDetailScreen extends ConsumerWidget {
             case 'delete':
               final ok = await confirmDelete(
                 context,
-                title: '「${vehicle.name}」を削除しますか？',
-                message: '給油記録・整備記録・期限もすべて削除されます。この操作は取り消せません。',
+                title: l10n.t(
+                  '「${vehicle.name}」を削除しますか？',
+                  'Delete "${vehicle.name}"?',
+                ),
+                message: l10n.t(
+                  '給油記録・整備記録・期限もすべて削除されます。この操作は取り消せません。',
+                  'All fuel logs, service records, and deadlines for this vehicle will be deleted. This cannot be undone.',
+                ),
               );
               if (!ok) return;
               await repo.deletePermanently(vehicleId);
@@ -92,20 +101,20 @@ class VehicleDetailScreen extends ConsumerWidget {
           }
         },
         itemBuilder: (context) => [
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'icon',
             child: ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.auto_awesome_outlined),
-              title: Text('愛車アイコンを作成'),
+              leading: const Icon(Icons.auto_awesome_outlined),
+              title: Text(l10n.t('愛車アイコンを作成', 'Vehicle Icon Studio')),
             ),
           ),
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'parts',
             child: ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.settings_suggest_outlined),
-              title: Text('パーツ適合情報'),
+              leading: const Icon(Icons.settings_suggest_outlined),
+              title: Text(l10n.t('パーツ適合情報', 'Parts & Specs')),
             ),
           ),
           PopupMenuItem(
@@ -113,15 +122,19 @@ class VehicleDetailScreen extends ConsumerWidget {
             child: ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.archive_outlined),
-              title: Text(vehicle.isArchived ? 'アーカイブを解除' : 'アーカイブする'),
+              title: Text(
+                vehicle.isArchived
+                    ? l10n.t('アーカイブを解除', 'Unarchive')
+                    : l10n.t('アーカイブする', 'Archive'),
+              ),
             ),
           ),
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'delete',
             child: ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.delete_outline),
-              title: Text('削除する'),
+              leading: const Icon(Icons.delete_outline),
+              title: Text(l10n.t('削除する', 'Delete')),
             ),
           ),
         ],
@@ -138,6 +151,8 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.surfaces;
+    final l10n = context.l10n;
+    final isEn = l10n.isEnglish;
     final unit = ref.watch(distanceUnitProvider);
     final spec = ref.watch(vehiclePartSpecProvider(vehicle.id)).value;
     final isPro = ref.watch(settingsProvider.select((st) => st.isPro));
@@ -224,7 +239,7 @@ class _Body extends ConsumerWidget {
                           Row(
                             children: [
                               Text(
-                                '現在走行距離 ',
+                                l10n.t('現在走行距離 ', 'Odometer '),
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   color: s.textSecondary,
@@ -234,6 +249,7 @@ class _Body extends ConsumerWidget {
                                 Fmt.distance(
                                   vehicle.currentOdometerKm,
                                   unit: unit,
+                                  isEn: isEn,
                                 ),
                                 style: TextStyle(
                                   fontSize: 16,
@@ -259,7 +275,7 @@ class _Body extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: _HeaderSpec(
-                        label: '初度登録',
+                        label: l10n.t('初度登録', 'Registered'),
                         value: vehicle.firstRegistrationDate == null
                             ? '—'
                             : '${vehicle.firstRegistrationDate!.year}/${vehicle.firstRegistrationDate!.month.toString().padLeft(2, '0')}',
@@ -268,7 +284,7 @@ class _Body extends ConsumerWidget {
                     _vDivider(context),
                     Expanded(
                       child: _HeaderSpec(
-                        label: '排気量',
+                        label: l10n.t('排気量', 'Engine'),
                         value: vehicle.displacementCc == null
                             ? '—'
                             : '${Fmt.distanceValue(vehicle.displacementCc!.toDouble())}cc',
@@ -277,14 +293,14 @@ class _Body extends ConsumerWidget {
                     _vDivider(context),
                     Expanded(
                       child: _HeaderSpec(
-                        label: '燃料',
-                        value: vehicle.fuelType.label,
+                        label: l10n.t('燃料', 'Fuel'),
+                        value: l10n.fuelTypeLabel(vehicle.fuelType),
                       ),
                     ),
                     _vDivider(context),
                     Expanded(
                       child: _HeaderSpec(
-                        label: 'タンク',
+                        label: l10n.t('タンク', 'Tank'),
                         value: vehicle.tankCapacityL == null
                             ? '—'
                             : '${vehicle.tankCapacityL!.toStringAsFixed(0)}${vehicle.fuelType.unit}',
@@ -320,45 +336,71 @@ class _Body extends ConsumerWidget {
 
         // 詳細情報
         SectionCard(
-          title: '車両情報',
+          title: l10n.t('車両情報', 'Vehicle Info'),
           icon: Icons.badge_outlined,
           child: Column(
             children: [
-              LabeledValue(label: '種別', value: vehicle.kind.label),
-              LabeledValue(label: 'メーカー', value: vehicle.maker ?? '—'),
-              LabeledValue(label: '車種', value: vehicle.model ?? '—'),
-              LabeledValue(label: 'グレード', value: vehicle.grade ?? '—'),
-              LabeledValue(label: '型式', value: vehicle.modelCode ?? '—'),
               LabeledValue(
-                label: '初度登録',
-                value: Fmt.date(vehicle.firstRegistrationDate),
+                label: l10n.t('種別', 'Type'),
+                value: l10n.vehicleKindLabel(vehicle.kind),
               ),
-              LabeledValue(label: '色', value: vehicle.color ?? '—'),
+              LabeledValue(
+                label: l10n.t('メーカー', 'Make'),
+                value: vehicle.maker ?? '—',
+              ),
+              LabeledValue(
+                label: l10n.t('車種', 'Model'),
+                value: vehicle.model ?? '—',
+              ),
+              LabeledValue(
+                label: l10n.t('グレード', 'Trim'),
+                value: vehicle.grade ?? '—',
+              ),
+              LabeledValue(
+                label: l10n.t('型式', 'Model Code'),
+                value: vehicle.modelCode ?? '—',
+              ),
+              LabeledValue(
+                label: l10n.t('初度登録', '1st Registration'),
+                value: Fmt.date(vehicle.firstRegistrationDate, isEn: isEn),
+              ),
+              LabeledValue(
+                label: l10n.t('色', 'Color'),
+                value: vehicle.color ?? '—',
+              ),
             ],
           ),
         ),
         const SizedBox(height: 14),
         SectionCard(
-          title: '購入時の情報',
+          title: l10n.t('購入時の情報', 'Purchase Info'),
           icon: Icons.receipt_long_outlined,
           child: Column(
             children: [
               LabeledValue(
-                label: '購入日',
-                value: Fmt.date(vehicle.purchaseDate),
+                label: l10n.t('購入日', 'Purchase Date'),
+                value: Fmt.date(vehicle.purchaseDate, isEn: isEn),
               ),
               LabeledValue(
-                label: '購入時の距離',
-                value: Fmt.distance(vehicle.purchaseOdometerKm, unit: unit),
+                label: l10n.t('購入時の距離', 'Purchase Odo'),
+                value: Fmt.distance(
+                  vehicle.purchaseOdometerKm,
+                  unit: unit,
+                  isEn: isEn,
+                ),
               ),
               LabeledValue(
-                label: '購入価格',
-                value: Fmt.yen(vehicle.purchasePrice),
+                label: l10n.t('購入価格', 'Purchase Price'),
+                value: Fmt.yen(vehicle.purchasePrice, isEn: isEn),
               ),
               if (vehicle.purchaseDate != null)
                 LabeledValue(
-                  label: '所有期間',
-                  value: Fmt.duration(vehicle.purchaseDate!, DateTime.now()),
+                  label: l10n.t('所有期間', 'Owned For'),
+                  value: Fmt.duration(
+                    vehicle.purchaseDate!,
+                    DateTime.now(),
+                    isEn: isEn,
+                  ),
                 ),
             ],
           ),
@@ -366,7 +408,7 @@ class _Body extends ConsumerWidget {
         if (vehicle.note != null && vehicle.note!.isNotEmpty) ...[
           const SizedBox(height: 14),
           SectionCard(
-            title: 'メモ',
+            title: l10n.notes,
             icon: Icons.notes,
             child: Align(
               alignment: Alignment.centerLeft,
@@ -449,6 +491,7 @@ class _PartSpecsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     final oilValue = spec == null
         ? ''
         : [
@@ -458,32 +501,32 @@ class _PartSpecsCard extends ConsumerWidget {
               '(${spec!.oilSpec!})',
             if (spec!.oilCapacityL != null) '· ${spec!.oilCapacityL!}L',
           ].join(' ');
-    final wiperValue = spec == null ? '' : _wiperText(spec!);
+    final wiperValue = spec == null ? '' : _wiperText(spec!, l10n);
 
     final rows = [
       (
-        'オイル粘度・量',
+        l10n.t('オイル粘度・量', 'Oil Grade & Capacity'),
         oilValue,
         MaintenanceCategory.engineOil,
       ),
       (
-        'バッテリー',
+        l10n.t('バッテリー', 'Battery'),
         spec?.batteryModel ?? '',
         MaintenanceCategory.battery,
       ),
       (
-        'ワイパーサイズ',
+        l10n.t('ワイパーサイズ', 'Wiper Sizes'),
         wiperValue,
         MaintenanceCategory.wiperRubber,
       ),
       (
-        'タイヤサイズ',
+        l10n.t('タイヤサイズ', 'Tire Size'),
         spec?.tireSize ?? '',
         MaintenanceCategory.tire,
       ),
       if (spec?.sparkPlugModel != null && spec!.sparkPlugModel!.isNotEmpty)
         (
-          'スパークプラグ',
+          l10n.t('スパークプラグ', 'Spark Plugs'),
           spec!.sparkPlugModel!,
           MaintenanceCategory.sparkPlug,
         ),
@@ -499,7 +542,7 @@ class _PartSpecsCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'よく使うパーツ型番',
+                    l10n.t('よく使うパーツ型番', 'Frequently Used Part Specs'),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -513,7 +556,7 @@ class _PartSpecsCard extends ConsumerWidget {
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                   ),
-                  child: const Text('編集'),
+                  child: Text(l10n.edit),
                 ),
               ],
             ),
@@ -521,7 +564,10 @@ class _PartSpecsCard extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 10, right: 4),
                 child: Text(
-                  'オイル粘度やワイパーサイズ、バッテリー型番を登録すると、コピーやAmazon検索がワンタップで行えます。',
+                  l10n.t(
+                    'オイル粘度やワイパーサイズ、バッテリー型番を登録すると、コピーやAmazon検索がワンタップで行えます。',
+                    'Save oil viscosity, wiper sizes, and battery models for one-tap copy and Amazon lookup.',
+                  ),
                   style: TextStyle(fontSize: 12.5, color: s.textSecondary),
                 ),
               )
@@ -541,11 +587,14 @@ class _PartSpecsCard extends ConsumerWidget {
     );
   }
 
-  static String _wiperText(VehiclePartSpec spec) {
+  static String _wiperText(VehiclePartSpec spec, AppL10n l10n) {
     final parts = <String>[
-      if (spec.wiperDriverMm != null) '運 ${spec.wiperDriverMm}mm',
-      if (spec.wiperPassengerMm != null) '助 ${spec.wiperPassengerMm}mm',
-      if (spec.wiperRearMm != null) '後 ${spec.wiperRearMm}mm',
+      if (spec.wiperDriverMm != null)
+        '${l10n.t('運', 'Drv')} ${spec.wiperDriverMm}mm',
+      if (spec.wiperPassengerMm != null)
+        '${l10n.t('助', 'Pass')} ${spec.wiperPassengerMm}mm',
+      if (spec.wiperRearMm != null)
+        '${l10n.t('後', 'Rear')} ${spec.wiperRearMm}mm',
     ];
     return parts.join(' / ');
   }
@@ -567,6 +616,7 @@ class _PartSpecRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     final hasValue = value.trim().isNotEmpty;
     final resolver = ref.watch(partsLinkResolverProvider);
 
@@ -585,7 +635,7 @@ class _PartSpecRow extends ConsumerWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  hasValue ? value : '未登録',
+                  hasValue ? value : l10n.notRegistered,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -598,12 +648,16 @@ class _PartSpecRow extends ConsumerWidget {
           if (hasValue) ...[
             IconButton(
               visualDensity: VisualDensity.compact,
-              tooltip: '型番をコピー',
+              tooltip: l10n.t('型番をコピー', 'Copy spec'),
               icon: Icon(Icons.copy_rounded, size: 17, color: s.textSecondary),
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: value));
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('「$value」をコピーしました')),
+                  SnackBar(
+                    content: Text(
+                      l10n.t('「$value」をコピーしました', 'Copied "$value"'),
+                    ),
+                  ),
                 );
               },
             ),
@@ -617,6 +671,7 @@ class _PartSpecRow extends ConsumerWidget {
                   vehicle: vehicle,
                   spec: spec,
                   category: category,
+                  isEnglish: l10n.isEnglish,
                 );
                 if (url != null) {
                   await launchUrl(url, mode: LaunchMode.externalApplication);
@@ -668,6 +723,7 @@ class _KurumaKarteEntryCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     final catalog = ref.watch(kurumaKarteCatalogProvider).value;
     final entry = catalog?.matchVehicle(
       modelCode: vehicle.modelCode,
@@ -709,8 +765,14 @@ class _KurumaKarteEntryCard extends ConsumerWidget {
                           children: [
                             Text(
                               entry == null
-                                  ? 'クルマ点検カルテ（Web連携）'
-                                  : '点検カルテ連携 · 型式 ${entry.modelCode} 一致',
+                                  ? l10n.t(
+                                      'クルマ点検カルテ（Web連携）',
+                                      'Kuruma Karte (JDM Specs)',
+                                    )
+                                  : l10n.t(
+                                      '点検カルテ連携 · 型式 ${entry.modelCode} 一致',
+                                      'Kuruma Karte · Code ${entry.modelCode} matched',
+                                    ),
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
@@ -720,8 +782,14 @@ class _KurumaKarteEntryCard extends ConsumerWidget {
                             const SizedBox(height: 2),
                             Text(
                               entry == null
-                                  ? 'リコール確認・WLTC燃費DBを参照'
-                                  : 'WLTC ${entry.wltcKmL.toStringAsFixed(1)} km/L · 重点確認 ${entry.combinedCheckItems.length}件',
+                                  ? l10n.t(
+                                      'リコール確認・WLTC燃費DBを参照',
+                                      'Check JDM recalls & WLTC fuel ratings',
+                                    )
+                                  : l10n.t(
+                                      'WLTC ${entry.wltcKmL.toStringAsFixed(1)} km/L · 重点確認 ${entry.combinedCheckItems.length}件',
+                                      'WLTC ${entry.wltcKmL.toStringAsFixed(1)} km/L · ${entry.combinedCheckItems.length} check points',
+                                    ),
                               style: TextStyle(
                                 fontSize: 11.5,
                                 color: s.textSecondary,
@@ -754,6 +822,7 @@ class _ObdStatusCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     final state = ref.watch(obdControllerProvider);
     final settings = ref.watch(settingsProvider);
     final codes = ref.watch(activeTroubleCodesProvider(vehicleId)).value ?? const [];
@@ -761,7 +830,7 @@ class _ObdStatusCard extends ConsumerWidget {
     final connected = state is ObdConnected;
     final deviceLabel = connected
         ? state.deviceName
-        : (settings.obdLastDeviceName ?? '未登録');
+        : (settings.obdLastDeviceName ?? l10n.notRegistered);
     final coolant = connected ? state.values[ObdPid.coolantTemp] : null;
     final voltage = connected ? state.values[ObdPid.moduleVoltage] : null;
 
@@ -775,7 +844,7 @@ class _ObdStatusCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'OBD2 連携ステータス',
+                    l10n.t('OBD2 連携ステータス', 'OBD2 Status'),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -784,7 +853,9 @@ class _ObdStatusCard extends ConsumerWidget {
                   ),
                 ),
                 InfoBadge(
-                  label: connected ? '接続中' : '未接続',
+                  label: connected
+                      ? l10n.t('接続中', 'Connected')
+                      : l10n.t('未接続', 'Disconnected'),
                   color: connected
                       ? context.statusColors.ok
                       : context.statusColors.neutral,
@@ -806,7 +877,10 @@ class _ObdStatusCard extends ConsumerWidget {
                 const SizedBox(width: 5),
                 Expanded(
                   child: Text(
-                    '$deviceLabel · 自動接続 ${settings.obdAutoConnect ? 'ON' : 'OFF'}',
+                    l10n.t(
+                      '$deviceLabel · 自動接続 ${settings.obdAutoConnect ? 'ON' : 'OFF'}',
+                      '$deviceLabel · Auto-Connect ${settings.obdAutoConnect ? 'ON' : 'OFF'}',
+                    ),
                     style: TextStyle(fontSize: 12, color: s.textSecondary),
                   ),
                 ),
@@ -817,16 +891,16 @@ class _ObdStatusCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: _ObdTile(
-                    label: '水温',
+                    label: l10n.t('水温', 'Coolant'),
                     value: coolant == null
                         ? '—'
-                        : '${coolant.toStringAsFixed(0)} ℃',
+                        : '${coolant.toStringAsFixed(0)} ${l10n.isJapanese ? '℃' : '°C'}',
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: _ObdTile(
-                    label: '電圧',
+                    label: l10n.t('電圧', 'Voltage'),
                     value: voltage == null
                         ? '—'
                         : '${voltage.toStringAsFixed(1)} V',
@@ -835,8 +909,10 @@ class _ObdStatusCard extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _ObdTile(
-                    label: '故障コード',
-                    value: codes.isEmpty ? '0件 正常' : '${codes.length}件',
+                    label: l10n.t('故障コード', 'DTCs'),
+                    value: codes.isEmpty
+                        ? l10n.t('0件 正常', '0 OK')
+                        : l10n.t('${codes.length}件', '${codes.length}'),
                     icon: codes.isEmpty
                         ? Icons.check_circle_outline
                         : Icons.error_outline,
@@ -853,7 +929,9 @@ class _ObdStatusCard extends ConsumerWidget {
               style: OutlinedButton.styleFrom(
                 side: BorderSide(color: s.primary),
               ),
-              child: const Text('OBD2リアルタイム計測・診断を開く ›'),
+              child: Text(
+                l10n.t('OBD2リアルタイム計測・診断を開く ›', 'Open OBD2 Live Gauges & Scan ›'),
+              ),
             ),
           ],
         ),
@@ -928,6 +1006,7 @@ class _ProPromoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final l10n = context.l10n;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -962,9 +1041,12 @@ class _ProPromoCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'GarageNote Pro（買い切り）',
-                      style: TextStyle(
+                    Text(
+                      l10n.t(
+                        'GarageNote Pro（買い切り）',
+                        'GarageNote Pro (One-Time)',
+                      ),
+                      style: const TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
@@ -972,7 +1054,10 @@ class _ProPromoCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '広告を完全非表示・車／バイクの登録台数が無制限',
+                      l10n.t(
+                        '広告を完全非表示・車／バイクの登録台数が無制限',
+                        'Remove all ads & register unlimited cars and motorcycles',
+                      ),
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.white.withValues(alpha: 0.85),
@@ -990,7 +1075,7 @@ class _ProPromoCard extends StatelessWidget {
               backgroundColor: Colors.white,
               foregroundColor: s.primary,
             ),
-            child: const Text('Proの詳細を見る'),
+            child: Text(l10n.t('Proの詳細を見る', 'Learn About Pro')),
           ),
         ],
       ),

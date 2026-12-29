@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../core/app_l10n.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
 import '../shared/widgets.dart';
@@ -94,9 +95,15 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
+    final l10n = context.l10n;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isNew ? '費用を記録' : '費用を編集'),
+        title: Text(
+          widget.isNew
+              ? l10n.t('費用を記録', 'Add Expense')
+              : l10n.t('費用を編集', 'Edit Expense'),
+        ),
         actions: [
           if (!widget.isNew)
             IconButton(
@@ -104,8 +111,11 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
               onPressed: () async {
                 final ok = await confirmDelete(
                   context,
-                  title: 'この費用を削除しますか？',
-                  message: '集計から除かれます。',
+                  title: l10n.t('この費用を削除しますか？', 'Delete this expense?'),
+                  message: l10n.t(
+                    '集計から除かれます。',
+                    'It will be removed from your cost totals.',
+                  ),
                 );
                 if (!ok) return;
                 await ref
@@ -114,7 +124,7 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
                 if (context.mounted) Navigator.pop(context, true);
               },
             ),
-          TextButton(onPressed: _save, child: const Text('保存')),
+          TextButton(onPressed: _save, child: Text(l10n.save)),
           const SizedBox(width: 8),
         ],
       ),
@@ -124,16 +134,21 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             SectionCard(
-              title: '費用',
+              title: l10n.t('費用', 'Expense'),
               icon: Icons.payments_outlined,
               child: Column(
                 children: [
                   DropdownButtonFormField<ExpenseCategory>(
                     initialValue: _category,
-                    decoration: const InputDecoration(labelText: 'カテゴリ'),
+                    decoration: InputDecoration(
+                      labelText: l10n.t('カテゴリ', 'Category'),
+                    ),
                     items: [
                       for (final c in ExpenseCategory.values)
-                        DropdownMenuItem(value: c, child: Text(c.label)),
+                        DropdownMenuItem(
+                          value: c,
+                          child: Text(l10n.expenseCategoryLabel(c)),
+                        ),
                     ],
                     onChanged: (v) => setState(
                       () => _category = v ?? ExpenseCategory.other,
@@ -142,23 +157,25 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _title,
-                    decoration: const InputDecoration(labelText: '内容 *'),
+                    decoration: InputDecoration(
+                      labelText: l10n.t('内容 *', 'Description *'),
+                    ),
                     validator: (v) => (v == null || v.trim().isEmpty)
-                        ? '内容を入力してください'
+                        ? l10n.t('内容を入力してください', 'Please enter a description')
                         : null,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _amount,
-                    decoration: const InputDecoration(
-                      labelText: '金額 *',
-                      prefixText: '¥',
+                    decoration: InputDecoration(
+                      labelText: l10n.t('金額 *', 'Amount *'),
+                      prefixText: l10n.currencySymbol,
                     ),
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     validator: (v) =>
                         (v == null || int.tryParse(v.trim()) == null)
-                        ? '金額を入力してください'
+                        ? l10n.t('金額を入力してください', 'Please enter an amount')
                         : null,
                   ),
                   const SizedBox(height: 16),
@@ -173,17 +190,17 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
                       if (picked != null) setState(() => _spentAt = picked);
                     },
                     child: InputDecorator(
-                      decoration: const InputDecoration(
-                        labelText: '支出日',
-                        suffixIcon: Icon(Icons.calendar_today, size: 18),
+                      decoration: InputDecoration(
+                        labelText: l10n.t('支出日', 'Date'),
+                        suffixIcon: const Icon(Icons.calendar_today, size: 18),
                       ),
-                      child: Text(Fmt.date(_spentAt)),
+                      child: Text(Fmt.date(_spentAt, isEn: l10n.isEnglish)),
                     ),
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _note,
-                    decoration: const InputDecoration(labelText: 'メモ'),
+                    decoration: InputDecoration(labelText: l10n.notes),
                     maxLines: 2,
                   ),
                 ],

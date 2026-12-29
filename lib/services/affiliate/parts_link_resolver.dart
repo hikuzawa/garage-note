@@ -20,6 +20,7 @@ abstract interface class PartsLinkResolver {
     required VehiclePartSpec? spec,
     required MaintenanceCategory category,
     String? customName,
+    bool isEnglish = false,
   });
 }
 

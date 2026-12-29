@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -129,9 +130,23 @@ class ObdController extends Notifier<ObdState> {
   /// どの車の記録として保存するかを教える。画面を開いたときに呼ぶ。
   void attachVehicle(String vehicleId) => _vehicleId = vehicleId;
 
+  bool get _isEn {
+    final lang = ref.read(settingsProvider).appLanguage;
+    return switch (lang) {
+      AppLanguage.ja => false,
+      AppLanguage.en => true,
+      AppLanguage.system =>
+        PlatformDispatcher.instance.locale.languageCode != 'ja',
+    };
+  }
+
+  String _t(String ja, String en) => _isEn ? en : ja;
+
   Future<void> startScan() async {
     if (!await ObdConnection.isBluetoothReady()) {
-      state = const ObdDisconnected('Bluetooth をオンにしてください');
+      state = ObdDisconnected(
+        _t('Bluetooth をオンにしてください', 'Please turn on Bluetooth'),
+      );
       return;
     }
 
@@ -142,25 +157,20 @@ class ObdController extends Notifier<ObdState> {
     if (knownId != null && await ObdConnection.isConnected(knownId)) {
       await _establish(
         knownId,
-        settings.obdLastDeviceName ?? '前回のアダプタ',
+        settings.obdLastDeviceName ?? _t('前回のアダプタ', 'Previous Adapter'),
         isAutomatic: false,
         alreadyConnected: true,
       );
       return;
     }
 
-    // **予約を解除してから探す。** 予約が成立して iOS がアダプタを掴んだままだと、
-    // アダプタは広告を止めるのでスキャンに出てこない。実際にこれで
-    // 「接続しているのに見つかりません」になった。
     await _releaseArm();
 
-    // 覚えているアダプタは、広告が出ていなくても一覧の先頭に置く。
-    // ID から直接つなげるので、見つからなくても選べば繋がる。
     final known = <BleDevice>[
       if (knownId != null)
         BleDevice(
           deviceId: knownId,
-          name: settings.obdLastDeviceName ?? '前回のアダプタ',
+          name: settings.obdLastDeviceName ?? _t('前回のアダプタ', 'Previous Adapter'),
         ),
     ];
 
@@ -223,7 +233,7 @@ class ObdController extends Notifier<ObdState> {
     final connected = await ObdConnection.isConnected(deviceId);
     await _establish(
       deviceId,
-      settings.obdLastDeviceName ?? '前回のアダプタ',
+      settings.obdLastDeviceName ?? _t('前回のアダプタ', 'Previous Adapter'),
       isAutomatic: true,
       alreadyConnected: connected,
     );
@@ -246,7 +256,7 @@ class ObdController extends Notifier<ObdState> {
       unawaited(
         _establish(
           deviceId,
-          settings.obdLastDeviceName ?? 'アダプタ',
+          settings.obdLastDeviceName ?? _t('アダプタ', 'Adapter'),
           isAutomatic: true,
           alreadyConnected: true,
         ),
@@ -262,7 +272,7 @@ class ObdController extends Notifier<ObdState> {
     await ObdConnection.stopScan();
     await _establish(
       device.deviceId,
-      device.name ?? '不明なデバイス',
+      device.name ?? _t('不明なデバイス', 'Unknown Device'),
       isAutomatic: false,
     );
   }
@@ -298,7 +308,9 @@ class ObdController extends Notifier<ObdState> {
     } on ObdException catch (e) {
       state = ObdDisconnected(isAutomatic ? null : e.message);
     } on Object catch (e) {
-      state = ObdDisconnected(isAutomatic ? null : '接続できませんでした（$e）');
+      state = ObdDisconnected(
+        isAutomatic ? null : _t('接続できませんでした（$e）', 'Connection failed ($e)'),
+      );
     }
   }
 
@@ -335,21 +347,23 @@ class ObdController extends Notifier<ObdState> {
     if (settings.obdAutoConnect && deviceId != null && _reconnectAttempts < 3) {
       _reconnectAttempts++;
       state = ObdConnecting(
-        settings.obdLastDeviceName ?? 'アダプタ',
+        settings.obdLastDeviceName ?? _t('アダプタ', 'Adapter'),
         isAutomatic: true,
       );
       _reconnectTimer?.cancel();
       _reconnectTimer = Timer(const Duration(seconds: 5), () async {
         await _establish(
           deviceId,
-          settings.obdLastDeviceName ?? 'アダプタ',
+          settings.obdLastDeviceName ?? _t('アダプタ', 'Adapter'),
           isAutomatic: true,
         );
       });
       return;
     }
 
-    state = const ObdDisconnected('アダプタとの接続が切れました');
+    state = ObdDisconnected(
+      _t('アダプタとの接続が切れました', 'Disconnected from OBD2 adapter'),
+    );
 
     // 粘っても戻らないなら、車を降りたと考えるのが自然。
     // ここで予約を入れ直しておくと、次に乗ったときは自動でつながる。
@@ -486,13 +500,12 @@ class ObdController extends Notifier<ObdState> {
             ),
         ]);
 
-    state = current.copyWith(notice: '現在の値を記録しました');
+    state = current.copyWith(
+      notice: _t('現在の値を記録しました', 'Snapshot saved'),
+    );
   }
 
   /// 車から総走行距離を読んで、記録に反映する。
-  ///
-  /// **標準の PID に総走行距離が無い車種が多い**（メーカー独自コマンドが要る）。
-  /// 取れなかった場合はその旨を伝えて、手入力に誘導する。
   Future<void> syncOdometer(String vehicleId) async {
     final conn = _conn;
     final current = state;
@@ -501,7 +514,10 @@ class ObdController extends Notifier<ObdState> {
     final km = await conn.read(ObdPid.odometer);
     if (km == null || km <= 0) {
       state = current.copyWith(
-        notice: 'この車では総走行距離を読み取れませんでした。手入力で記録してください。',
+        notice: _t(
+          'この車では総走行距離を読み取れませんでした。手入力で記録してください。',
+          'Could not read odometer from this vehicle. Please enter it manually.',
+        ),
       );
       return;
     }
@@ -510,7 +526,12 @@ class ObdController extends Notifier<ObdState> {
         .read(vehicleRepositoryProvider)
         .recordOdometer(vehicleId, km, source: OdometerSource.obd);
 
-    state = current.copyWith(notice: '走行距離 ${km.toStringAsFixed(0)} km を記録しました');
+    state = current.copyWith(
+      notice: _t(
+        '走行距離 ${km.toStringAsFixed(0)} km を記録しました',
+        'Recorded odometer: ${km.toStringAsFixed(0)} km',
+      ),
+    );
   }
 
   /// 故障コードを読み取って保存する。
@@ -537,12 +558,20 @@ class ObdController extends Notifier<ObdState> {
       if (next is! ObdConnected) return;
       state = next.copyWith(
         isReadingCodes: false,
-        notice: codes.isEmpty ? '故障コードはありませんでした' : '${codes.length}件の故障コードを読み取りました',
+        notice: codes.isEmpty
+            ? _t('故障コードはありませんでした', 'No trouble codes found')
+            : _t(
+                '${codes.length}件の故障コードを読み取りました',
+                'Read ${codes.length} trouble code(s)',
+              ),
       );
     } on Object catch (e) {
       final next = state;
       if (next is ObdConnected) {
-        state = next.copyWith(isReadingCodes: false, notice: '読み取りに失敗しました（$e）');
+        state = next.copyWith(
+          isReadingCodes: false,
+          notice: _t('読み取りに失敗しました（$e）', 'Failed to read codes ($e)'),
+        );
       }
     }
   }
@@ -558,12 +587,16 @@ class ObdController extends Notifier<ObdState> {
       await ref.read(databaseProvider).obdDao.markAllCleared(vehicleId);
       final next = state;
       if (next is ObdConnected) {
-        state = next.copyWith(notice: '故障コードを消去しました');
+        state = next.copyWith(
+          notice: _t('故障コードを消去しました', 'Trouble codes cleared'),
+        );
       }
     } on Object catch (e) {
       final next = state;
       if (next is ObdConnected) {
-        state = next.copyWith(notice: '消去に失敗しました（$e）');
+        state = next.copyWith(
+          notice: _t('消去に失敗しました（$e）', 'Failed to clear codes ($e)'),
+        );
       }
     }
   }

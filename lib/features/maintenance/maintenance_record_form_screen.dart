@@ -6,9 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../core/app_l10n.dart';
 import '../../core/formatters.dart';
 import '../../data/database/database.dart';
-import '../../domain/models/maintenance_catalog.dart';
 import '../shared/widgets.dart';
 
 /// 整備記録の入力。
@@ -97,11 +97,6 @@ class _MaintenanceRecordFormScreenState
     super.dispose();
   }
 
-  String _itemName(MaintenanceItem item) =>
-      item.category == MaintenanceCategory.custom
-      ? (item.customName ?? 'その他')
-      : MaintenanceCatalog.label(item.category);
-
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
@@ -133,10 +128,14 @@ class _MaintenanceRecordFormScreenState
   }
 
   Future<void> _delete() async {
+    final l10n = context.l10n;
     final ok = await confirmDelete(
       context,
-      title: 'この整備記録を削除しますか？',
-      message: '対象の消耗品の「前回交換」も、残りの記録から引き直されます。',
+      title: l10n.t('この整備記録を削除しますか？', 'Delete this service record?'),
+      message: l10n.t(
+        '対象の消耗品の「前回交換」も、残りの記録から引き直されます。',
+        'The linked item\'s last replacement will be recalculated from remaining records.',
+      ),
     );
     if (!ok) return;
     await ref
@@ -151,19 +150,25 @@ class _MaintenanceRecordFormScreenState
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
+    final l10n = context.l10n;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isNew ? '整備を記録' : '整備記録を編集'),
+        title: Text(
+          widget.isNew
+              ? l10n.t('整備を記録', 'Log Service')
+              : l10n.t('整備記録を編集', 'Edit Service Record'),
+        ),
         actions: [
           if (!widget.isNew)
             IconButton(
-              tooltip: '削除',
+              tooltip: l10n.delete,
               icon: const Icon(Icons.delete_outline),
               onPressed: _delete,
             ),
           TextButton(
             onPressed: _saving ? null : _save,
-            child: const Text('保存'),
+            child: Text(l10n.save),
           ),
           const SizedBox(width: 8),
         ],
@@ -174,32 +179,41 @@ class _MaintenanceRecordFormScreenState
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             SectionCard(
-              title: '作業内容',
+              title: l10n.t('作業内容', 'Service Details'),
               icon: Icons.build_outlined,
               child: Column(
                 children: [
                   DropdownButtonFormField<String?>(
                     initialValue: _itemId,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: '対象の消耗品',
-                      helperText: '選ぶと、その項目の「前回交換」が更新されます',
+                    decoration: InputDecoration(
+                      labelText: l10n.t('対象の消耗品', 'Linked Maintenance Item'),
+                      helperText: l10n.t(
+                        '選ぶと、その項目の「前回交換」が更新されます',
+                        'Selecting an item updates its last replacement date & odometer',
+                      ),
                     ),
                     items: [
-                      const DropdownMenuItem(value: null, child: Text('指定しない')),
+                      DropdownMenuItem(
+                        value: null,
+                        child: Text(l10n.t('指定しない', 'None')),
+                      ),
                       for (final item in _items)
                         DropdownMenuItem(
                           value: item.id,
-                          child: Text(_itemName(item)),
+                          child: Text(l10n.maintenanceItemName(item)),
                         ),
                     ],
                     onChanged: (v) {
                       setState(() {
                         _itemId = v;
-                        // 作業名が空なら、選んだ消耗品から自動入力する。
                         if (v != null && _title.text.trim().isEmpty) {
                           final item = _items.firstWhere((i) => i.id == v);
-                          _title.text = '${_itemName(item)} 交換';
+                          final name = l10n.maintenanceItemName(item);
+                          _title.text = l10n.t(
+                            '$name 交換',
+                            '$name Replacement',
+                          );
                         }
                       });
                     },
@@ -207,15 +221,19 @@ class _MaintenanceRecordFormScreenState
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _title,
-                    decoration: const InputDecoration(labelText: '作業名 *'),
+                    decoration: InputDecoration(
+                      labelText: l10n.t('作業名 *', 'Work Title *'),
+                    ),
                     validator: (v) => (v == null || v.trim().isEmpty)
-                        ? '作業名を入力してください'
+                        ? l10n.t('作業名を入力してください', 'Please enter a work title')
                         : null,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _detail,
-                    decoration: const InputDecoration(labelText: '詳細'),
+                    decoration: InputDecoration(
+                      labelText: l10n.t('詳細', 'Notes / Details'),
+                    ),
                     maxLines: 3,
                   ),
                 ],
@@ -223,7 +241,7 @@ class _MaintenanceRecordFormScreenState
             ),
             const SizedBox(height: 16),
             SectionCard(
-              title: '実施情報',
+              title: l10n.t('実施情報', 'Record Info'),
               icon: Icons.event,
               child: Column(
                 children: [
@@ -240,25 +258,25 @@ class _MaintenanceRecordFormScreenState
                       }
                     },
                     child: InputDecorator(
-                      decoration: const InputDecoration(
-                        labelText: '実施日',
-                        suffixIcon: Icon(Icons.calendar_today, size: 18),
+                      decoration: InputDecoration(
+                        labelText: l10n.t('実施日', 'Service Date'),
+                        suffixIcon: const Icon(Icons.calendar_today, size: 18),
                       ),
-                      child: Text(Fmt.date(_performedAt)),
+                      child: Text(Fmt.date(_performedAt, isEn: l10n.isEnglish)),
                     ),
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _odometer,
-                    decoration: const InputDecoration(
-                      labelText: '走行距離 *',
+                    decoration: InputDecoration(
+                      labelText: l10n.t('走行距離 *', 'Odometer *'),
                       suffixText: 'km',
                     ),
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     validator: (v) =>
                         (v == null || double.tryParse(v.trim()) == null)
-                        ? '走行距離を入力してください'
+                        ? l10n.t('走行距離を入力してください', 'Please enter odometer reading')
                         : null,
                   ),
                   const SizedBox(height: 16),
@@ -267,9 +285,9 @@ class _MaintenanceRecordFormScreenState
                       Expanded(
                         child: TextFormField(
                           controller: _cost,
-                          decoration: const InputDecoration(
-                            labelText: '費用',
-                            prefixText: '¥',
+                          decoration: InputDecoration(
+                            labelText: l10n.t('費用', 'Cost'),
+                            prefixText: l10n.currencySymbol,
                           ),
                           keyboardType: TextInputType.number,
                           inputFormatters: [
@@ -281,7 +299,9 @@ class _MaintenanceRecordFormScreenState
                       Expanded(
                         child: TextFormField(
                           controller: _shop,
-                          decoration: const InputDecoration(labelText: 'ショップ'),
+                          decoration: InputDecoration(
+                            labelText: l10n.t('ショップ', 'Shop'),
+                          ),
                         ),
                       ),
                     ],
@@ -290,7 +310,7 @@ class _MaintenanceRecordFormScreenState
                     contentPadding: EdgeInsets.zero,
                     value: _isDiy,
                     onChanged: (v) => setState(() => _isDiy = v),
-                    title: const Text('自分で作業した（DIY）'),
+                    title: Text(l10n.t('自分で作業した（DIY）', 'Did it myself (DIY)')),
                   ),
                 ],
               ),

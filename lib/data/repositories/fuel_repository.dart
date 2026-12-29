@@ -114,20 +114,27 @@ List<FuelInputWarning> validateFuelInput({
   double? previousOdometerKm,
   double? tankCapacityL,
   String economyUnit = 'km/L',
+  bool isEn = false,
 }) {
   final warnings = <FuelInputWarning>[];
 
   if (previousOdometerKm != null && odometerKm <= previousOdometerKm) {
     warnings.add(
       FuelInputWarning(
-        '前回の記録（${previousOdometerKm.toStringAsFixed(0)}km）以下の走行距離です',
+        isEn
+            ? 'Odometer is not greater than the previous entry (${previousOdometerKm.toStringAsFixed(0)} km)'
+            : '前回の記録（${previousOdometerKm.toStringAsFixed(0)}km）以下の走行距離です',
       ),
     );
   }
 
   if (tankCapacityL != null && tankCapacityL > 0 && volume > tankCapacityL * 1.1) {
     warnings.add(
-      FuelInputWarning('タンク容量（${tankCapacityL.toStringAsFixed(0)}L）を超えています'),
+      FuelInputWarning(
+        isEn
+            ? 'Exceeds tank capacity (${tankCapacityL.toStringAsFixed(0)} L)'
+            : 'タンク容量（${tankCapacityL.toStringAsFixed(0)}L）を超えています',
+      ),
     );
   }
 
@@ -138,7 +145,9 @@ List<FuelInputWarning> validateFuelInput({
       if (economy < 1 || economy > 100) {
         warnings.add(
           FuelInputWarning(
-            '燃費が ${economy.toStringAsFixed(1)}$economyUnit になります。入力を確認してください',
+            isEn
+                ? 'Calculated economy is ${economy.toStringAsFixed(1)} $economyUnit. Please verify your input.'
+                : '燃費が ${economy.toStringAsFixed(1)}$economyUnit になります。入力を確認してください',
           ),
         );
       }

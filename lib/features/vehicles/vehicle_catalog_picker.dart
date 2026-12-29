@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../core/app_l10n.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/vehicle_catalog.dart';
 import '../shared/widgets.dart';
@@ -20,10 +21,6 @@ Future<VehicleCatalogSelection?> showVehicleCatalogPicker(
 
 enum _Step { maker, model, generation, phase, modelCode }
 
-/// メーカー → 車種 → 世代 → 前期/後期 → 型式 の順に絞り込む。
-///
-/// **どの段階でも中断できる。** 型式まで分からない人がほとんどなので、
-/// 「わからない」で抜けてもそこまでの選択は保存される。
 class _VehicleCatalogPicker extends ConsumerStatefulWidget {
   const _VehicleCatalogPicker({required this.kind});
 
@@ -49,7 +46,6 @@ class _VehicleCatalogPickerState extends ConsumerState<_VehicleCatalogPicker> {
     super.dispose();
   }
 
-  /// 1つ前の段階へ。先頭なら画面を閉じる。
   void _back() {
     switch (_step) {
       case _Step.maker:
@@ -79,7 +75,6 @@ class _VehicleCatalogPickerState extends ConsumerState<_VehicleCatalogPicker> {
     }
   }
 
-  /// 現時点の選択内容で確定して閉じる。
   void _finish({String? modelCode}) {
     Navigator.pop(
       context,
@@ -90,56 +85,55 @@ class _VehicleCatalogPickerState extends ConsumerState<_VehicleCatalogPicker> {
         generationCode: _generation?.code,
         generationPhase: _phase?.label,
         modelCode: modelCode,
-        // 年式は「その区分の開始年」を初期値にしておく。
-        // 正確な年式はフォームで直せる。
         modelYear: _phase?.from ?? _generation?.from,
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: _step == _Step.maker,
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) _back();
-    },
-    child: Scaffold(
-      appBar: AppBar(
-        title: Text(_title),
-        leading: IconButton(
-          icon: Icon(_step == _Step.maker ? Icons.close : Icons.arrow_back),
-          onPressed: _back,
-        ),
-        actions: [
-          // 一覧の末尾までスクロールしないと手入力に抜けられない、
-          // という状態にしないための出口。どの段階からでも押せる。
-          TextButton(
-            onPressed: () => _finish(),
-            child: const Text('手入力する'),
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return PopScope(
+      canPop: _step == _Step.maker,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_title(l10n)),
+          leading: IconButton(
+            icon: Icon(_step == _Step.maker ? Icons.close : Icons.arrow_back),
+            onPressed: _back,
           ),
-          const SizedBox(width: 8),
-        ],
-        bottom: _breadcrumb,
+          actions: [
+            TextButton(
+              onPressed: () => _finish(),
+              child: Text(l10n.t('手入力する', 'Enter Manually')),
+            ),
+            const SizedBox(width: 8),
+          ],
+          bottom: _breadcrumb,
+        ),
+        body: AsyncBuilder(
+          value: ref.watch(vehicleCatalogProvider),
+          builder: (catalog) => switch (_step) {
+            _Step.maker => _makerList(catalog, l10n),
+            _Step.model => _modelList(l10n),
+            _Step.generation => _generationList(l10n),
+            _Step.phase => _phaseList(l10n),
+            _Step.modelCode => _modelCodeList(l10n),
+          },
+        ),
       ),
-      body: AsyncBuilder(
-        value: ref.watch(vehicleCatalogProvider),
-        builder: (catalog) => switch (_step) {
-          _Step.maker => _makerList(catalog),
-          _Step.model => _modelList(),
-          _Step.generation => _generationList(),
-          _Step.phase => _phaseList(),
-          _Step.modelCode => _modelCodeList(),
-        },
-      ),
-    ),
-  );
+    );
+  }
 
-  String get _title => switch (_step) {
-    _Step.maker => 'メーカーを選ぶ',
-    _Step.model => '車種を選ぶ',
-    _Step.generation => '年式・世代を選ぶ',
-    _Step.phase => '前期・後期を選ぶ',
-    _Step.modelCode => '型式を選ぶ',
+  String _title(AppL10n l10n) => switch (_step) {
+    _Step.maker => l10n.t('メーカーを選ぶ', 'Select Make'),
+    _Step.model => l10n.t('車種を選ぶ', 'Select Model'),
+    _Step.generation => l10n.t('年式・世代を選ぶ', 'Select Generation'),
+    _Step.phase => l10n.t('前期・後期を選ぶ', 'Select Phase'),
+    _Step.modelCode => l10n.t('型式を選ぶ', 'Select Model Code'),
   };
 
   PreferredSizeWidget? get _breadcrumb {
@@ -187,38 +181,45 @@ class _VehicleCatalogPickerState extends ConsumerState<_VehicleCatalogPicker> {
     ),
   );
 
-  /// 「リストにない」で手入力に逃がす。カタログに縛らないための出口。
-  Widget _manualEntryTile({required String label, required VoidCallback onTap}) =>
-      Card(
-        margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: ListTile(
-          leading: const Icon(Icons.edit_outlined),
-          title: Text(label),
-          subtitle: const Text('あとから手入力で登録できます'),
-          onTap: onTap,
-        ),
-      );
+  Widget _manualEntryTile({
+    required String label,
+    required AppL10n l10n,
+    required VoidCallback onTap,
+  }) => Card(
+    margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+    child: ListTile(
+      leading: const Icon(Icons.edit_outlined),
+      title: Text(label),
+      subtitle: Text(
+        l10n.t('あとから手入力で登録できます', 'You can enter details manually instead'),
+      ),
+      onTap: onTap,
+    ),
+  );
 
-  // --- メーカー -------------------------------------------------------------
-
-  Widget _makerList(VehicleCatalog catalog) {
+  Widget _makerList(VehicleCatalog catalog, AppL10n l10n) {
     final query = _search.text.trim();
     final makers = catalog.makersFor(widget.kind);
     final filtered = query.isEmpty
         ? makers
         : makers
-              .where((m) => m.name.contains(query) || m.kana.contains(query))
+              .where(
+                (m) =>
+                    m.name.toLowerCase().contains(query.toLowerCase()) ||
+                    m.kana.contains(query) ||
+                    m.id.toLowerCase().contains(query.toLowerCase()),
+              )
               .toList();
 
-    // メーカー名で見つからないときは、車種名でも横断検索する。
-    // 「デミオ」しか覚えていない人がメーカーで詰まらないように。
     final modelHits = query.isEmpty
         ? const <CatalogSearchHit>[]
         : catalog.searchModels(query, widget.kind);
 
     return ListView(
       children: [
-        _searchField('メーカー名・車種名で検索'),
+        _searchField(
+          l10n.t('メーカー名・車種名で検索', 'Search make or model'),
+        ),
         for (final maker in filtered)
           ListTile(
             title: Text(maker.name),
@@ -236,7 +237,7 @@ class _VehicleCatalogPickerState extends ConsumerState<_VehicleCatalogPicker> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: Text(
-              '車種名で一致',
+              l10n.t('車種名で一致', 'Matching Models'),
               style: context.texts.labelLarge?.copyWith(
                 color: context.colors.primary,
               ),
@@ -251,16 +252,20 @@ class _VehicleCatalogPickerState extends ConsumerState<_VehicleCatalogPicker> {
             ),
         ],
         if (filtered.isEmpty && modelHits.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 32),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32),
             child: EmptyState(
               icon: Icons.search_off,
-              title: '見つかりませんでした',
-              message: 'メーカー名を手入力で登録することもできます。',
+              title: l10n.t('見つかりませんでした', 'No matches found'),
+              message: l10n.t(
+                'メーカー名を手入力で登録することもできます。',
+                'You can enter your make and model manually.',
+              ),
             ),
           ),
         _manualEntryTile(
-          label: 'リストにないメーカー',
+          label: l10n.t('リストにないメーカー', 'Make not listed'),
+          l10n: l10n,
           onTap: () => Navigator.pop(context, const VehicleCatalogSelection()),
         ),
       ],
@@ -272,31 +277,37 @@ class _VehicleCatalogPickerState extends ConsumerState<_VehicleCatalogPicker> {
       _maker = maker;
       _model = model;
       _search.clear();
-      // 世代の登録がない車種は、ここで確定させる。
       _step = model.hasGenerations ? _Step.generation : _Step.model;
     });
     if (!model.hasGenerations) _finish();
   }
 
-  // --- 車種 -----------------------------------------------------------------
-
-  Widget _modelList() {
+  Widget _modelList(AppL10n l10n) {
     final maker = _maker!;
     final query = _search.text.trim();
     final models = maker.modelsFor(widget.kind);
     final filtered = query.isEmpty
         ? models
-        : models.where((m) => m.name.contains(query)).toList();
+        : models
+              .where(
+                (m) => m.name.toLowerCase().contains(query.toLowerCase()),
+              )
+              .toList();
 
     return ListView(
       children: [
-        _searchField('${maker.name} の車種を検索'),
+        _searchField(
+          l10n.t('${maker.name} の車種を検索', 'Search ${maker.name} models'),
+        ),
         for (final model in filtered)
           ListTile(
             title: Text(model.name),
             subtitle: model.hasGenerations
                 ? Text(
-                    '${model.generations.length}世代',
+                    l10n.t(
+                      '${model.generations.length}世代',
+                      '${model.generations.length} generations',
+                    ),
                     style: context.texts.bodySmall,
                   )
                 : null,
@@ -306,15 +317,16 @@ class _VehicleCatalogPickerState extends ConsumerState<_VehicleCatalogPicker> {
             onTap: () => _selectModel(maker, model),
           ),
         if (filtered.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 32),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32),
             child: EmptyState(
               icon: Icons.search_off,
-              title: '見つかりませんでした',
+              title: l10n.t('見つかりませんでした', 'No matches found'),
             ),
           ),
         _manualEntryTile(
-          label: 'リストにない車種',
+          label: l10n.t('リストにない車種', 'Model not listed'),
+          l10n: l10n,
           onTap: () => Navigator.pop(
             context,
             VehicleCatalogSelection(makerId: maker.id, makerName: maker.name),
@@ -324,14 +336,17 @@ class _VehicleCatalogPickerState extends ConsumerState<_VehicleCatalogPicker> {
     );
   }
 
-  // --- 世代 -----------------------------------------------------------------
-
-  Widget _generationList() {
+  Widget _generationList(AppL10n l10n) {
     final model = _model!;
 
     return ListView(
       children: [
-        _hint('新しい順に並んでいます。年式から選んでください。'),
+        _hint(
+          l10n.t(
+            '新しい順に並んでいます。年式から選んでください。',
+            'Listed newest first. Choose by model year.',
+          ),
+        ),
         for (final generation in model.generations)
           ListTile(
             title: Text(generation.code),
@@ -340,34 +355,39 @@ class _VehicleCatalogPickerState extends ConsumerState<_VehicleCatalogPicker> {
             onTap: () {
               setState(() {
                 _generation = generation;
-                _step = generation.phases.isEmpty ? _Step.generation : _Step.phase;
+                _step =
+                    generation.phases.isEmpty ? _Step.generation : _Step.phase;
               });
               if (generation.phases.isEmpty) _finish();
             },
           ),
         _manualEntryTile(
-          label: 'わからない / 該当しない',
+          label: l10n.t('わからない / 該当しない', 'Not sure / Skip'),
+          l10n: l10n,
           onTap: _finish,
         ),
       ],
     );
   }
 
-  // --- 前期・後期 -----------------------------------------------------------
-
-  Widget _phaseList() {
+  Widget _phaseList(AppL10n l10n) {
     final generation = _generation!;
 
     return ListView(
       children: [
-        _hint('前期と後期では部品が違うことがあります。年式で選んでください。'),
+        _hint(
+          l10n.t(
+            '前期と後期では部品が違うことがあります。年式で選んでください。',
+            'Parts can differ before and after a facelift. Choose by year.',
+          ),
+        ),
         for (final phase in generation.phases)
           ListTile(
             title: Text(phase.label),
             subtitle: Text(
               phase.modelCodes.isEmpty
                   ? phase.yearRange
-                  : '${phase.yearRange}\n型式: ${phase.modelCodes.join(" / ")}',
+                  : '${phase.yearRange}\n${l10n.t('型式', 'Codes')}: ${phase.modelCodes.join(" / ")}',
             ),
             isThreeLine: phase.modelCodes.isNotEmpty,
             trailing: const Icon(Icons.chevron_right),
@@ -376,7 +396,6 @@ class _VehicleCatalogPickerState extends ConsumerState<_VehicleCatalogPicker> {
                 _phase = phase;
                 _step = _Step.modelCode;
               });
-              // 型式が1つしかないなら選ばせる意味がないので確定する。
               if (phase.modelCodes.length <= 1) {
                 _finish(
                   modelCode: phase.modelCodes.isEmpty
@@ -386,22 +405,27 @@ class _VehicleCatalogPickerState extends ConsumerState<_VehicleCatalogPicker> {
               }
             },
           ),
-        _manualEntryTile(label: 'わからない / 該当しない', onTap: _finish),
+        _manualEntryTile(
+          label: l10n.t('わからない / 該当しない', 'Not sure / Skip'),
+          l10n: l10n,
+          onTap: _finish,
+        ),
       ],
     );
   }
 
-  // --- 型式 -----------------------------------------------------------------
-
-  Widget _modelCodeList() {
+  Widget _modelCodeList(AppL10n l10n) {
     final phase = _phase!;
 
     return ListView(
       children: [
         _hint(
-          '車検証の「型式」欄で確認できます。\n'
-          '車検証には「DBA-」などの識別記号が前に付きますが、'
-          '後ろの部分が一致していれば同じ型式です。',
+          l10n.t(
+            '車検証の「型式」欄で確認できます。\n'
+            '車検証には「DBA-」などの識別記号が前に付きますが、'
+            '後ろの部分が一致していれば同じ型式です。',
+            'Match the chassis/model code suffix on your vehicle registration.',
+          ),
         ),
         for (final code in phase.modelCodes)
           ListTile(
@@ -409,7 +433,11 @@ class _VehicleCatalogPickerState extends ConsumerState<_VehicleCatalogPicker> {
             trailing: const Icon(Icons.check),
             onTap: () => _finish(modelCode: code),
           ),
-        _manualEntryTile(label: 'わからない / あとで入力する', onTap: _finish),
+        _manualEntryTile(
+          label: l10n.t('わからない / あとで入力する', 'Not sure / Enter later'),
+          l10n: l10n,
+          onTap: _finish,
+        ),
       ],
     );
   }

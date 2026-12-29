@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/app_l10n.dart';
 import '../features/costs/cost_screen.dart';
 import '../features/costs/expense_form_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
@@ -42,7 +43,9 @@ class _WithCurrentVehicle extends ConsumerWidget {
     if (id == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('先に車両を登録してください')),
+        body: Center(
+          child: Text(context.l10n.t('先に車両を登録してください', 'Please register a vehicle first')),
+        ),
       );
     }
     return builder(id);
