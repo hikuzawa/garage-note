@@ -1,6 +1,6 @@
 # GarageNote — 現在の状況とここまでの作業ログ
 
-**最終更新: 2026-12-29（v1.1.0 ビルド110［本番広告］をTestFlightへアップロード済み。ASC反映待ち→差し替え提出待ち）**
+**最終更新: 2026-12-29（v1.1.0 ビルド110［本番広告］＋マーケティングURL設定済みで App Store Review 提出完了・`WAITING_FOR_REVIEW`）**
 
 コンテキストがリセットされた後にこのプロジェクトを再開するときは、まずこのファイルを読むこと。
 恒久的な技術知見（Flutter/Windows/App Store Connectの落とし穴など）は
@@ -9,9 +9,8 @@
 あちらは「同じ罠に何度も落ちないための一般知識」という役割分担。**
 
 > **いま何をすべきか**は末尾の「[次のセッションで最初にやること](#次のセッションで最初にやること)」を見ること。
-> 一行でいうと: **本番 AdMob バナーユニットID（`ADMOB_BANNER_UNIT_ID`）を Secrets 登録し、v1.1.0（ビルド110 / `use_production_ads=true`）をTestFlightへアップロード済み（`altool` `UPLOAD SUCCEEDED`、09:23 JST時点ではApple側の処理反映待ち）。
-> ビルド109（テスト広告）で出した提出は取り下げ済み（`DEVELOPER_REJECTED`）。
-> App Store Connect 上でビルド110が選択可能になり次第、v1.1.0 のビルドを 109 → 110 へ差し替えて再提出する。**
+> 一行でいうと: **v1.1.0（ビルド110 / `VALID` / 本番 AdMob バナーユニットID反映済み / マーケティングURL `https://hikuzawa.github.io/garagenote-support.html` 設定済み）を App Store Review へ提出完了（`WAITING_FOR_REVIEW`・`AFTER_APPROVAL` 自動公開）。
+> 審査通過・公開後に AdMob 側の `app-ads.txt` 確認が自動で通る（または「アップデートを確認」で完了する）。**
 
 ## 開発の基本コマンド
 
@@ -40,7 +39,7 @@ gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main   # ビ�
 
 ## 次のリリース（v1.1）で作っているもの
 
-**2026-12-29時点: 本番広告ビルド **110**（`use_production_ads=true` / `ADMOB_BANNER_UNIT_ID` 注入済み）をTestFlightへアップロード済み（run `52415479213`、`UPLOAD SUCCEEDED`）。09:23 JST 時点の `asc-status.yml`（run `52416289749`）ではまだ Apple 側反映待ち（直前のビルド109［テスト広告］は `VALID`、有効期限 `2027-03-28`）。**
+**2026-12-29時点: 本番広告ビルド **110**（`use_production_ads=true` / `ADMOB_BANNER_UNIT_ID` 注入済み / `VALID`）を `v1.1.0` に紐付け、マーケティングURL（`https://hikuzawa.github.io/garagenote-support.html`）設定のうえ App Store Review へ提出済み（`WAITING_FOR_REVIEW` / `AFTER_APPROVAL`）。**
 
 実機での確認状況:
 
@@ -66,20 +65,21 @@ gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main   # ビ�
 （詳細は `AGENTS.md`）。承認され次第そのまま自動公開される設定だったので、
 公開前に提出をキャンセルした。
 
-ビルド109（テスト広告）で一度提出したが取り下げ済み（`DEVELOPER_REJECTED`）。
-GitHub Actions Secret `ADMOB_BANNER_UNIT_ID` を登録したうえで、本番広告ビルド **110**（`use_production_ads=true`）を作成・アップロード済み。
-App Store Connect 上でビルド110が処理完了（`VALID`）になり次第、v1.1.0 のビルドを **109 → 110** に差し替えて再提出する（本番広告の誤タップ防止のため、自分の端末での広告クリックはしないこと）。
+2026-12-29 に `asc-submit.yml`（run `52417838541`）経由で以下を完了し、`v1.1.0` を **App Store Review へ提出済み（`WAITING_FOR_REVIEW` / `AFTER_APPROVAL`）**:
 
-あわせて確認する項目:
+- マーケティングURLを `None` → `https://hikuzawa.github.io/garagenote-support.html` に設定（AdMob `app-ads.txt` 確認用）
+- `v1.1.0` の紐付けビルドを `105` → **`110`**（`VALID` / 本番 AdMob バナーユニットID反映済み）に差し替え
+- 新規 submission `a1974b1e-8862-44e4-ab76-123a7e6d0349` を作成して提出（`WAITING_FOR_REVIEW`）
+
+※ `v1.1.0` の公開方式は `AFTER_APPROVAL`（承認後に自動公開）。本番広告の誤タップ防止のため、自分の端末での広告クリックはしないこと。
+※ AdMob の `app-ads.txt` 確認は `v1.1.0` 公開後に App Store 側のマーケティングURLが反映されてから通過する。
+
+審査通過後／実機で確認する項目:
 
 1. OBD2画面を開くと前回のアダプタに自動接続されるか
 2. されない場合、「探す」の一覧の**先頭に前回のアダプタが出る**か（出れば必ず繋がる）
 3. 接続後にリアルタイム表示・対応項目の一覧・自動記録が動くか
 4. 刷新された5タブUI・愛車アイコンスタジオ（iOS 17+ Vision自動背景切り抜き）・`garagenote://import?slug=levorg-vn5` ディープリンクが正常に動作するか
-
-再提出の手順はAPIで行える（`tool/` のスクリプトと同じ鍵を使う）。
-バージョン1.1.0はApp Store Connect上に既に作成済み（`DEVELOPER_REJECTED`）で、説明文・審査メモも
-設定済みなので、**ビルド110へ差し替えて提出し直すだけでよい。**
 
 **ビルドは GitHub Actions で行う（Codemagicから移行済み）。**
 `gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main` で起動できる。
@@ -304,7 +304,12 @@ Windows/Git BashのコンソールがUTF-8でないと、スクリプトの日�
    - ビルド109がテスト広告（`use_production_ads=false`）のままだったため提出を取り下げ、`ADMOB_BANNER_UNIT_ID` を GitHub Actions Secrets に登録
    - `iOS TestFlight`（run `52415479213`、`use_production_ads=true`）成功（ログ確認: `広告: 本番のユニットIDを使います` / **ビルド110** / `UPLOAD SUCCEEDED`）
    - `asc-status.yml`（run `52416289749`）で `1.1.0` = `DEVELOPER_REJECTED`（取り下げ確認済み）を確認。アップロード直後（約1分）のためビルド110は Apple 側反映待ち
-   - ※ AdMob 側のアプリ紐付け（「ストアを追加」→ `6801451120`）を進めると「要審査」の解除審査が並行して進む（再ビルド不要）
+6. **App Store Connect API でメタデータ更新・ビルド差し替え・提出を完了**:
+   - `tool/asc_submit.py` と `.github/workflows/asc-submit.yml` を追加し、`asc-submit.yml`（run `52417838541`）を実行
+   - `[ja]` `marketingUrl` を `None` → `https://hikuzawa.github.io/garagenote-support.html` に設定（AdMob `app-ads.txt` 確認用）
+   - `v1.1.0` の紐付けビルドを `105` → **`110`**（`VALID`）に差し替え
+   - `reviewSubmissions`（`a1974b1e-8862-44e4-ab76-123a7e6d0349`）を作成・提出し、**`appVersionState = WAITING_FOR_REVIEW`**（`releaseType = AFTER_APPROVAL`）を確認
+   - ※ AdMob 側の `app-ads.txt`（`https://hikuzawa.github.io/app-ads.txt`）自体は `HTTP 200`・内容一致で正常。`v1.1.0` 公開後にマーケティングURLが App Store に反映されると確認が通る
 
 ### 2026-08-28: v1.1（OBD2・CSVエクスポート）の実装とTestFlight配信
 
@@ -372,8 +377,8 @@ Windows/Git BashのコンソールがUTF-8でないと、スクリプトの日�
 
 ## 次のセッションで最初にやること
 
-**いまの状況: 本番広告ビルド **110**（`use_production_ads=true` / `ADMOB_BANNER_UNIT_ID` 登録済み）を TestFlight へアップロード済み（09:23 JST 時点では Apple 側の処理反映待ち）。
-`1.1.0` の提出は取り下げ済み（`DEVELOPER_REJECTED`）。App Store Connect 上でビルド 110 が `VALID` になったら 109 → 110 へ差し替えて再提出する。**
+**いまの状況: v1.1.0（ビルド **110** / 本番広告 / `VALID` / マーケティングURL設定済み）を App Store Review へ提出済み（`WAITING_FOR_REVIEW` / `AFTER_APPROVAL`）。
+次の確認ポイント: (1) 審査ステータス（`asc-status.yml` で確認）、(2) 公開後の AdMob `app-ads.txt` 確認完了（公開後に自動クロール、または「アップデートを確認」を押す）。**
 
 ユーザーには次の点を確認してもらう:
 
