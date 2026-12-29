@@ -479,7 +479,7 @@ class _BreakdownCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        l10n.t('$titleLabel合計', '$titleLabel'),
+                        l10n.t('$titleLabel合計', titleLabel),
                         style: TextStyle(
                           fontSize: 10.5,
                           color: s.textSecondary,
