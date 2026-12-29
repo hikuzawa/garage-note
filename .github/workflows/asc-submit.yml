@@ -1,0 +1,80 @@
+name: App Store 提出（メタデータ・ビルド差し替え）
+
+# App Store Connect API を使って、指定バージョンの
+#   1. マーケティングURL（未設定ならサポートURLも）の更新
+#   2. TestFlight ビルドの差し替え
+#   3. App Store Review への提出（submit=true のとき）
+# を行う手動ワークフロー。
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '対象 iOS バージョン'
+        required: true
+        type: string
+        default: '1.1.0'
+      build_number:
+        description: '紐付けるビルド番号（例: 110）'
+        required: true
+        type: string
+      marketing_url:
+        description: '設定するマーケティング URL（任意）'
+        required: false
+        type: string
+        default: ''
+      submit:
+        description: 'App Store Review へ提出する'
+        required: false
+        type: boolean
+        default: false
+
+env:
+  # 秘密ではない識別子。asc-status.yml / ios-testflight.yml と同じ値を使う。
+  ASC_KEY_ID: RQCLN4L44P
+  ASC_ISSUER_ID: 0d412083-c458-42d8-b76d-44cf17f8c9a0
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install "pyjwt>=2.8" "cryptography>=42"
+
+      - name: 鍵が登録されているか確かめる
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          if [ -z "${ASC_PRIVATE_KEY:-}" ]; then
+            echo "Secrets に ASC_PRIVATE_KEY が無い。" >&2
+            exit 1
+          fi
+
+      - name: メタデータ更新・ビルド差し替え・提出
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          TARGET_VERSION: ${{ inputs.version }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          MARKETING_URL: ${{ inputs.marketing_url }}
+          SUBMIT: ${{ inputs.submit }}
+        run: |
+          set -euo pipefail
+          ARGS=(--version "$TARGET_VERSION" --build "$BUILD_NUMBER")
+          if [ -n "${MARKETING_URL:-}" ]; then
+            ARGS+=(--marketing-url "$MARKETING_URL")
+          fi
+          if [ "${SUBMIT:-false}" = "true" ]; then
+            ARGS+=(--submit)
+          fi
+          python tool/asc_submit.py "${ARGS[@]}"
+
+      - name: 審査ステータス確認
+        if: always()
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: python tool/check_review_status.py
