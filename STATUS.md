@@ -1,6 +1,6 @@
 # GarageNote — 現在の状況とここまでの作業ログ
 
-**最終更新: 2026-12-29（v1.1.0 ビルド109をTestFlightに配信済み・ASC状態 `VALID`。審査提出は取り下げ済み）**
+**最終更新: 2026-12-29（v1.1.0 ビルド110［本番広告］をTestFlightへアップロード済み。ASC反映待ち→差し替え提出待ち）**
 
 コンテキストがリセットされた後にこのプロジェクトを再開するときは、まずこのファイルを読むこと。
 恒久的な技術知見（Flutter/Windows/App Store Connectの落とし穴など）は
@@ -9,10 +9,9 @@
 あちらは「同じ罠に何度も落ちないための一般知識」という役割分担。**
 
 > **いま何をすべきか**は末尾の「[次のセッションで最初にやること](#次のセッションで最初にやること)」を見ること。
-> 一行でいうと: **v1.1.0（ビルド109 / `VALID` / テスト広告）をTestFlightに配信済み。
-> UI全面刷新・愛車アイコンスタジオ・クルマ点検カルテ連携とOBD2自動接続の実機確認待ち。
-> 審査には一度出したが不具合が見つかったため取り下げ済み（`DEVELOPER_REJECTED`）。
-> 確認が取れたら `use_production_ads=true` で本番広告ビルドを作り直してから再提出する。**
+> 一行でいうと: **本番 AdMob バナーユニットID（`ADMOB_BANNER_UNIT_ID`）を Secrets 登録し、v1.1.0（ビルド110 / `use_production_ads=true`）をTestFlightへアップロード済み（`altool` `UPLOAD SUCCEEDED`、09:23 JST時点ではApple側の処理反映待ち）。
+> ビルド109（テスト広告）で出した提出は取り下げ済み（`DEVELOPER_REJECTED`）。
+> App Store Connect 上でビルド110が選択可能になり次第、v1.1.0 のビルドを 109 → 110 へ差し替えて再提出する。**
 
 ## 開発の基本コマンド
 
@@ -41,7 +40,7 @@ gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main   # ビ�
 
 ## 次のリリース（v1.1）で作っているもの
 
-**2026-12-29時点: TestFlightにビルド109を配信済み（バージョン1.1.0 / テスト広告 `use_production_ads=false` / ASC状態: `VALID`、アップロード `2026-12-28T14:25:05-08:00`、有効期限 `2027-03-28`）。**
+**2026-12-29時点: 本番広告ビルド **110**（`use_production_ads=true` / `ADMOB_BANNER_UNIT_ID` 注入済み）をTestFlightへアップロード済み（run `52415479213`、`UPLOAD SUCCEEDED`）。09:23 JST 時点の `asc-status.yml`（run `52416289749`）ではまだ Apple 側反映待ち（直前のビルド109［テスト広告］は `VALID`、有効期限 `2027-03-28`）。**
 
 実機での確認状況:
 
@@ -67,7 +66,11 @@ gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main   # ビ�
 （詳細は `AGENTS.md`）。承認され次第そのまま自動公開される設定だったので、
 公開前に提出をキャンセルした。
 
-修正版（およびUI全面刷新・愛車アイコンスタジオ・クルマ点検カルテ連携を含む最新版）がビルド109（テスト広告、`VALID`）。**実機で以下が確認できたら、`use_production_ads=true` で本番広告ビルドを作り直してから再提出する:**
+ビルド109（テスト広告）で一度提出したが取り下げ済み（`DEVELOPER_REJECTED`）。
+GitHub Actions Secret `ADMOB_BANNER_UNIT_ID` を登録したうえで、本番広告ビルド **110**（`use_production_ads=true`）を作成・アップロード済み。
+App Store Connect 上でビルド110が処理完了（`VALID`）になり次第、v1.1.0 のビルドを **109 → 110** に差し替えて再提出する（本番広告の誤タップ防止のため、自分の端末での広告クリックはしないこと）。
+
+あわせて確認する項目:
 
 1. OBD2画面を開くと前回のアダプタに自動接続されるか
 2. されない場合、「探す」の一覧の**先頭に前回のアダプタが出る**か（出れば必ず繋がる）
@@ -76,7 +79,7 @@ gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main   # ビ�
 
 再提出の手順はAPIで行える（`tool/` のスクリプトと同じ鍵を使う）。
 バージョン1.1.0はApp Store Connect上に既に作成済み（`DEVELOPER_REJECTED`）で、説明文・審査メモも
-設定済みなので、**`use_production_ads=true` で作成したビルドへ差し替えて提出し直すだけでよい。**
+設定済みなので、**ビルド110へ差し替えて提出し直すだけでよい。**
 
 **ビルドは GitHub Actions で行う（Codemagicから移行済み）。**
 `gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main` で起動できる。
@@ -297,6 +300,11 @@ Windows/Git BashのコンソールがUTF-8でないと、スクリプトの日�
    - `main` マージ（`42787bb`）、CI（run `52397457736`）成功（`flutter analyze` 0件、`flutter test` 209件通過）
    - `iOS TestFlight`（run `52397456087`、`use_production_ads=false`）成功、**ビルド109** をアップロード
    - `asc-status.yml`（run `52409594543`）で、バージョン `1.0` = `READY_FOR_DISTRIBUTION`、`1.1.0` = `DEVELOPER_REJECTED`、ビルド **109** = `VALID`（有効期限 `2027-03-28`）を確認
+5. **本番広告ビルド（110）を作成・アップロード**:
+   - ビルド109がテスト広告（`use_production_ads=false`）のままだったため提出を取り下げ、`ADMOB_BANNER_UNIT_ID` を GitHub Actions Secrets に登録
+   - `iOS TestFlight`（run `52415479213`、`use_production_ads=true`）成功（ログ確認: `広告: 本番のユニットIDを使います` / **ビルド110** / `UPLOAD SUCCEEDED`）
+   - `asc-status.yml`（run `52416289749`）で `1.1.0` = `DEVELOPER_REJECTED`（取り下げ確認済み）を確認。アップロード直後（約1分）のためビルド110は Apple 側反映待ち
+   - ※ AdMob 側のアプリ紐付け（「ストアを追加」→ `6801451120`）を進めると「要審査」の解除審査が並行して進む（再ビルド不要）
 
 ### 2026-08-28: v1.1（OBD2・CSVエクスポート）の実装とTestFlight配信
 
@@ -364,9 +372,8 @@ Windows/Git BashのコンソールがUTF-8でないと、スクリプトの日�
 
 ## 次のセッションで最初にやること
 
-**いまの状況: v1.1.0（ビルド109 / `VALID` / テスト広告）をTestFlightに配信済み。
-OBD2自動接続およびUI刷新・愛車アイコンスタジオ・点検カルテ連携の実機確認待ち。
-審査提出は不具合のため取り下げ済み（`DEVELOPER_REJECTED`）で、確認が取れたら本番広告ビルドを作り直して再提出する。**
+**いまの状況: 本番広告ビルド **110**（`use_production_ads=true` / `ADMOB_BANNER_UNIT_ID` 登録済み）を TestFlight へアップロード済み（09:23 JST 時点では Apple 側の処理反映待ち）。
+`1.1.0` の提出は取り下げ済み（`DEVELOPER_REJECTED`）。App Store Connect 上でビルド 110 が `VALID` になったら 109 → 110 へ差し替えて再提出する。**
 
 ユーザーには次の点を確認してもらう:
 
@@ -402,14 +409,8 @@ gh workflow run "iOS TestFlight" --repo hikuzawa/garage-note --ref main
 **バージョン1.1.0はApp Store Connect上に作成済み**で、説明文・新機能テキスト・
 審査メモ・連絡先・暗号化申告まで設定してある。IAPは承認済みなので今回は含めない。
 
-**注意: ビルド109はテスト広告（`use_production_ads=false`）でビルドしているため、
-App Store提出前に必ず本番広告ビルドを作り直すこと:**
-
-```bash
-gh workflow run ios-testflight.yml --repo hikuzawa/garage-note --ref main -f use_production_ads=true
-```
-
-その後、やることは**ビルドの差し替えと提出のみ**:
+**本番広告ビルド `110` は作成・アップロード済み**（`ADMOB_BANNER_UNIT_ID` 登録済み・`use_production_ads=true`）。
+再ビルドは不要。App Store Connect でビルド `110` が選択可能になってから、やることは**ビルドの差し替え（109 → 110）と提出のみ**:
 
 1. `/v1/builds?filter[app]=6801451120&filter[version]=<番号>` で新しいビルドのIDを引く
 2. `PATCH /v1/appStoreVersions/<バージョンID>/relationships/build` で紐付け直す
